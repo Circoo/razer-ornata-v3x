@@ -1,0 +1,847 @@
+#!/usr/bin/env python3
+
+import math
+import os
+import subprocess
+import tkinter as tk
+
+from tkinter import colorchooser, messagebox, ttk
+
+
+BASE = "/home/niclas/src/razer-ornata-v3x"
+COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
+COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
+
+current_color = "#ffffff"
+updating_controls = False
+
+
+def load_colors():
+    colors = {}
+    color_names_by_hex = {}
+
+    try:
+        with open(COLOR_DB, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+
+                if not line:
+                    continue
+
+                hex_value, name = line.split("\t", 1)
+                hex_value = "#" + hex_value.strip().lower()
+                name = name.strip()
+
+                colors[name.casefold()] = hex_value
+                color_names_by_hex.setdefault(hex_value, name)
+
+    except Exception as e:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            f"Could not load color database:\n{e}"
+        )
+
+    return colors, color_names_by_hex
+
+
+colors_db, color_names_by_hex = load_colors()
+
+
+def pivot_rgb(value):
+    value /= 255.0
+
+    if value <= 0.04045:
+        return value / 12.92
+
+    return ((value + 0.055) / 1.055) ** 2.4
+
+
+def rgb_to_lab(r, g, b):
+    red = pivot_rgb(r)
+    green = pivot_rgb(g)
+    blue = pivot_rgb(b)
+
+    x = red * 0.4124564 + green * 0.3575761 + blue * 0.1804375
+    y = red * 0.2126729 + green * 0.7151522 + blue * 0.0721750
+    z = red * 0.0193339 + green * 0.1191920 + blue * 0.9503041
+
+    x /= 0.95047
+    y /= 1.00000
+    z /= 1.08883
+
+    def pivot_xyz(value):
+        if value > 0.008856:
+            return value ** (1.0 / 3.0)
+
+        return (7.787 * value) + (16.0 / 116.0)
+
+    x = pivot_xyz(x)
+    y = pivot_xyz(y)
+    z = pivot_xyz(z)
+
+    return (
+        116.0 * y - 16.0,
+        500.0 * (x - y),
+        200.0 * (y - z),
+    )
+
+
+def ciede2000(first, second):
+    pi = math.pi
+
+    L1, a1, b1 = first
+    L2, a2, b2 = second
+
+    C1 = math.sqrt(a1 * a1 + b1 * b1)
+    C2 = math.sqrt(a2 * a2 + b2 * b2)
+    C_bar = (C1 + C2) / 2.0
+
+    G = 0.5 * (
+        1.0
+        - math.sqrt(
+            C_bar ** 7 /
+            (C_bar ** 7 + 25.0 ** 7)
+        )
+    )
+
+    a1_prime = (1.0 + G) * a1
+    a2_prime = (1.0 + G) * a2
+
+    C1_prime = math.sqrt(a1_prime ** 2 + b1 ** 2)
+    C2_prime = math.sqrt(a2_prime ** 2 + b2 ** 2)
+
+    h1_prime = math.atan2(b1, a1_prime)
+
+    if h1_prime < 0.0:
+        h1_prime += 2.0 * pi
+
+    h2_prime = math.atan2(b2, a2_prime)
+
+    if h2_prime < 0.0:
+        h2_prime += 2.0 * pi
+
+    delta_L_prime = L2 - L1
+    delta_C_prime = C2_prime - C1_prime
+    delta_h_prime = h2_prime - h1_prime
+
+    if C1_prime * C2_prime == 0.0:
+        delta_h_prime = 0.0
+    elif delta_h_prime > pi:
+        delta_h_prime -= 2.0 * pi
+    elif delta_h_prime < -pi:
+        delta_h_prime += 2.0 * pi
+
+    delta_H_prime = (
+        2.0
+        * math.sqrt(C1_prime * C2_prime)
+        * math.sin(delta_h_prime / 2.0)
+    )
+
+    L_bar_prime = (L1 + L2) / 2.0
+    C_bar_prime = (C1_prime + C2_prime) / 2.0
+
+    if C1_prime * C2_prime == 0.0:
+        h_bar_prime = h1_prime + h2_prime
+    elif abs(h1_prime - h2_prime) <= pi:
+        h_bar_prime = (h1_prime + h2_prime) / 2.0
+    elif h1_prime + h2_prime < 2.0 * pi:
+        h_bar_prime = (
+            h1_prime + h2_prime + 2.0 * pi
+        ) / 2.0
+    else:
+        h_bar_prime = (
+            h1_prime + h2_prime - 2.0 * pi
+        ) / 2.0
+
+    T = (
+        1.0
+        - 0.17 * math.cos(h_bar_prime - pi / 6.0)
+        + 0.24 * math.cos(2.0 * h_bar_prime)
+        + 0.32 * math.cos(3.0 * h_bar_prime + pi / 30.0)
+        - 0.20 * math.cos(4.0 * h_bar_prime - 21.0 * pi / 60.0)
+    )
+
+    delta_theta = (
+        (30.0 * pi / 180.0)
+        * math.exp(
+            -(
+                (h_bar_prime * 180.0 / pi - 275.0)
+                / 25.0
+            ) ** 2
+        )
+    )
+
+    R_C = 2.0 * math.sqrt(
+        C_bar_prime ** 7 /
+        (C_bar_prime ** 7 + 25.0 ** 7)
+    )
+
+    S_L = (
+        1.0
+        + (
+            0.015 * (L_bar_prime - 50.0) ** 2
+        )
+        / math.sqrt(
+            20.0 + (L_bar_prime - 50.0) ** 2
+        )
+    )
+
+    S_C = 1.0 + 0.045 * C_bar_prime
+    S_H = 1.0 + 0.015 * C_bar_prime * T
+
+    R_T = -math.sin(2.0 * delta_theta) * R_C
+
+    term_L = delta_L_prime / S_L
+    term_C = delta_C_prime / S_C
+    term_H = delta_H_prime / S_H
+
+    return math.sqrt(
+        term_L ** 2
+        + term_C ** 2
+        + term_H ** 2
+        + R_T * term_C * term_H
+    )
+
+
+def find_closest_color(r, g, b):
+    target = rgb_to_lab(r, g, b)
+
+    best_name = "Unknown"
+    best_hex = "#%02x%02x%02x" % (r, g, b)
+    best_distance = float("inf")
+
+    for hex_value, name in color_names_by_hex.items():
+        value = hex_value.lstrip("#")
+
+        if len(value) != 6:
+            continue
+
+        cr = int(value[0:2], 16)
+        cg = int(value[2:4], 16)
+        cb = int(value[4:6], 16)
+
+        distance = ciede2000(
+            target,
+            rgb_to_lab(cr, cg, cb)
+        )
+
+        if distance < best_distance:
+            best_distance = distance
+            best_name = name
+            best_hex = hex_value
+
+    return best_name, best_hex, best_distance
+
+def run_backend(program, *args):
+    result = subprocess.run(
+        ["pkexec", os.path.join(BASE, program), *args],
+        capture_output=True,
+        text=True
+    )
+
+    if result.returncode != 0:
+        error = (
+            result.stderr.strip()
+            or result.stdout.strip()
+            or f"{program} failed."
+        )
+
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            error
+        )
+        return False
+
+    return True
+
+def set_color():
+    global current_color
+
+    color_name = color_entry.get().strip()
+
+    if not color_name:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            "Enter a color name or hex color."
+        )
+        return
+
+    hex_color = colors_db.get(
+        color_name.casefold()
+    )
+
+    if hex_color is None:
+        if color_name.startswith("#") and len(color_name) == 7:
+            try:
+                int(color_name[1:], 16)
+                hex_color = color_name.lower()
+            except ValueError:
+                hex_color = None
+
+    if hex_color is None:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            f"Unknown color: {color_name}"
+        )
+        return
+
+    r = hex_color[1:3]
+    g = hex_color[3:5]
+    b = hex_color[5:7]
+
+    status_var.set(
+        f"Setting color to {hex_color}..."
+    )
+    root.update_idletasks()
+
+    if not run_backend("ornata-custom-mode"):
+        return
+
+    if not run_backend(
+        "ornata-custom-frame",
+        r,
+        g,
+        b
+    ):
+        return
+
+    if not run_backend("ornata-set-custom"):
+        return
+
+    current_color = hex_color
+
+    color_entry.delete(0, tk.END)
+
+    if color_name.casefold() in colors_db:
+        color_entry.insert(0, color_name)
+
+    status_var.set(
+        f"Color set to {hex_color}"
+    )
+
+    update_status_color(
+        int(r, 16),
+        int(g, 16),
+        int(b, 16)
+    )
+
+
+def set_brightness(value):
+    percent = int(float(value))
+
+    brightness_var.set(
+        f"{percent}%"
+    )
+
+    if updating_controls:
+        return
+
+    brightness = round(
+        percent * 255 / 100
+    )
+
+    if not run_backend(
+        "ornata-brightness",
+        str(brightness)
+    ):
+        return
+
+    brightness_value_var.set(
+        f"{brightness} ({percent}%)"
+    )
+
+    status_var.set(
+        f"Brightness set to {percent}%"
+    )
+
+
+def set_effect(event=None):
+    effect = effect_var.get()
+
+    if effect == "Static":
+        return
+
+    if effect == "None":
+        program = "ornata-none"
+    elif effect == "Spectrum":
+        program = "ornata-spectrum"
+    else:
+        return
+
+    if not run_backend(program):
+        return
+
+    effect_value_var.set(effect)
+
+    status_var.set(
+        f"Effect set to {effect}"
+    )
+
+
+def update_status_color(r, g, b):
+    global current_color
+
+    color_name, color_hex, distance = (
+        find_closest_color(r, g, b)
+    )
+
+    current_color = color_hex
+
+    color_entry.delete(0, tk.END)
+    color_entry.insert(0, color_name)
+
+    rgb_value_var.set(
+        f"{r} {g} {b}"
+    )
+
+    color_value_var.set(
+        f"{color_name} ({color_hex})"
+    )
+
+    distance_value_var.set(
+        f"{distance:.2f}"
+    )
+
+
+def choose_color():
+    global current_color
+
+    color = colorchooser.askcolor(
+        title="Choose Ornata V3 X color",
+        initialcolor=current_color
+    )
+
+    if not color[1]:
+        return
+
+    hex_color = color[1].lower()
+
+    color_name = color_names_by_hex.get(
+        hex_color,
+        ""
+    )
+
+    color_entry.delete(0, tk.END)
+
+    if color_name:
+        color_entry.insert(0, color_name)
+    else:
+        color_entry.insert(0, hex_color)
+
+    current_color = hex_color
+
+    set_color()
+
+
+def refresh():
+    global updating_controls
+
+    status_var.set(
+        "Reading device status..."
+    )
+    root.update_idletasks()
+
+    result = subprocess.run(
+        [
+            "pkexec",
+            os.path.join(
+                BASE,
+                "ornata-rgb-query-test"
+            )
+        ],
+        text=True,
+        capture_output=True
+    )
+
+    output = result.stdout + "\n" + result.stderr
+
+    if result.returncode != 0:
+        status_var.set(
+            "Could not read device status"
+        )
+        return
+
+    rgb = None
+
+    for line in output.splitlines():
+        if "arguments:" not in line:
+            continue
+
+        parts = line.split(":", 1)
+
+        if len(parts) != 2:
+            continue
+
+        values = parts[1].strip().split()
+
+        if len(values) >= 3:
+            try:
+                r = int(values[0], 16)
+                g = int(values[1], 16)
+                b = int(values[2], 16)
+
+                rgb = (r, g, b)
+            except ValueError:
+                pass
+
+    if rgb is None:
+        status_var.set(
+            "Status read, RGB not found"
+        )
+        return
+
+    r, g, b = rgb
+
+    updating_controls = True
+
+    try:
+        update_status_color(r, g, b)
+    finally:
+        updating_controls = False
+
+    status_var.set(
+        "Status refreshed"
+    )
+
+
+def filter_colors(event=None):
+    typed = (
+        color_entry.get()
+        .strip()
+        .casefold()
+    )
+
+    if not typed:
+        matches = color_names
+    else:
+        matches = [
+            name
+            for name in color_names
+            if name.casefold().startswith(typed)
+        ]
+
+    color_entry["values"] = matches
+
+
+root = tk.Tk()
+root.title("Razer Ornata V3 X")
+root.geometry("480x650")
+root.resizable(False, False)
+
+
+title = tk.Label(
+    root,
+    text="Razer Ornata V3 X",
+    font=("TkDefaultFont", 20, "bold")
+)
+title.pack(pady=(20, 15))
+
+
+color_frame = tk.Frame(root)
+color_frame.pack(
+    fill="x",
+    padx=30,
+    pady=8
+)
+
+
+tk.Label(
+    color_frame,
+    text="Color",
+    font=("TkDefaultFont", 12, "bold")
+).pack(side="left")
+
+
+with open(
+    COLOR_LIST,
+    "r",
+    encoding="utf-8"
+) as f:
+    color_names = [
+        line.strip()
+        for line in f
+        if line.strip()
+    ]
+
+
+color_entry = ttk.Combobox(
+    color_frame,
+    values=color_names,
+    width=16
+)
+color_entry.pack(
+    side="left",
+    padx=10
+)
+
+color_entry.bind(
+    "<KeyRelease>",
+    filter_colors
+)
+
+
+tk.Button(
+    color_frame,
+    text="Set Color",
+    width=10,
+    command=set_color
+).pack(side="left")
+
+
+tk.Button(
+    color_frame,
+    text="Choose",
+    width=8,
+    command=choose_color
+).pack(
+    side="left",
+    padx=5
+)
+
+
+brightness_frame = tk.Frame(root)
+brightness_frame.pack(
+    fill="x",
+    padx=30,
+    pady=8
+)
+
+
+tk.Label(
+    brightness_frame,
+    text="Brightness",
+    font=("TkDefaultFont", 12, "bold")
+).pack(anchor="w")
+
+
+brightness_var = tk.StringVar(
+    value="50%"
+)
+
+
+brightness_scale = tk.Scale(
+    brightness_frame,
+    from_=0,
+    to=100,
+    orient="horizontal"
+)
+
+brightness_scale.pack(
+    fill="x"
+)
+
+brightness_scale.config(
+    command=set_brightness
+)
+
+
+tk.Label(
+    brightness_frame,
+    textvariable=brightness_var
+).pack()
+
+
+effect_frame = tk.Frame(root)
+effect_frame.pack(
+    fill="x",
+    padx=30,
+    pady=8
+)
+
+
+tk.Label(
+    effect_frame,
+    text="Effect",
+    font=("TkDefaultFont", 12, "bold")
+).pack(anchor="w")
+
+
+effect_var = tk.StringVar(
+    value="Static"
+)
+
+
+effect_menu = tk.OptionMenu(
+    effect_frame,
+    effect_var,
+    "Static",
+    "None",
+    "Spectrum",
+    command=set_effect
+)
+
+effect_menu.pack(
+    fill="x"
+)
+
+
+button_frame = tk.Frame(root)
+button_frame.pack(
+    fill="x",
+    padx=30,
+    pady=(12, 8)
+)
+
+
+tk.Button(
+    button_frame,
+    text="Refresh",
+    width=18,
+    command=refresh
+).pack(
+    side="left",
+    padx=5
+)
+
+
+status_frame_title = tk.Label(
+    root,
+    text="Device status",
+    font=("TkDefaultFont", 12, "bold")
+)
+
+status_frame_title.pack(
+    anchor="w",
+    padx=30,
+    pady=(8, 2)
+)
+
+
+status_frame = tk.Frame(root)
+status_frame.pack(
+    fill="x",
+    padx=30
+)
+
+
+status_frame.grid_columnconfigure(
+    0,
+    minsize=110
+)
+
+status_frame.grid_columnconfigure(
+    1,
+    minsize=150
+)
+
+
+color_value_var = tk.StringVar()
+rgb_value_var = tk.StringVar()
+distance_value_var = tk.StringVar()
+brightness_value_var = tk.StringVar()
+effect_value_var = tk.StringVar()
+
+
+tk.Label(
+    status_frame,
+    text="Color:"
+).grid(
+    row=0,
+    column=0,
+    sticky="w"
+)
+
+tk.Label(
+    status_frame,
+    textvariable=color_value_var
+).grid(
+    row=0,
+    column=1,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    text="RGB:"
+).grid(
+    row=1,
+    column=0,
+    sticky="w"
+)
+
+tk.Label(
+    status_frame,
+    textvariable=rgb_value_var
+).grid(
+    row=1,
+    column=1,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    text="Color distance:"
+).grid(
+    row=2,
+    column=0,
+    sticky="w"
+)
+
+tk.Label(
+    status_frame,
+    textvariable=distance_value_var
+).grid(
+    row=2,
+    column=1,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    text="Brightness:"
+).grid(
+    row=3,
+    column=0,
+    sticky="w"
+)
+
+tk.Label(
+    status_frame,
+    textvariable=brightness_value_var
+).grid(
+    row=3,
+    column=1,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    text="Effect:"
+).grid(
+    row=4,
+    column=0,
+    sticky="w"
+)
+
+tk.Label(
+    status_frame,
+    textvariable=effect_value_var
+).grid(
+    row=4,
+    column=1,
+    sticky="w"
+)
+
+
+status_var = tk.StringVar(
+    value="Ready"
+)
+
+tk.Label(
+    root,
+    textvariable=status_var,
+    anchor="w"
+).pack(
+    fill="x",
+    padx=30,
+    pady=(18, 5)
+)
+
+
+status_var.set("Ready")
+
+root.mainloop()

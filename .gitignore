@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+ornata-brightness
+ornata-custom-frame
+ornata-custom-mode
+ornata-game-led
+ornata-helper
+ornata-helper-test
+ornata-none
+ornata-protocol-test
+ornata-rgb-query-test
+ornata-rgb-test
+ornata-set-custom
+ornata-spectrum
+ornata-static-color
