@@ -8,6 +8,8 @@ import tkinter as tk
 
 from tkinter import colorchooser, messagebox, ttk
 
+backlight_state = True
+game_led_state = False
 
 BASE = "/home/niclas/src/razer-ornata-v3x"
 COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
@@ -16,6 +18,38 @@ COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
 current_color = "#ffffff"
 updating_controls = False
 
+def toggle_backlight():
+    global backlight_state
+
+    if backlight_state:
+        if run_backend("ornata-backlight-off"):
+            backlight_state = False
+            backlight_button.config(
+                text="Backlight OFF"
+            )
+    else:
+        if run_backend("ornata-backlight-on"):
+            backlight_state = True
+            backlight_button.config(
+                text="Backlight ON"
+            )
+
+
+def toggle_game_led():
+    global game_led_state
+
+    if game_led_state:
+        if run_backend("ornata-game-led-off"):
+            game_led_state = False
+            game_led_button.config(
+                text="Game-LED OFF"
+            )
+    else:
+        if run_backend("ornata-game-led-on"):
+            game_led_state = True
+            game_led_button.config(
+                text="Game-LED ON"
+            )
 
 def load_colors():
     colors = {}
@@ -245,6 +279,11 @@ def run_backend(program, *args):
     elif program == "ornata-set-custom":
         command = "set-custom"
 
+    elif program == "ornata-effect":
+        command = (
+            f"effect {args[0]} {args[1]} {args[2]} {args[3]}"
+    )
+
     elif program == "ornata-brightness":
         command = f"brightness {args[0]}"
 
@@ -253,6 +292,21 @@ def run_backend(program, *args):
 
     elif program == "ornata-spectrum":
         command = "effect spectrum"
+
+    elif program == "ornata-breathing":
+        command = "effect breathing"
+
+    elif program == "ornata-backlight-off":
+        command = "backlight off"
+
+    elif program == "ornata-backlight-on":
+        command = "backlight on"
+
+    elif program == "ornata-game-led-off":
+        command = "game-led off"
+
+    elif program == "ornata-game-led-on":
+        command = "game-led on"
 
     else:
         messagebox.showerror(
@@ -392,6 +446,23 @@ def set_effect(event=None):
     effect = effect_var.get()
 
     if effect == "Static":
+        r = current_color[1:3]
+        g = current_color[3:5]
+        b = current_color[5:7]
+
+        if not run_backend(
+            "ornata-effect",
+            "static",
+            r,
+            g,
+            b
+        ):
+            return
+
+        effect_value_var.set(effect)
+        status_var.set(
+            f"Effect set to {effect}"
+        )
         return
 
     if effect == "None":
@@ -557,7 +628,6 @@ def filter_colors(event=None):
 
     color_entry["values"] = matches
 
-
 root = tk.Tk()
 root.title("Razer Ornata V3 X")
 root.geometry("480x650")
@@ -604,6 +674,7 @@ color_entry = ttk.Combobox(
     values=color_names,
     width=16
 )
+
 color_entry.pack(
     side="left",
     padx=10
@@ -620,7 +691,9 @@ tk.Button(
     text="Set Color",
     width=10,
     command=set_color
-).pack(side="left")
+).pack(
+    side="left"
+)
 
 
 tk.Button(
@@ -646,7 +719,9 @@ tk.Label(
     brightness_frame,
     text="Brightness",
     font=("TkDefaultFont", 12, "bold")
-).pack(anchor="w")
+).pack(
+    anchor="w"
+)
 
 
 brightness_var = tk.StringVar(
@@ -688,7 +763,9 @@ tk.Label(
     effect_frame,
     text="Effect",
     font=("TkDefaultFont", 12, "bold")
-).pack(anchor="w")
+).pack(
+    anchor="w"
+)
 
 
 effect_var = tk.StringVar(
@@ -700,7 +777,6 @@ effect_menu = tk.OptionMenu(
     effect_frame,
     effect_var,
     "Static",
-    "None",
     "Spectrum",
     "Breathing",
     command=set_effect
@@ -711,32 +787,47 @@ effect_menu.pack(
 )
 
 
-button_frame = tk.Frame(root)
-button_frame.pack(
+control_frame = tk.Frame(root)
+control_frame.pack(
     fill="x",
     padx=30,
-    pady=(12, 8)
+    pady=8
 )
 
 
-tk.Button(
-    button_frame,
-    text="Refresh",
-    width=18,
-    command=refresh
-).pack(
+backlight_button = tk.Button(
+    control_frame,
+    text="Backlight OFF",
+    width=16,
+    command=toggle_backlight
+)
+
+backlight_button.pack(
     side="left",
     padx=5
 )
 
 
-status_frame_title = tk.Label(
+game_led_button = tk.Button(
+    control_frame,
+    text="Game LED ON",
+    width=16,
+    command=toggle_game_led
+)
+
+game_led_button.pack(
+    side="left",
+    padx=5
+)
+
+
+status_title = tk.Label(
     root,
     text="Device status",
     font=("TkDefaultFont", 12, "bold")
 )
 
-status_frame_title.pack(
+status_title.pack(
     anchor="w",
     padx=30,
     pady=(8, 2)
@@ -744,6 +835,7 @@ status_frame_title.pack(
 
 
 status_frame = tk.Frame(root)
+
 status_frame.pack(
     fill="x",
     padx=30
@@ -760,13 +852,27 @@ status_frame.grid_columnconfigure(
     minsize=150
 )
 
+status_frame.grid_columnconfigure(
+    2,
+    minsize=110
+)
+
+status_frame.grid_columnconfigure(
+    3,
+    minsize=120
+)
+
 
 color_value_var = tk.StringVar()
 rgb_value_var = tk.StringVar()
 distance_value_var = tk.StringVar()
 brightness_value_var = tk.StringVar()
 effect_value_var = tk.StringVar()
+backlight_value_var = tk.StringVar()
+game_led_value_var = tk.StringVar()
 
+
+# Color row
 
 tk.Label(
     status_frame,
@@ -777,15 +883,19 @@ tk.Label(
     sticky="w"
 )
 
+
 tk.Label(
     status_frame,
     textvariable=color_value_var
 ).grid(
     row=0,
     column=1,
+    columnspan=3,
     sticky="w"
 )
 
+
+# RGB / distance
 
 tk.Label(
     status_frame,
@@ -795,6 +905,7 @@ tk.Label(
     column=0,
     sticky="w"
 )
+
 
 tk.Label(
     status_frame,
@@ -810,15 +921,38 @@ tk.Label(
     status_frame,
     text="Color distance:"
 ).grid(
-    row=2,
-    column=0,
+    row=1,
+    column=2,
     sticky="w"
 )
+
 
 tk.Label(
     status_frame,
     textvariable=distance_value_var
 ).grid(
+    row=1,
+    column=3,
+    sticky="w"
+)
+
+
+# Brightness / Backlight
+
+tk.Label(
+    status_frame,
+    text="Brightness:"
+).grid(
+    row=2,
+    column=0,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    textvariable=brightness_value_var
+).grid(
     row=2,
     column=1,
     sticky="w"
@@ -827,38 +961,62 @@ tk.Label(
 
 tk.Label(
     status_frame,
-    text="Brightness:"
+    text="Backlight:"
 ).grid(
-    row=3,
-    column=0,
+    row=2,
+    column=2,
     sticky="w"
 )
+
 
 tk.Label(
     status_frame,
-    textvariable=brightness_value_var
+    textvariable=backlight_value_var
 ).grid(
-    row=3,
-    column=1,
+    row=2,
+    column=3,
     sticky="w"
 )
 
+
+# Effect / Game LED
 
 tk.Label(
     status_frame,
     text="Effect:"
 ).grid(
-    row=4,
+    row=3,
     column=0,
     sticky="w"
 )
+
 
 tk.Label(
     status_frame,
     textvariable=effect_value_var
 ).grid(
-    row=4,
+    row=3,
     column=1,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    text="Game LED:"
+).grid(
+    row=3,
+    column=2,
+    sticky="w"
+)
+
+
+tk.Label(
+    status_frame,
+    textvariable=game_led_value_var
+).grid(
+    row=3,
+    column=3,
     sticky="w"
 )
 
@@ -867,6 +1025,7 @@ status_var = tk.StringVar(
     value="Ready"
 )
 
+
 tk.Label(
     root,
     textvariable=status_var,
@@ -874,7 +1033,39 @@ tk.Label(
 ).pack(
     fill="x",
     padx=30,
-    pady=(18, 5)
+    pady=10
+)
+
+
+bottom_frame = tk.Frame(root)
+
+bottom_frame.pack(
+    side="bottom",
+    fill="x",
+    padx=30,
+    pady=15
+)
+
+
+tk.Button(
+    bottom_frame,
+    text="Refresh",
+    width=16,
+    command=refresh
+).pack(
+    side="left",
+    padx=5
+)
+
+
+tk.Button(
+    bottom_frame,
+    text="Exit",
+    width=16,
+    command=root.destroy
+).pack(
+    side="right",
+    padx=5
 )
 
 
