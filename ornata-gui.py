@@ -398,6 +398,8 @@ def set_effect(event=None):
         program = "ornata-none"
     elif effect == "Spectrum":
         program = "ornata-spectrum"
+    elif effect == "Breathing":
+        program = "ornata-breathing"
     else:
         return
 
@@ -700,6 +702,7 @@ effect_menu = tk.OptionMenu(
     "Static",
     "None",
     "Spectrum",
+    "Breathing",
     command=set_effect
 )
 
