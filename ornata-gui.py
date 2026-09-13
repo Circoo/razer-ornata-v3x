@@ -795,6 +795,19 @@ control_frame.pack(
 )
 
 
+refresh_button = tk.Button(
+    control_frame,
+    text="Refresh",
+    width=16,
+    command=refresh
+)
+
+refresh_button.pack(
+    side="left",
+    padx=5
+)
+
+
 backlight_button = tk.Button(
     control_frame,
     text="Backlight OFF",
@@ -821,16 +834,40 @@ game_led_button.pack(
 )
 
 
+status_var = tk.StringVar(
+    value="Ready"
+)
+
+
+status_header_frame = tk.Frame(root)
+
+status_header_frame.pack(
+    fill="x",
+    padx=30,
+    pady=(8, 2)
+)
+
+
 status_title = tk.Label(
-    root,
+    status_header_frame,
     text="Device status",
     font=("TkDefaultFont", 12, "bold")
 )
 
 status_title.pack(
-    anchor="w",
-    padx=30,
-    pady=(8, 2)
+    side="left"
+)
+
+
+status_output = tk.Label(
+    status_header_frame,
+    textvariable=status_var,
+    anchor="w"
+)
+
+status_output.pack(
+    side="left",
+    padx=20
 )
 
 
@@ -1021,22 +1058,6 @@ tk.Label(
 )
 
 
-status_var = tk.StringVar(
-    value="Ready"
-)
-
-
-tk.Label(
-    root,
-    textvariable=status_var,
-    anchor="w"
-).pack(
-    fill="x",
-    padx=30,
-    pady=10
-)
-
-
 bottom_frame = tk.Frame(root)
 
 bottom_frame.pack(
@@ -1044,17 +1065,6 @@ bottom_frame.pack(
     fill="x",
     padx=30,
     pady=15
-)
-
-
-tk.Button(
-    bottom_frame,
-    text="Refresh",
-    width=16,
-    command=refresh
-).pack(
-    side="left",
-    padx=5
 )
 
 

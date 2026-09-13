@@ -25,7 +25,7 @@ static constexpr const char* COLOR_DEVICE =
     "/dev/ugen1.4";
 
 static constexpr const char* CONTROL_DEVICE =
-    "/dev/ugen1.5";
+    "/dev/ugen1.4";
 
 struct RazerReport {
     uint8_t status;
@@ -42,6 +42,10 @@ struct RazerReport {
 };
 
 static_assert(sizeof(RazerReport) == RAZER_REPORT_SIZE);
+
+// ============================================================
+// Low-level USB / Razer protocol
+// ============================================================
 
 static uint8_t calculate_crc(const RazerReport& report)
 {
@@ -78,8 +82,12 @@ static bool usb_control(
     USETW(req.ucr_request.wIndex, index);
     USETW(req.ucr_request.wLength, length);
 
-    if (ioctl(fd, USB_REQUEST, &req) < 0)
-        return false;
+    if (ioctl(fd, USB_REQUEST, &req) < 0) {
+    std::fprintf(stderr,
+        "USB_REQUEST failed: %s\n",
+        std::strerror(errno));
+    return false;
+    }
 
     return req.ucr_actlen == length;
 }
@@ -117,7 +125,8 @@ static bool get_report_index(
 static bool execute_report_index(
     const char* device,
     RazerReport& request,
-    uint16_t index)
+    uint16_t set_index,
+    uint16_t get_index)
 {
     int fd = open(device, O_RDWR);
 
@@ -126,34 +135,46 @@ static bool execute_report_index(
 
     request.crc = calculate_crc(request);
 
-std::fprintf(
-    stderr,
-    "SEND index=%04x class=%02x command=%02x "
-    "data=%02x %02x %02x %02x %02x %02x %02x %02x "
-    "crc=%02x\n",
-    index,
-    request.command_class,
-    request.command_id,
-    request.arguments[0],
-    request.arguments[1],
-    request.arguments[2],
-    request.arguments[3],
-    request.arguments[4],
-    request.arguments[5],
-    request.arguments[6],
-    request.arguments[7],
-    request.crc);
+    std::fprintf(
+        stderr,
+        "SEND index=%04x class=%02x command=%02x "
+        "data=%02x %02x %02x %02x %02x %02x %02x %02x "
+        "crc=%02x\n",
+        set_index,
+        request.command_class,
+        request.command_id,
+        request.arguments[0],
+        request.arguments[1],
+        request.arguments[2],
+        request.arguments[3],
+        request.arguments[4],
+        request.arguments[5],
+        request.arguments[6],
+        request.arguments[7],
+        request.crc);
 
-    bool ok = send_report_index(fd, request, index);
+    bool ok = send_report_index(fd, request, set_index);
 
     if (ok) {
         usleep(10000);
 
         RazerReport response {};
 
-        ok = get_report_index(fd, response, index);
+        std::fprintf(stderr, "GET index=%04x\n", get_index);
+
+        ok = get_report_index(fd, response, get_index);
+
+        std::fprintf(stderr, "GET completed\n");
 
         if (ok) {
+            std::fprintf(
+                stderr,
+                "RESPONSE status=%02x transaction=%02x class=%02x command=%02x\n",
+                response.status,
+                response.transaction,
+                response.command_class,
+                response.command_id);
+
             ok =
                 response.status == 0x02 &&
                 response.transaction == request.transaction &&
@@ -171,8 +192,12 @@ static bool execute_report(
     const char* device,
     RazerReport& request)
 {
-    return execute_report_index(device, request, 0x0002);
+    return execute_report_index(device, request, 0x0002, 0x0002);
 }
+
+// ============================================================
+// Device operations
+// ============================================================
 
 static bool set_color(
     uint8_t r,
@@ -188,7 +213,7 @@ static bool set_color(
     request.command_class = 0x0F;
     request.command_id = 0x02;
 
-    request.arguments[0] = 0x01;
+    request.arguments[0] = 0x00;
     request.arguments[1] = 0x05;
     request.arguments[2] = 0x01;
     request.arguments[3] = 0x00;
@@ -221,6 +246,7 @@ static bool set_custom_mode()
     return execute_report_index(
         COLOR_DEVICE,
         request,
+        0x0002,
         0x0002);
 }
 
@@ -247,6 +273,7 @@ static bool set_custom_frame(
     return execute_report_index(
         COLOR_DEVICE,
         request,
+        0x0001,
         0x0001);
 }
 
@@ -267,28 +294,42 @@ static bool set_custom()
     return execute_report_index(
         COLOR_DEVICE,
         request,
+        0x0002,
         0x0002);
 }
 
-static bool set_effect(uint8_t effect)
+static bool set_effect(uint8_t effect, uint8_t r, uint8_t g, uint8_t b)
 {
     RazerReport request {};
 
     request.status = 0x00;
     request.transaction = 0x1F;
     request.protocol = 0x00;
-    request.data_size = 0x06;
+    request.data_size = (effect == 0x01) ? 0x09 : 0x0c;
     request.command_class = 0x0F;
     request.command_id = 0x02;
 
-    request.arguments[0] = 0x01;
+    request.arguments[0] = 0x00;
     request.arguments[1] = 0x05;
     request.arguments[2] = effect;
     request.arguments[3] = 0x00;
     request.arguments[4] = 0x00;
-    request.arguments[5] = 0x00;
 
-    return execute_report(CONTROL_DEVICE, request);
+    if (effect == 0x01) {
+        request.arguments[5] = 0x01;
+        request.arguments[6] = r;
+        request.arguments[7] = g;
+        request.arguments[8] = b;
+
+    } else {
+        request.arguments[5] = 0x00;
+    }
+
+    return execute_report_index(
+    CONTROL_DEVICE,
+    request,
+    0x0002,
+    0x0001);
 }
 
 static bool set_brightness(uint8_t brightness)
@@ -308,6 +349,48 @@ static bool set_brightness(uint8_t brightness)
 
     return execute_report(CONTROL_DEVICE, request);
 }
+
+static bool set_backlight(bool on)
+{
+    RazerReport request {};
+
+    request.status = 0x00;
+    request.transaction = 0x1F;
+    request.protocol = 0x00;
+    request.data_size = 0x03;
+    request.command_class = 0x03;
+    request.command_id = 0x00;
+
+    request.arguments[0] = 0x01;
+    request.arguments[1] = 0x05;
+    request.arguments[2] = on ? 0x01 : 0x00;
+
+    return execute_report(CONTROL_DEVICE, request);
+}
+
+
+static bool set_game_led(bool on)
+{
+    RazerReport request {};
+
+    request.status = 0x00;
+    request.transaction = 0x1F;
+    request.protocol = 0x00;
+    request.data_size = 0x03;
+    request.command_class = 0x03;
+    request.command_id = 0x00;
+
+    request.arguments[0] = 0x01;
+    request.arguments[1] = 0x08;
+    request.arguments[2] = on ? 0x01 : 0x00;
+
+    return execute_report(CONTROL_DEVICE, request);
+}
+
+
+// ============================================================
+// Socket / command utilities
+// ============================================================
 
 static bool send_reply(int fd, const char* reply)
 {
@@ -352,6 +435,10 @@ static bool parse_decimal(
     value = static_cast<uint8_t>(number);
     return true;
 }
+
+// ============================================================
+// Command dispatch
+// ============================================================
 
 static void handle_command(
     int client_fd,
@@ -475,6 +562,43 @@ static void handle_command(
         return;
     }
 
+if (std::strcmp(operation, "backlight") == 0) {
+    char* state = strtok_r(nullptr, " \t\r\n", &saveptr);
+
+    if (state == nullptr) {
+        send_reply(client_fd, "ERROR missing backlight state\n");
+        return;
+    }
+
+    bool on = std::strcmp(state, "on") == 0;
+
+    if (set_backlight(on))
+        send_reply(client_fd, "BACKLIGHT_OK\n");
+    else
+        send_reply(client_fd, "ERROR backlight failed\n");
+
+    return;
+}
+
+
+if (std::strcmp(operation, "game-led") == 0) {
+    char* state = strtok_r(nullptr, " \t\r\n", &saveptr);
+
+    if (state == nullptr) {
+        send_reply(client_fd, "ERROR missing game-led state\n");
+        return;
+    }
+
+    bool on = std::strcmp(state, "on") == 0;
+
+    if (set_game_led(on))
+        send_reply(client_fd, "GAME_LED_OK\n");
+    else
+        send_reply(client_fd, "ERROR game-led failed\n");
+
+    return;
+}
+
     if (std::strcmp(operation, "effect") == 0) {
         char* effect =
             strtok_r(nullptr, " \t\r\n", &saveptr);
@@ -487,17 +611,43 @@ static void handle_command(
 
         uint8_t effect_id;
 
-        if (std::strcmp(effect, "none") == 0)
-            effect_id = 0x00;
-        else if (std::strcmp(effect, "spectrum") == 0)
-            effect_id = 0x03;
+    if (std::strcmp(effect, "none") == 0)
+        effect_id = 0x00;
+    else if (std::strcmp(effect, "static") == 0)
+        effect_id = 0x01;
+    else if (std::strcmp(effect, "spectrum") == 0)
+        effect_id = 0x03;
+    else if (std::strcmp(effect, "breathing") == 0)
+    effect_id = 0x02;
+
         else {
             send_reply(client_fd,
                 "ERROR unknown effect\n");
             return;
         }
 
-        if (set_effect(effect_id))
+                uint8_t r = 0;
+        uint8_t g = 0;
+        uint8_t b = 0;
+
+        if (effect_id == 0x01) {
+            char* sr = strtok_r(nullptr, " \t\r\n", &saveptr);
+            char* sg = strtok_r(nullptr, " \t\r\n", &saveptr);
+            char* sb = strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (sr == nullptr ||
+                sg == nullptr ||
+                sb == nullptr ||
+                !parse_hex(sr, r) ||
+                !parse_hex(sg, g) ||
+                !parse_hex(sb, b)) {
+                send_reply(client_fd,
+                    "ERROR invalid color\n");
+                return;
+            }
+        }
+
+        if (set_effect(effect_id, r, g, b))
             send_reply(client_fd, "EFFECT_OK\n");
         else
             send_reply(client_fd,
@@ -508,6 +658,10 @@ static void handle_command(
 
     send_reply(client_fd, "ERROR unknown command\n");
 }
+
+// ============================================================
+// Unix socket server
+// ============================================================
 
 int main()
 {
