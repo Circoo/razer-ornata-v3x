@@ -539,77 +539,6 @@ def choose_color():
     set_color()
 
 
-def refresh():
-    global updating_controls
-
-    status_var.set(
-        "Reading device status..."
-    )
-    root.update_idletasks()
-
-    result = subprocess.run(
-        [
-            "pkexec",
-            os.path.join(
-                BASE,
-                "ornata-rgb-query-test"
-            )
-        ],
-        text=True,
-        capture_output=True
-    )
-
-    output = result.stdout + "\n" + result.stderr
-
-    if result.returncode != 0:
-        status_var.set(
-            "Could not read device status"
-        )
-        return
-
-    rgb = None
-
-    for line in output.splitlines():
-        if "arguments:" not in line:
-            continue
-
-        parts = line.split(":", 1)
-
-        if len(parts) != 2:
-            continue
-
-        values = parts[1].strip().split()
-
-        if len(values) >= 3:
-            try:
-                r = int(values[0], 16)
-                g = int(values[1], 16)
-                b = int(values[2], 16)
-
-                rgb = (r, g, b)
-            except ValueError:
-                pass
-
-    if rgb is None:
-        status_var.set(
-            "Status read, RGB not found"
-        )
-        return
-
-    r, g, b = rgb
-
-    updating_controls = True
-
-    try:
-        update_status_color(r, g, b)
-    finally:
-        updating_controls = False
-
-    status_var.set(
-        "Status refreshed"
-    )
-
-
 def filter_colors(event=None):
     typed = (
         color_entry.get()
@@ -761,7 +690,7 @@ effect_frame.pack(
 
 tk.Label(
     effect_frame,
-    text="Effect",
+    text="Built-in Effects",
     font=("TkDefaultFont", 12, "bold")
 ).pack(
     anchor="w"
@@ -779,10 +708,49 @@ effect_menu = tk.OptionMenu(
     "Static",
     "Spectrum",
     "Breathing",
+    "None",
     command=set_effect
 )
 
 effect_menu.pack(
+    fill="x"
+)
+
+
+# Shared speed setting for custom themes.
+custom_speed_frame = tk.Frame(root)
+custom_speed_frame.pack(
+    fill="x",
+    padx=30,
+    pady=8
+)
+
+
+tk.Label(
+    custom_speed_frame,
+    text="Custom Theme Speed",
+    font=("TkDefaultFont", 12, "bold")
+).pack(
+    anchor="w"
+)
+
+
+custom_speed_var = tk.StringVar(
+    value="Normal"
+)
+
+
+custom_speed_menu = tk.OptionMenu(
+    custom_speed_frame,
+    custom_speed_var,
+    "Very Slow",
+    "Slow",
+    "Normal",
+    "Fast",
+    "Very Fast"
+)
+
+custom_speed_menu.pack(
     fill="x"
 )
 
@@ -792,19 +760,6 @@ control_frame.pack(
     fill="x",
     padx=30,
     pady=8
-)
-
-
-refresh_button = tk.Button(
-    control_frame,
-    text="Refresh",
-    width=16,
-    command=refresh
-)
-
-refresh_button.pack(
-    side="left",
-    padx=5
 )
 
 
@@ -839,222 +794,135 @@ status_var = tk.StringVar(
 )
 
 
-status_header_frame = tk.Frame(root)
+# Razer Ornata V3 X status
 
-status_header_frame.pack(
-    fill="x",
-    padx=30,
-    pady=(8, 2)
+status_container = tk.Frame(root)
+
+status_container.pack(
+    pady=(8, 0)
 )
 
-
 status_title = tk.Label(
-    status_header_frame,
-    text="Device status",
+    status_container,
+    text="Razer Ornata V3 X",
     font=("TkDefaultFont", 12, "bold")
 )
 
-status_title.pack(
-    side="left"
-)
+status_title.pack()
 
-
-status_output = tk.Label(
-    status_header_frame,
-    textvariable=status_var,
-    anchor="w"
-)
-
-status_output.pack(
-    side="left",
-    padx=20
-)
-
-
-status_frame = tk.Frame(root)
-
-status_frame.pack(
-    fill="x",
-    padx=30
-)
-
-
-status_frame.grid_columnconfigure(
-    0,
-    minsize=110
-)
-
-status_frame.grid_columnconfigure(
-    1,
-    minsize=150
-)
-
-status_frame.grid_columnconfigure(
-    2,
-    minsize=110
-)
-
-status_frame.grid_columnconfigure(
-    3,
-    minsize=120
-)
-
+tk.Label(
+    status_container,
+    text="=================="
+).pack()
 
 color_value_var = tk.StringVar()
 rgb_value_var = tk.StringVar()
 distance_value_var = tk.StringVar()
 brightness_value_var = tk.StringVar()
 effect_value_var = tk.StringVar()
-backlight_value_var = tk.StringVar()
-game_led_value_var = tk.StringVar()
+
+effect_value_var.set(
+    effect_var.get()
+)
+
+update_status_color(
+    int(current_color[1:3], 16),
+    int(current_color[3:5], 16),
+    int(current_color[5:7], 16)
+)
+
+status_content = tk.Frame(status_container)
+
+status_content.pack(
+    pady=(4, 0)
+)
 
 
-# Color row
+color_pair = tk.Frame(status_content)
+
+color_pair.pack(
+    anchor="w"
+)
 
 tk.Label(
-    status_frame,
+    color_pair,
     text="Color:"
-).grid(
-    row=0,
-    column=0,
-    sticky="w"
+).pack(
+    side="left"
 )
 
-
 tk.Label(
-    status_frame,
+    color_pair,
     textvariable=color_value_var
-).grid(
-    row=0,
-    column=1,
-    columnspan=3,
-    sticky="w"
+).pack(
+    side="left",
+    padx=(5, 0)
 )
 
 
-# RGB / distance
+rgb_pair = tk.Frame(status_content)
+
+rgb_pair.pack(
+    anchor="w"
+)
 
 tk.Label(
-    status_frame,
+    rgb_pair,
     text="RGB:"
-).grid(
-    row=1,
-    column=0,
-    sticky="w"
+).pack(
+    side="left"
 )
 
-
 tk.Label(
-    status_frame,
+    rgb_pair,
     textvariable=rgb_value_var
-).grid(
-    row=1,
-    column=1,
-    sticky="w"
+).pack(
+    side="left",
+    padx=(5, 0)
 )
 
 
-tk.Label(
-    status_frame,
-    text="Color distance:"
-).grid(
-    row=1,
-    column=2,
-    sticky="w"
+distance_pair = tk.Frame(status_content)
+
+distance_pair.pack(
+    anchor="w"
 )
 
+tk.Label(
+    distance_pair,
+    text="Color Distance:"
+).pack(
+    side="left"
+)
 
 tk.Label(
-    status_frame,
+    distance_pair,
     textvariable=distance_value_var
-).grid(
-    row=1,
-    column=3,
-    sticky="w"
+).pack(
+    side="left",
+    padx=(5, 0)
 )
 
 
-# Brightness / Backlight
+effect_pair = tk.Frame(status_content)
 
-tk.Label(
-    status_frame,
-    text="Brightness:"
-).grid(
-    row=2,
-    column=0,
-    sticky="w"
+effect_pair.pack(
+    anchor="w"
 )
 
-
 tk.Label(
-    status_frame,
-    textvariable=brightness_value_var
-).grid(
-    row=2,
-    column=1,
-    sticky="w"
-)
-
-
-tk.Label(
-    status_frame,
-    text="Backlight:"
-).grid(
-    row=2,
-    column=2,
-    sticky="w"
-)
-
-
-tk.Label(
-    status_frame,
-    textvariable=backlight_value_var
-).grid(
-    row=2,
-    column=3,
-    sticky="w"
-)
-
-
-# Effect / Game LED
-
-tk.Label(
-    status_frame,
+    effect_pair,
     text="Effect:"
-).grid(
-    row=3,
-    column=0,
-    sticky="w"
+).pack(
+    side="left"
 )
 
-
 tk.Label(
-    status_frame,
+    effect_pair,
     textvariable=effect_value_var
-).grid(
-    row=3,
-    column=1,
-    sticky="w"
-)
-
-
-tk.Label(
-    status_frame,
-    text="Game LED:"
-).grid(
-    row=3,
-    column=2,
-    sticky="w"
-)
-
-
-tk.Label(
-    status_frame,
-    textvariable=game_led_value_var
-).grid(
-    row=3,
-    column=3,
-    sticky="w"
+).pack(
+    side="left",
+    padx=(5, 0)
 )
 
 
@@ -1068,8 +936,18 @@ bottom_frame.pack(
 )
 
 
+
+# Bottom action buttons.
+bottom_button_frame = tk.Frame(bottom_frame)
+
+bottom_button_frame.pack(
+    fill="x",
+    pady=(10, 0)
+)
+
+
 tk.Button(
-    bottom_frame,
+    bottom_button_frame,
     text="Exit",
     width=16,
     command=root.destroy
