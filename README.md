@@ -18,7 +18,9 @@ The project currently has:
 - Five animation speeds
 - Native Spectrum support
 - Native static color and keyboard-control utilities
-- Verified direct communication through `/dev/ugen1.4`
+- Automatic Ornata V3 X USB device detection by VID:PID `1532:0294`
+- Automatic device re-detection after USB replug
+- Multiple matching Ornata keyboards are rejected rather than selected arbitrarily
 
 All eleven custom themes have been tested at all five supported animation
 speeds.
@@ -82,10 +84,18 @@ The main control path is:
     standalone theme program
       |
       v
-    /dev/ugen1.4
+    Ornata USB device
       |
       v
     Razer Ornata V3 X
+
+The helper automatically detects the keyboard by VID:PID `1532:0294`.
+The `/dev/ugenX.Y` device path may change when the keyboard is moved or
+replugged. If a USB operation fails, the helper re-detects the keyboard and
+retries the operation.
+
+If more than one matching Ornata V3 X is connected, the helper refuses to
+select one automatically.
 
 The helper manages the active custom theme process.
 
@@ -107,9 +117,13 @@ Communication is performed with the FreeBSD:
 
 ioctl.
 
-The working keyboard interface is:
+The Ornata V3 X is detected by:
 
-    /dev/ugen1.4
+    VID:PID 1532:0294
+
+The corresponding FreeBSD device path is detected dynamically as:
+
+    /dev/ugenX.Y
 
 The native protocol uses 90-byte Razer HID feature reports.
 
@@ -322,9 +336,10 @@ itself communicates directly with the FreeBSD USB device.
 
 ## Safety
 
-The project directly accesses the physical keyboard through:
+The project directly accesses the physical keyboard through the FreeBSD USB
+interface detected for the Ornata V3 X.
 
-    /dev/ugen1.4
+The device path is dynamic and may appear as `/dev/ugenX.Y`.
 
 Changes to USB report construction or interface selection should therefore
 be treated as hardware-control changes and tested carefully.

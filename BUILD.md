@@ -184,11 +184,9 @@ Example:
 
     sudo ./ornata-custom-rainbow normal
 
-The standalone programs open:
-
-    /dev/ugen1.4
-
-and communicate directly with the keyboard.
+The standalone programs detect the Ornata V3 X by VID:PID `1532:0294`
+and communicate directly with the keyboard through its detected
+`/dev/ugenX.Y` device path.
 
 Each completed theme has been tested at all five supported speeds.
 
@@ -230,9 +228,12 @@ helper and GUI integration.
 
 ## Important USB safety
 
-The native programs directly access the keyboard through:
+The native programs directly access the keyboard through the detected
+FreeBSD USB device path (`/dev/ugenX.Y`).
 
-    /dev/ugen1.4
+The device path may change after a USB replug or when the keyboard is moved
+to another USB port. The helper re-detects the keyboard after a failed USB
+operation and retries the operation.
 
 Changes to the USB protocol should therefore be made carefully.
 

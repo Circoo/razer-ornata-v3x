@@ -1,15 +1,22 @@
 # Razer Ornata V3 X Spectrum
 
-## Working protocol
+## Overview
 
-The Ornata V3 X Spectrum effect uses the OpenRazer extended matrix effect protocol:
+The Razer Ornata V3 X supports a native Spectrum lighting effect.
+
+The effect was initially investigated by testing the Razer HID feature
+report directly through the FreeBSD USB interface.
+
+The final working Spectrum packet is:
 
 ```text
-Transaction:  0x1F
-Data size:    0x06
-Class:        0x0F
-Command:      0x02
-Arguments:    01 05 03 00 00 00
+Transaction: 0x1f
+Data size:   0x06
+Class:       0x0f
+Command:     0x02
+
+Arguments:
+01 05 03 00 00 00
 ```
 
 The report is sent as a 90-byte HID feature report using:
@@ -21,17 +28,24 @@ wValue=0x0300, wIndex=0x0002
 
 ## FreeBSD USB interface
 
-The lighting command must be sent through:
+The Spectrum lighting command must be sent through the Ornata V3 X USB
+interface corresponding to the working vendor interface.
+
+During testing, this interface appeared as:
 
 ```text
 /dev/ugen1.4
 ```
 
+The FreeBSD device path is dynamic and may change after a USB replug or when
+the keyboard is moved to another USB port.
+
 During testing, `/dev/ugen1.5` accepted the report and returned a successful
 response, but the physical keyboard did not change lighting.
 
-The same Spectrum report sent through `/dev/ugen1.4` produced the actual
-color-cycling Spectrum effect.
+The same Spectrum report sent through the working interface, which appeared as
+`/dev/ugen1.4` during that test, produced the actual color-cycling Spectrum
+effect.
 
 ## Result
 

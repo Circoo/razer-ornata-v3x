@@ -5,25 +5,22 @@
 The Ornata V3 X native driver communicates directly with the keyboard through
 the FreeBSD USB generic device interface.
 
-The currently verified implementation uses:
-
-    /dev/ugen1.4
+The currently verified implementation detects the Ornata V3 X by
+VID:PID `1532:0294` and uses its detected `/dev/ugenX.Y` device path.
 
 The working implementation uses 90-byte Razer HID feature reports and the
 FreeBSD USB_REQUEST ioctl.
 
 ## Device
 
-The keyboard is accessed through:
+The keyboard is accessed through its detected `/dev/ugenX.Y` device path.
 
-    /dev/ugen1.4
-
-The helper currently uses the same device for both color and control
-operations.
+The helper currently uses the same detected device for both color and
+control operations.
 
 The important discovery during Spectrum testing was that the report could be
 accepted successfully through another USB interface, while not changing the
-physical keyboard lighting. The same report sent through `/dev/ugen1.4`
+physical keyboard lighting. The same report sent through the working Ornata USB interface
 produced the expected lighting change.
 
 See `SPECTRUM.md` for the specific Spectrum interface investigation.
@@ -108,7 +105,7 @@ The helper requires the actual transfer length to equal the requested
 
 The native command sequence is:
 
-1. Open `/dev/ugen1.4`.
+1. Open the detected `/dev/ugenX.Y` device.
 2. Calculate the report CRC.
 3. Send the 90-byte report using SET_REPORT.
 4. Wait approximately 10 milliseconds.
@@ -195,9 +192,9 @@ The Spectrum implementation was an important protocol discovery because the
 packet itself was correct, while the USB interface used by the first native
 test was not the interface that controlled the physical lighting.
 
-The working interface is:
+The working interface is the detected Ornata V3 X USB interface.
 
-    /dev/ugen1.4
+The FreeBSD device path is dynamic and appears as `/dev/ugenX.Y`.
 
 See `SPECTRUM.md` for the detailed investigation.
 
@@ -242,7 +239,7 @@ The current native control path is:
     Native USB feature report
       |
       v
-    /dev/ugen1.4
+    Detected Ornata USB device
       |
       v
     Razer Ornata V3 X
