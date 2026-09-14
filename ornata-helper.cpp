@@ -320,13 +320,15 @@ static bool execute_report_index(
 
 static bool execute_report(
     const char* device,
-    RazerReport& request)
+    RazerReport& request,
+    uint16_t value,
+    uint16_t index)
 {
     if (execute_report_index(
             device,
             request,
-            0x0002,
-            0x0002))
+            value,
+            index))
         return true;
 
     if (!detect_ornata())
@@ -335,8 +337,8 @@ static bool execute_report(
     return execute_report_index(
         ORNATA_DEVICE.c_str(),
         request,
-        0x0002,
-        0x0002);
+        value,
+        index);
 }
 
 // ============================================================
@@ -367,7 +369,11 @@ static bool set_color(
     request.arguments[7] = g;
     request.arguments[8] = b;
 
-    return execute_report(ORNATA_DEVICE.c_str(), request);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 static bool set_custom_mode()
@@ -387,11 +393,11 @@ static bool set_custom_mode()
     request.arguments[4] = 0x00;
     request.arguments[5] = 0x00;
 
-    return execute_report_index(
-        ORNATA_DEVICE.c_str(),
-        request,
-        0x0002,
-        0x0002);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 static bool set_custom_frame(
@@ -414,11 +420,11 @@ static bool set_custom_frame(
     request.arguments[6] = g;
     request.arguments[7] = b;
 
-    return execute_report_index(
-        ORNATA_DEVICE.c_str(),
-        request,
-        0x0001,
-        0x0001);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0001,
+    0x0001);
 }
 
 static bool set_custom()
@@ -435,11 +441,11 @@ static bool set_custom()
     request.arguments[1] = 0x00;
     request.arguments[2] = 0x08;
 
-    return execute_report_index(
-        ORNATA_DEVICE.c_str(),
-        request,
-        0x0002,
-        0x0002);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 static bool set_effect(uint8_t effect, uint8_t r, uint8_t g, uint8_t b)
@@ -469,7 +475,7 @@ static bool set_effect(uint8_t effect, uint8_t r, uint8_t g, uint8_t b)
         request.arguments[5] = 0x00;
     }
 
-    return execute_report_index(
+    return execute_report(
     ORNATA_DEVICE.c_str(),
     request,
     0x0002,
@@ -491,7 +497,11 @@ static bool set_brightness(uint8_t brightness)
     request.arguments[1] = 0x05;
     request.arguments[2] = brightness;
 
-    return execute_report(ORNATA_DEVICE.c_str(), request);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 static bool set_backlight(bool on)
@@ -509,7 +519,11 @@ static bool set_backlight(bool on)
     request.arguments[1] = 0x05;
     request.arguments[2] = on ? 0x01 : 0x00;
 
-    return execute_report(ORNATA_DEVICE.c_str(), request);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 
@@ -528,7 +542,11 @@ static bool set_game_led(bool on)
     request.arguments[1] = 0x08;
     request.arguments[2] = on ? 0x01 : 0x00;
 
-    return execute_report(ORNATA_DEVICE.c_str(), request);
+    return execute_report(
+    ORNATA_DEVICE.c_str(),
+    request,
+    0x0002,
+    0x0002);
 }
 
 
