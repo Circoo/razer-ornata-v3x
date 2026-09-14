@@ -308,6 +308,72 @@ def run_backend(program, *args):
     elif program == "ornata-game-led-on":
         command = "game-led on"
 
+    elif program == "ornata-rainbow":
+        command = f"rainbow {args[0]}"
+
+    elif program == "ornata-rainbow-stop":
+        command = "rainbow-stop"
+
+    elif program == "ornata-blue-white":
+        command = f"blue-white {args[0]}"
+
+    elif program == "ornata-blue-white-stop":
+        command = "blue-white-stop"
+
+    elif program == "ornata-ocean":
+        command = f"ocean {args[0]}"
+
+    elif program == "ornata-ocean-stop":
+        command = "ocean-stop"
+
+    elif program == "ornata-aurora":
+        command = f"aurora {args[0]}"
+
+    elif program == "ornata-aurora-stop":
+        command = "aurora-stop"
+
+    elif program == "ornata-fire":
+        command = f"fire {args[0]}"
+
+    elif program == "ornata-fire-stop":
+        command = "fire-stop"
+
+    elif program == "ornata-sunset":
+        command = f"sunset {args[0]}"
+
+    elif program == "ornata-sunset-stop":
+        command = "sunset-stop"
+
+    elif program == "ornata-forest":
+        command = f"forest {args[0]}"
+
+    elif program == "ornata-forest-stop":
+        command = "forest-stop"
+
+    elif program == "ornata-ice":
+        command = f"ice {args[0]}"
+
+    elif program == "ornata-ice-stop":
+        command = "ice-stop"
+
+    elif program == "ornata-neon":
+        command = f"neon {args[0]}"
+
+    elif program == "ornata-neon-stop":
+        command = "neon-stop"
+
+    elif program == "ornata-cyberpunk":
+        command = f"cyberpunk {args[0]}"
+
+    elif program == "ornata-cyberpunk-stop":
+        command = "cyberpunk-stop"
+
+    elif program == "ornata-purple-magenta":
+        command = f"purple-magenta {args[0]}"
+
+    elif program == "ornata-purple-magenta-stop":
+        command = "purple-magenta-stop"
+
     else:
         messagebox.showerror(
             "Razer Ornata V3 X",
@@ -702,56 +768,400 @@ effect_var = tk.StringVar(
 )
 
 
-effect_menu = tk.OptionMenu(
-    effect_frame,
-    effect_var,
-    "Static",
-    "Spectrum",
-    "Breathing",
-    "None",
-    command=set_effect
-)
+effect_positions = {
+    0: "None",
+    1: "Static",
+    2: "Breathing",
+    3: "Spectrum"
+}
 
-effect_menu.pack(
+
+def set_builtin_effect():
+    set_effect()
+
+
+effect_buttons = tk.Frame(effect_frame)
+
+effect_buttons.pack(
     fill="x"
 )
 
+for label in effect_positions.values():
+    tk.Radiobutton(
+        effect_buttons,
+        text=label,
+        variable=effect_var,
+        value=label,
+        command=set_builtin_effect
+    ).pack(
+        side="left",
+        expand=True
+    )
 
-# Shared speed setting for custom themes.
-custom_speed_frame = tk.Frame(root)
-custom_speed_frame.pack(
-    fill="x",
+
+tk.Frame(
+    root,
+    height=12
+).pack()
+
+
+# Custom Effects
+
+def open_custom_effects():
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Razer Ornata V3 X - Custom Effects"
+    )
+
+    window.resizable(
+        False,
+        False
+    )
+
+    custom_effects_frame = tk.Frame(
+        window,
+        padx=25,
+        pady=20
+    )
+
+    custom_effects_frame.pack(
+        fill="both",
+        expand=True
+    )
+
+
+    tk.Label(
+        custom_effects_frame,
+        text="Custom Effects",
+        font=("TkDefaultFont", 12, "bold")
+    ).pack()
+
+
+    tk.Label(
+        custom_effects_frame,
+        text="Color Palette",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w",
+        pady=(15, 5)
+    )
+
+
+    palette_var = tk.StringVar(
+        value="Rainbow"
+    )
+
+
+    color_palettes = [
+        ("Rainbow", "rainbow"),
+        ("Blue-White", "blue-white"),
+        ("Ocean", "ocean"),
+        ("Aurora", "aurora"),
+        ("Fire", "fire"),
+        ("Purple-Magenta", "purple-magenta"),
+        ("Sunset", "sunset"),
+        ("Forest", "forest"),
+        ("Ice", "ice"),
+        ("Neon", "neon"),
+        ("Cyberpunk", "cyberpunk"),
+    ]
+
+
+    palette_speeds = {
+        "Very Slow": "very-slow",
+        "Slow": "slow",
+        "Normal": "normal",
+        "Fast": "fast",
+        "Very Fast": "very-fast",
+    }
+
+
+    def apply_palette():
+        palette = palette_var.get()
+
+        speed = palette_speeds[
+            palette_speed_var.get()
+        ]
+
+        if palette == "Rainbow":
+            run_backend(
+                "ornata-rainbow",
+                speed
+            )
+
+        elif palette == "Blue-White":
+            run_backend(
+                "ornata-blue-white",
+                speed
+            )
+
+        elif palette == "Ocean":
+            run_backend(
+                "ornata-ocean",
+                speed
+            )
+
+        elif palette == "Aurora":
+            run_backend(
+                "ornata-aurora",
+                speed
+            )
+
+        elif palette == "Fire":
+            run_backend(
+                "ornata-fire",
+                speed
+            )
+
+        elif palette == "Purple-Magenta":
+            run_backend(
+                "ornata-purple-magenta",
+                speed
+            )
+
+        elif palette == "Sunset":
+            run_backend(
+                "ornata-sunset",
+                speed
+            )
+
+        elif palette == "Forest":
+            run_backend(
+                "ornata-forest",
+                speed
+            )
+
+        elif palette == "Ice":
+            run_backend(
+                "ornata-ice",
+                speed
+            )
+
+        elif palette == "Neon":
+            run_backend(
+                "ornata-neon",
+                speed
+            )
+
+        elif palette == "Cyberpunk":
+            run_backend(
+                "ornata-cyberpunk",
+                speed
+            )
+
+
+    def stop_palette():
+        palette = palette_var.get()
+
+        if palette == "Rainbow":
+            run_backend(
+                "ornata-rainbow-stop"
+            )
+
+        elif palette == "Blue-White":
+            run_backend(
+                "ornata-blue-white-stop"
+            )
+
+        elif palette == "Ocean":
+            run_backend(
+                "ornata-ocean-stop"
+            )
+
+        elif palette == "Aurora":
+            run_backend(
+                "ornata-aurora-stop"
+            )
+
+        elif palette == "Fire":
+            run_backend(
+                "ornata-fire-stop"
+            )
+
+        elif palette == "Sunset":
+            run_backend(
+                "ornata-sunset-stop"
+            )
+
+        elif palette == "Forest":
+            run_backend(
+                "ornata-forest-stop"
+            )
+
+        elif palette == "Ice":
+            run_backend(
+                "ornata-ice-stop"
+            )
+
+        elif palette == "Neon":
+            run_backend(
+                "ornata-neon-stop"
+            )
+
+        elif palette == "Cyberpunk":
+            run_backend(
+                "ornata-cyberpunk-stop"
+            )
+
+
+    palette_buttons = tk.Frame(
+        custom_effects_frame
+    )
+
+    palette_buttons.pack(
+        fill="x"
+    )
+
+
+    for label, palette_id in color_palettes:
+        tk.Radiobutton(
+            palette_buttons,
+            text=label,
+            variable=palette_var,
+            value=label,
+            command=apply_palette
+        ).pack(
+            side="left",
+            expand=True
+        )
+
+
+    tk.Label(
+        custom_effects_frame,
+        text="Color Palette Speed",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w",
+        pady=(18, 5)
+    )
+
+
+    palette_speed_var = tk.StringVar(
+        value="Normal"
+    )
+
+
+    palette_speed_buttons = tk.Frame(
+        custom_effects_frame
+    )
+
+    palette_speed_buttons.pack(
+        fill="x"
+    )
+
+
+    for speed in (
+        "Very Slow",
+        "Slow",
+        "Normal",
+        "Fast",
+        "Very Fast"
+    ):
+        tk.Radiobutton(
+            palette_speed_buttons,
+            text=speed,
+            variable=palette_speed_var,
+            value=speed,
+            command=apply_palette
+        ).pack(
+            side="left",
+            expand=True
+        )
+
+
+    tk.Button(
+        custom_effects_frame,
+        text="Close",
+        command=lambda: (
+            stop_palette(),
+            window.destroy()
+        )
+    ).pack(
+        pady=(20, 0)
+    )
+
+
+def open_macros():
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Razer Ornata V3 X - Macros"
+    )
+
+    window.resizable(
+        False,
+        False
+    )
+
+    macros_frame = tk.Frame(
+        window,
+        padx=25,
+        pady=20
+    )
+
+    macros_frame.pack(
+        fill="both",
+        expand=True
+    )
+
+    tk.Label(
+        macros_frame,
+        text="Macros",
+        font=("TkDefaultFont", 12, "bold")
+    ).pack()
+
+    tk.Label(
+        macros_frame,
+        text="Macro support is under investigation.",
+        justify="center"
+    ).pack(
+        pady=(15, 5)
+    )
+
+    tk.Label(
+        macros_frame,
+        text="The macro controls will be added here\\n"
+             "once the native USB protocol is understood.",
+        justify="center"
+    ).pack(
+        pady=(0, 15)
+    )
+
+    tk.Button(
+        macros_frame,
+        text="Close",
+        command=window.destroy
+    ).pack()
+
+
+custom_button_frame = tk.Frame(root)
+
+custom_button_frame.pack(
     padx=30,
     pady=8
 )
 
-
-tk.Label(
-    custom_speed_frame,
-    text="Custom Theme Speed",
-    font=("TkDefaultFont", 12, "bold")
-).pack(
-    anchor="w"
+custom_effects_button = tk.Button(
+    custom_button_frame,
+    text="Custom Effects...",
+    command=open_custom_effects
 )
 
-
-custom_speed_var = tk.StringVar(
-    value="Normal"
+custom_effects_button.pack(
+    side="left",
+    padx=5
 )
 
-
-custom_speed_menu = tk.OptionMenu(
-    custom_speed_frame,
-    custom_speed_var,
-    "Very Slow",
-    "Slow",
-    "Normal",
-    "Fast",
-    "Very Fast"
+macro_button = tk.Button(
+    custom_button_frame,
+    text="Macros...",
+    command=open_macros
 )
 
-custom_speed_menu.pack(
-    fill="x"
+macro_button.pack(
+    side="left",
+    padx=5
 )
 
 

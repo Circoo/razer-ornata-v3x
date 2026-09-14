@@ -15,6 +15,8 @@
 #include <cstdlib>
 #include <fcntl.h>
 #include <unistd.h>
+#include <signal.h>
+#include <sys/wait.h>
 
 static constexpr size_t RAZER_REPORT_SIZE = 90;
 
@@ -26,6 +28,61 @@ static constexpr const char* COLOR_DEVICE =
 
 static constexpr const char* CONTROL_DEVICE =
     "/dev/ugen1.4";
+
+static constexpr const char* RAINBOW_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-rainbow";
+
+static constexpr const char* BLUE_WHITE_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-blue-white";
+
+static constexpr const char* OCEAN_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-ocean";
+
+static constexpr const char* AURORA_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-aurora";
+
+static constexpr const char* FIRE_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-fire";
+
+static constexpr const char* PURPLE_MAGENTA_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-purple-magenta";
+
+static constexpr const char* SUNSET_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-sunset";
+
+static constexpr const char* FOREST_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-forest";
+
+static constexpr const char* ICE_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-ice";
+
+static constexpr const char* NEON_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-neon";
+
+static constexpr const char* CYBERPUNK_PROGRAM =
+    "/home/niclas/src/razer-ornata-v3x/ornata-custom-cyberpunk";
+
+static pid_t forest_pid = -1;
+static pid_t ice_pid = -1;
+static pid_t neon_pid = -1;
+static pid_t cyberpunk_pid = -1;
+static pid_t rainbow_pid = -1;
+static pid_t blue_white_pid = -1;
+static pid_t ocean_pid = -1;
+static pid_t aurora_pid = -1;
+static pid_t fire_pid = -1;
+static pid_t purple_magenta_pid = -1;
+static pid_t sunset_pid = -1;
+
+static void stop_ocean();
+static void stop_aurora();
+static void stop_fire();
+static void stop_purple_magenta();
+static void stop_sunset();
+static void stop_forest();
+static void stop_ice();
+static void stop_neon();
+static void stop_cyberpunk();
 
 struct RazerReport {
     uint8_t status;
@@ -389,6 +446,702 @@ static bool set_game_led(bool on)
 
 
 // ============================================================
+// Custom Rainbow process
+// ============================================================
+
+static void stop_rainbow()
+{
+    if (rainbow_pid <= 0)
+        return;
+
+    if (kill(rainbow_pid, SIGTERM) == 0) {
+        waitpid(rainbow_pid, nullptr, 0);
+    }
+
+    rainbow_pid = -1;
+}
+
+static void stop_blue_white()
+{
+    if (blue_white_pid <= 0)
+        return;
+
+    if (kill(blue_white_pid, SIGTERM) == 0) {
+        waitpid(blue_white_pid, nullptr, 0);
+    }
+
+    blue_white_pid = -1;
+}
+
+static bool start_blue_white(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+
+    stop_fire();
+
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            BLUE_WHITE_PROGRAM,
+            BLUE_WHITE_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    blue_white_pid = pid;
+
+    return true;
+}
+
+static void stop_ocean()
+{
+    if (ocean_pid <= 0)
+        return;
+
+    if (kill(ocean_pid, SIGTERM) == 0) {
+        waitpid(ocean_pid, nullptr, 0);
+    }
+
+    ocean_pid = -1;
+}
+
+static bool start_ocean(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+
+    stop_fire();
+
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            OCEAN_PROGRAM,
+            OCEAN_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    ocean_pid = pid;
+
+    return true;
+}
+
+static void stop_aurora()
+{
+    if (aurora_pid <= 0)
+        return;
+
+    if (kill(aurora_pid, SIGTERM) == 0) {
+        waitpid(aurora_pid, nullptr, 0);
+    }
+
+    aurora_pid = -1;
+}
+
+static void stop_fire()
+{
+    if (fire_pid <= 0)
+        return;
+
+    if (kill(fire_pid, SIGTERM) == 0) {
+        waitpid(fire_pid, nullptr, 0);
+    }
+
+    fire_pid = -1;
+}
+
+static bool start_fire(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            FIRE_PROGRAM,
+            FIRE_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    fire_pid = pid;
+
+    return true;
+}
+
+static void stop_purple_magenta()
+{
+    if (purple_magenta_pid <= 0)
+        return;
+
+    if (kill(purple_magenta_pid, SIGTERM) == 0) {
+        waitpid(purple_magenta_pid, nullptr, 0);
+    }
+
+    purple_magenta_pid = -1;
+}
+
+static void stop_sunset()
+{
+    if (sunset_pid <= 0)
+        return;
+
+    if (kill(sunset_pid, SIGTERM) == 0) {
+        waitpid(sunset_pid, nullptr, 0);
+    }
+
+    sunset_pid = -1;
+}
+
+static void stop_forest()
+{
+    if (forest_pid <= 0)
+        return;
+
+    if (kill(forest_pid, SIGTERM) == 0) {
+        waitpid(forest_pid, nullptr, 0);
+    }
+
+    forest_pid = -1;
+}
+
+static void stop_ice()
+{
+    if (ice_pid <= 0)
+        return;
+
+    if (kill(ice_pid, SIGTERM) == 0) {
+        waitpid(ice_pid, nullptr, 0);
+    }
+
+    ice_pid = -1;
+}
+
+static bool start_ice(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            ICE_PROGRAM,
+            ICE_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    ice_pid = pid;
+
+    return true;
+}
+
+static void stop_neon()
+{
+    if (neon_pid <= 0)
+        return;
+
+    if (kill(neon_pid, SIGTERM) == 0) {
+        waitpid(neon_pid, nullptr, 0);
+    }
+
+    neon_pid = -1;
+}
+
+static bool start_neon(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            NEON_PROGRAM,
+            NEON_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    neon_pid = pid;
+
+    return true;
+}
+
+static void stop_cyberpunk()
+{
+    if (cyberpunk_pid <= 0)
+        return;
+
+    if (kill(cyberpunk_pid, SIGTERM) == 0) {
+        waitpid(cyberpunk_pid, nullptr, 0);
+    }
+
+    cyberpunk_pid = -1;
+}
+
+static bool start_cyberpunk(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            CYBERPUNK_PROGRAM,
+            CYBERPUNK_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    cyberpunk_pid = pid;
+
+    return true;
+}
+
+static bool start_purple_magenta(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            PURPLE_MAGENTA_PROGRAM,
+            PURPLE_MAGENTA_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    purple_magenta_pid = pid;
+
+    return true;
+}
+
+static bool start_sunset(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            SUNSET_PROGRAM,
+            SUNSET_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    sunset_pid = pid;
+
+    return true;
+}
+
+static bool start_forest(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+    stop_fire();
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            FOREST_PROGRAM,
+            FOREST_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    forest_pid = pid;
+
+    return true;
+}
+
+static bool start_aurora(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+
+    stop_fire();
+
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            AURORA_PROGRAM,
+            AURORA_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    aurora_pid = pid;
+
+    return true;
+}
+
+static bool start_rainbow(const char* speed)
+{
+    const char* speed_arg = nullptr;
+
+    if (std::strcmp(speed, "very-slow") == 0)
+        speed_arg = "very-slow";
+    else if (std::strcmp(speed, "slow") == 0)
+        speed_arg = "slow";
+    else if (std::strcmp(speed, "normal") == 0)
+        speed_arg = "normal";
+    else if (std::strcmp(speed, "fast") == 0)
+        speed_arg = "fast";
+    else if (std::strcmp(speed, "very-fast") == 0)
+        speed_arg = "very-fast";
+    else
+        return false;
+
+    stop_rainbow();
+    stop_blue_white();
+    stop_ocean();
+    stop_aurora();
+
+    stop_fire();
+
+    stop_purple_magenta();
+    stop_sunset();
+    stop_forest();
+    stop_ice();
+    stop_neon();
+    stop_cyberpunk();
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        execl(
+            RAINBOW_PROGRAM,
+            RAINBOW_PROGRAM,
+            speed_arg,
+            static_cast<char*>(nullptr)
+        );
+
+        _exit(127);
+    }
+
+    rainbow_pid = pid;
+
+    return true;
+}
+
+
+// ============================================================
 // Socket / command utilities
 // ============================================================
 
@@ -539,6 +1292,327 @@ static void handle_command(
         return;
     }
 
+
+    if (std::strcmp(operation, "rainbow") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing rainbow speed\n");
+            return;
+        }
+
+        if (start_rainbow(speed))
+            send_reply(client_fd,
+                "RAINBOW_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR rainbow failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "blue-white") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing blue-white speed\n");
+            return;
+        }
+
+        if (start_blue_white(speed))
+            send_reply(client_fd,
+                "BLUE_WHITE_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR blue-white failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "rainbow-stop") == 0) {
+        stop_rainbow();
+
+        send_reply(client_fd,
+            "RAINBOW_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "blue-white-stop") == 0) {
+        stop_blue_white();
+
+        send_reply(client_fd,
+            "BLUE_WHITE_STOP_OK\n");
+
+        return;
+    }
+
+
+    if (std::strcmp(operation, "ocean") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing ocean speed\n");
+            return;
+        }
+
+        if (start_ocean(speed))
+            send_reply(client_fd,
+                "OCEAN_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR ocean failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "ocean-stop") == 0) {
+        stop_ocean();
+
+        send_reply(client_fd,
+            "OCEAN_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "aurora") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing aurora speed\n");
+            return;
+        }
+
+        if (start_aurora(speed))
+            send_reply(client_fd,
+                "AURORA_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR aurora failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "aurora-stop") == 0) {
+        stop_aurora();
+
+        send_reply(client_fd,
+            "AURORA_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "fire") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing fire speed\n");
+            return;
+        }
+
+        if (start_fire(speed))
+            send_reply(client_fd,
+                "FIRE_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR fire failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "fire-stop") == 0) {
+        stop_fire();
+
+        send_reply(client_fd,
+            "FIRE_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "purple-magenta") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing purple-magenta speed\n");
+            return;
+        }
+
+        if (start_purple_magenta(speed))
+            send_reply(client_fd,
+                "PURPLE_MAGENTA_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR purple-magenta failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "purple-magenta-stop") == 0) {
+        stop_purple_magenta();
+
+        send_reply(client_fd,
+            "PURPLE_MAGENTA_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "forest") == 0) {
+    char* speed =
+        strtok_r(nullptr, " \t\r\n", &saveptr);
+
+    if (speed == nullptr) {
+        send_reply(client_fd,
+            "ERROR missing forest speed\n");
+        return;
+    }
+
+    if (start_forest(speed))
+        send_reply(client_fd,
+            "FOREST_OK\n");
+    else
+        send_reply(client_fd,
+            "ERROR forest failed\n");
+
+    return;
+    }
+
+    if (std::strcmp(operation, "forest-stop") == 0) {
+        stop_forest();
+
+        send_reply(client_fd,
+            "FOREST_STOP_OK\n");
+
+       return;
+    }
+
+
+    if (std::strcmp(operation, "ice") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing ice speed\n");
+            return;
+        }
+
+        if (start_ice(speed))
+            send_reply(client_fd,
+                "ICE_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR ice failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "ice-stop") == 0) {
+        stop_ice();
+
+        send_reply(client_fd,
+            "ICE_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "neon") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing neon speed\n");
+            return;
+        }
+
+        if (start_neon(speed))
+            send_reply(client_fd,
+                "NEON_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR neon failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "neon-stop") == 0) {
+        stop_neon();
+
+        send_reply(client_fd,
+            "NEON_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "cyberpunk") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing cyberpunk speed\n");
+            return;
+        }
+
+        if (start_cyberpunk(speed))
+            send_reply(client_fd,
+                "CYBERPUNK_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR cyberpunk failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "cyberpunk-stop") == 0) {
+        stop_cyberpunk();
+
+        send_reply(client_fd,
+            "CYBERPUNK_STOP_OK\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "sunset") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing sunset speed\n");
+            return;
+        }
+
+        if (start_sunset(speed))
+            send_reply(client_fd,
+                "SUNSET_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR sunset failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "sunset-stop") == 0) {
+        stop_sunset();
+
+        send_reply(client_fd,
+            "SUNSET_STOP_OK\n");
+
+        return;
+    }
 
     if (std::strcmp(operation, "brightness") == 0) {
         char* value_text =
