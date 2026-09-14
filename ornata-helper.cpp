@@ -322,7 +322,21 @@ static bool execute_report(
     const char* device,
     RazerReport& request)
 {
-    return execute_report_index(device, request, 0x0002, 0x0002);
+    if (execute_report_index(
+            device,
+            request,
+            0x0002,
+            0x0002))
+        return true;
+
+    if (!detect_ornata())
+        return false;
+
+    return execute_report_index(
+        ORNATA_DEVICE.c_str(),
+        request,
+        0x0002,
+        0x0002);
 }
 
 // ============================================================
