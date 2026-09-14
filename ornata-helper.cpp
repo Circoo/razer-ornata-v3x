@@ -16,6 +16,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <signal.h>
+#include <string>
+#include <dirent.h>
 #include <sys/wait.h>
 
 static constexpr size_t RAZER_REPORT_SIZE = 90;
@@ -23,11 +25,82 @@ static constexpr size_t RAZER_REPORT_SIZE = 90;
 static constexpr const char* SOCKET_PATH =
     "/tmp/razer-ornata.sock";
 
-static constexpr const char* COLOR_DEVICE =
-    "/dev/ugen1.4";
+static constexpr const char* VENDOR_ID = "1532";
+static constexpr const char* PRODUCT_ID = "0294";
 
-static constexpr const char* CONTROL_DEVICE =
-    "/dev/ugen1.4";
+static std::string ORNATA_DEVICE;
+
+static bool detect_ornata()
+{
+    ORNATA_DEVICE.clear();
+
+    DIR* dir = opendir("/dev");
+    if (!dir) {
+        std::perror("opendir /dev");
+        return false;
+    }
+
+    std::string found_device;
+
+    while (struct dirent* entry = readdir(dir)) {
+        if (std::strncmp(entry->d_name, "ugen", 4) != 0)
+            continue;
+
+        std::string device =
+            std::string("/dev/") + entry->d_name;
+
+        std::string command =
+            "usbconfig -d " + device +
+            " dump_device_desc 2>/dev/null";
+
+        FILE* pipe = popen(command.c_str(), "r");
+        if (!pipe)
+            continue;
+
+        char buffer[512];
+        std::string output;
+
+        while (std::fgets(buffer, sizeof(buffer), pipe))
+            output += buffer;
+
+        pclose(pipe);
+
+        if (output.find(
+                std::string("idVendor = 0x") + VENDOR_ID) == std::string::npos)
+            continue;
+
+        if (output.find(
+                std::string("idProduct = 0x") + PRODUCT_ID) == std::string::npos)
+            continue;
+
+        if (!found_device.empty()) {
+            std::fprintf(
+                stderr,
+                "Multiple Razer Ornata V3 X keyboards detected\n");
+            closedir(dir);
+            return false;
+        }
+
+        found_device = device;
+    }
+
+    closedir(dir);
+
+    if (found_device.empty()) {
+        std::fprintf(
+            stderr,
+            "Razer Ornata V3 X not detected\n");
+        return false;
+    }
+
+    ORNATA_DEVICE = found_device;
+
+    std::printf(
+        "Razer Ornata V3 X detected: %s\n",
+        ORNATA_DEVICE.c_str());
+
+    return true;
+}
 
 static constexpr const char* RAINBOW_PROGRAM =
     "/home/niclas/src/razer-ornata-v3x/ornata-custom-rainbow";
@@ -280,7 +353,7 @@ static bool set_color(
     request.arguments[7] = g;
     request.arguments[8] = b;
 
-    return execute_report(COLOR_DEVICE, request);
+    return execute_report(ORNATA_DEVICE.c_str(), request);
 }
 
 static bool set_custom_mode()
@@ -301,7 +374,7 @@ static bool set_custom_mode()
     request.arguments[5] = 0x00;
 
     return execute_report_index(
-        COLOR_DEVICE,
+        ORNATA_DEVICE.c_str(),
         request,
         0x0002,
         0x0002);
@@ -328,7 +401,7 @@ static bool set_custom_frame(
     request.arguments[7] = b;
 
     return execute_report_index(
-        COLOR_DEVICE,
+        ORNATA_DEVICE.c_str(),
         request,
         0x0001,
         0x0001);
@@ -349,7 +422,7 @@ static bool set_custom()
     request.arguments[2] = 0x08;
 
     return execute_report_index(
-        COLOR_DEVICE,
+        ORNATA_DEVICE.c_str(),
         request,
         0x0002,
         0x0002);
@@ -383,7 +456,7 @@ static bool set_effect(uint8_t effect, uint8_t r, uint8_t g, uint8_t b)
     }
 
     return execute_report_index(
-    CONTROL_DEVICE,
+    ORNATA_DEVICE.c_str(),
     request,
     0x0002,
     0x0001);
@@ -404,7 +477,7 @@ static bool set_brightness(uint8_t brightness)
     request.arguments[1] = 0x05;
     request.arguments[2] = brightness;
 
-    return execute_report(CONTROL_DEVICE, request);
+    return execute_report(ORNATA_DEVICE.c_str(), request);
 }
 
 static bool set_backlight(bool on)
@@ -422,7 +495,7 @@ static bool set_backlight(bool on)
     request.arguments[1] = 0x05;
     request.arguments[2] = on ? 0x01 : 0x00;
 
-    return execute_report(CONTROL_DEVICE, request);
+    return execute_report(ORNATA_DEVICE.c_str(), request);
 }
 
 
@@ -441,7 +514,7 @@ static bool set_game_led(bool on)
     request.arguments[1] = 0x08;
     request.arguments[2] = on ? 0x01 : 0x00;
 
-    return execute_report(CONTROL_DEVICE, request);
+    return execute_report(ORNATA_DEVICE.c_str(), request);
 }
 
 
@@ -1739,6 +1812,9 @@ if (std::strcmp(operation, "game-led") == 0) {
 
 int main()
 {
+    if (!detect_ornata())
+        return 1;
+
     unlink(SOCKET_PATH);
 
     int server_fd =
