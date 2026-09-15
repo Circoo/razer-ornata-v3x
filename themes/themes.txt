@@ -3,6 +3,7 @@ blue-white
 cyberpunk
 fire
 forest
+ice
 neon
 ocean
 purple-magenta
