@@ -1,5 +1,7 @@
 __pycache__/
 *.pyc
+themes/*.o
+themes/test-theme
 ornata-brightness
 ornata-custom-frame
 ornata-custom-mode
