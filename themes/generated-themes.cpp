@@ -11,6 +11,7 @@ extern const Theme aurora_theme;
 extern const Theme ocean_theme;
 extern const Theme rainbow_theme;
 extern const Theme blue_white_theme;
+extern const Theme neon_theme;
 
 static const Theme* themes[] = {
     &cyberpunk_theme,
@@ -20,6 +21,7 @@ static const Theme* themes[] = {
     &ocean_theme,
     &rainbow_theme,
     &blue_white_theme,
+    &neon_theme,
 };
 
 const Theme* find_theme(const char* name)
