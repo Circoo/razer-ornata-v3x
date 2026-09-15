@@ -955,43 +955,6 @@ def open_custom_effects():
                 speed
         )
 
-        elif palette == "Purple-Magenta":
-            run_backend(
-                "ornata-purple-magenta",
-                speed
-            )
-
-        elif palette == "Sunset":
-            run_backend(
-                "ornata-sunset",
-                speed
-            )
-
-        elif palette == "Forest":
-            run_backend(
-                "ornata-forest",
-                speed
-            )
-
-        elif palette == "Ice":
-            run_backend(
-                "ornata-ice",
-                speed
-            )
-
-        elif palette == "Neon":
-            run_backend(
-                "ornata-neon",
-                speed
-            )
-
-        elif palette == "Cyberpunk":
-            run_backend(
-                "ornata-cyberpunk",
-                speed
-            )
-
-
     def stop_palette():
         palette = palette_var.get()
 

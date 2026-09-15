@@ -4,4 +4,5 @@ cyberpunk
 fire
 neon
 ocean
+purple-magenta
 rainbow
