@@ -623,6 +623,57 @@ def filter_colors(event=None):
 
     color_entry["values"] = matches
 
+def ensure_helper():
+    socket_path = "/tmp/razer-ornata.sock"
+
+    try:
+        with socket.socket(
+            socket.AF_UNIX,
+            socket.SOCK_STREAM
+        ) as sock:
+            sock.settimeout(0.5)
+            sock.connect(socket_path)
+            return True
+    except OSError:
+        pass
+
+    try:
+        subprocess.Popen(
+            [
+                "pkexec",
+                f"{BASE}/ornata-helper"
+            ],
+        )
+    except OSError as e:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            f"Could not start Ornata helper:\n{e}"
+        )
+        return False
+
+    for _ in range(100):
+        try:
+            with socket.socket(
+                socket.AF_UNIX,
+                socket.SOCK_STREAM
+            ) as sock:
+                sock.settimeout(0.25)
+                sock.connect(socket_path)
+                return True
+        except OSError:
+            import time
+            time.sleep(0.1)
+
+    messagebox.showerror(
+        "Razer Ornata V3 X",
+        "Could not start the Ornata helper.\n\n"
+        "Make sure the Razer Ornata V3 X is connected."
+    )
+    return False
+
+if not ensure_helper():
+    raise SystemExit(1)
+
 root = tk.Tk()
 root.title("Razer Ornata V3 X")
 root.geometry("480x650")
