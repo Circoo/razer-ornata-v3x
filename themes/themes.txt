@@ -6,3 +6,4 @@ neon
 ocean
 purple-magenta
 rainbow
+sunset
