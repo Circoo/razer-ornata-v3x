@@ -6,7 +6,8 @@
 
 #include <dev/usb/usb.h>
 #include <dev/usb/usb_ioctl.h>
-
+#include <signal.h>
+#include <sys/wait.h>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -14,6 +15,9 @@
 #include <string>
 #include <fcntl.h>
 #include <unistd.h>
+
+const Theme* find_theme(const char* name);
+static pid_t theme_pid = -1;
 
 static bool reopen_device(
     int& fd,
@@ -257,4 +261,41 @@ bool run_theme(const Theme& theme, const char* speed)
 
     close(fd);
     return true;
+}
+
+bool start_theme(const char* name, const char* speed)
+{
+    stop_theme();
+
+    const Theme* theme = find_theme(name);
+
+    if (!theme)
+        return false;
+
+    pid_t pid = fork();
+
+    if (pid < 0)
+        return false;
+
+    if (pid == 0) {
+        if (run_theme(*theme, speed))
+            _exit(0);
+
+        _exit(1);
+    }
+
+    theme_pid = pid;
+
+    return true;
+}
+
+void stop_theme()
+{
+    if (theme_pid <= 0)
+        return;
+
+    kill(theme_pid, SIGTERM);
+    waitpid(theme_pid, nullptr, 0);
+
+    theme_pid = -1;
 }

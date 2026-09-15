@@ -1,3 +1,4 @@
+#include "themes/engine.h"
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -1317,6 +1318,28 @@ static void handle_command(
         return;
     }
 
+    if (std::strcmp(operation, "theme") == 0) {
+        char* name =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (name == nullptr || speed == nullptr) {
+            send_reply(client_fd,
+                "ERROR missing theme name or speed\n");
+            return;
+        }
+
+        if (start_theme(name, speed))
+            send_reply(client_fd,
+                "THEME_OK\n");
+        else
+            send_reply(client_fd,
+                "ERROR theme failed\n");
+
+        return;
+    }
+
     if (std::strcmp(operation, "color") == 0) {
         char* sr =
             strtok_r(nullptr, " \t\r\n", &saveptr);
@@ -1408,14 +1431,14 @@ static void handle_command(
             return;
         }
 
-        if (start_rainbow(speed))
-            send_reply(client_fd,
-                "RAINBOW_OK\n");
-        else
-            send_reply(client_fd,
-                "ERROR rainbow failed\n");
+            if (start_theme("Rainbow", speed))
+                send_reply(client_fd,
+                    "RAINBOW_OK\n");
+            else
+                send_reply(client_fd,
+                    "ERROR rainbow failed\n");
 
-        return;
+            return;
     }
 
     if (std::strcmp(operation, "blue-white") == 0) {
@@ -1428,7 +1451,7 @@ static void handle_command(
             return;
         }
 
-        if (start_blue_white(speed))
+        if (start_theme("Blue-White", speed))
             send_reply(client_fd,
                 "BLUE_WHITE_OK\n");
         else
@@ -1467,7 +1490,7 @@ static void handle_command(
             return;
         }
 
-        if (start_ocean(speed))
+        if (start_theme("Ocean", speed))
             send_reply(client_fd,
                 "OCEAN_OK\n");
         else
@@ -1496,7 +1519,7 @@ static void handle_command(
             return;
         }
 
-        if (start_aurora(speed))
+        if (start_theme("Aurora", speed))
             send_reply(client_fd,
                 "AURORA_OK\n");
         else
@@ -1525,7 +1548,7 @@ static void handle_command(
             return;
         }
 
-        if (start_fire(speed))
+        if (start_theme("Fire", speed))
             send_reply(client_fd,
                 "FIRE_OK\n");
         else

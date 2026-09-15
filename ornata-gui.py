@@ -374,6 +374,9 @@ def run_backend(program, *args):
     elif program == "ornata-purple-magenta-stop":
         command = "purple-magenta-stop"
 
+    elif program == "ornata-theme":
+        command = f"theme {args[0].lower()} {args[1]}"
+
     else:
         messagebox.showerror(
             "Razer Ornata V3 X",
@@ -927,6 +930,16 @@ def open_custom_effects():
         "Very Fast": "very-fast",
     }
 
+    with open(
+        f"{BASE}/themes/themes.txt",
+        "r",
+        encoding="utf-8"
+    ) as f:
+        themes = {
+            line.strip().lower()
+            for line in f
+            if line.strip()
+    }
 
     def apply_palette():
         palette = palette_var.get()
@@ -935,35 +948,12 @@ def open_custom_effects():
             palette_speed_var.get()
         ]
 
-        if palette == "Rainbow":
+        if palette.lower() in themes:
             run_backend(
-                "ornata-rainbow",
+                "ornata-theme",
+                palette,
                 speed
-            )
-
-        elif palette == "Blue-White":
-            run_backend(
-                "ornata-blue-white",
-                speed
-            )
-
-        elif palette == "Ocean":
-            run_backend(
-                "ornata-ocean",
-                speed
-            )
-
-        elif palette == "Aurora":
-            run_backend(
-                "ornata-aurora",
-                speed
-            )
-
-        elif palette == "Fire":
-            run_backend(
-                "ornata-fire",
-                speed
-            )
+        )
 
         elif palette == "Purple-Magenta":
             run_backend(

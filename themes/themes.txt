@@ -1,6 +1,7 @@
-cyberpunk
-neon
-fire
 aurora
+blue-white
+cyberpunk
+fire
+neon
 ocean
 rainbow
