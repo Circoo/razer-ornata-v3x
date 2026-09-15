@@ -1847,8 +1847,6 @@ int main()
     if (!detect_ornata())
         return 1;
 
-    unlink(SOCKET_PATH);
-
     int server_fd =
         socket(AF_UNIX, SOCK_STREAM, 0);
 
@@ -1866,12 +1864,19 @@ int main()
         SOCKET_PATH,
         sizeof(address.sun_path) - 1);
 
-    if (bind(
+        if (bind(
             server_fd,
             reinterpret_cast<struct sockaddr*>(&address),
             sizeof(address)) < 0) {
 
-        std::perror("bind");
+        if (errno == EADDRINUSE) {
+            std::fprintf(
+                stderr,
+                "Razer Ornata helper is already running\n");
+        } else {
+            std::perror("bind");
+        }
+
         close(server_fd);
         return 1;
     }
