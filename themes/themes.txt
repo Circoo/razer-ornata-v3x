@@ -2,6 +2,7 @@ aurora
 blue-white
 cyberpunk
 fire
+forest
 neon
 ocean
 purple-magenta
