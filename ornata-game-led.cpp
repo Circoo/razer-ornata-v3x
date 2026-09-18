@@ -1,5 +1,6 @@
 #include <sys/types.h>
 #include <sys/ioctl.h>
+#include "themes/device.h"
 
 #include <dev/usb/usb.h>
 #include <dev/usb/usb_ioctl.h>
@@ -10,9 +11,9 @@
 #include <cstring>
 #include <fcntl.h>
 #include <unistd.h>
+#include <string>
 
 static constexpr size_t RAZER_REPORT_SIZE = 90;
-static constexpr const char* DEVICE = "/dev/ugen1.5";
 
 struct RazerReport {
     uint8_t status;
@@ -101,12 +102,20 @@ static bool get_report(int fd, RazerReport& report)
 
 int main()
 {
-    int fd = open(DEVICE, O_RDWR);
+    std::string device;
+
+    if (!detect_ornata(device)) {
+        std::fprintf(stderr,
+            "Razer Ornata V3 X not detected\n");
+        return 1;
+    }
+
+    int fd = open(device.c_str(), O_RDWR);
 
     if (fd < 0) {
         std::fprintf(stderr,
             "Unable to open %s: %s\n",
-            DEVICE,
+            device.c_str(),
             std::strerror(errno));
         return 1;
     }
@@ -132,7 +141,7 @@ int main()
         "Device:     %s\n"
         "Game LED:   ON\n"
         "Transaction: 0x%02x\n",
-        DEVICE,
+        device.c_str(),
         request.transaction);
 
     if (!send_report(fd, request)) {

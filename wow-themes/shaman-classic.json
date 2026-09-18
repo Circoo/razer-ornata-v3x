@@ -1,0 +1,17 @@
+{
+  "name": "shaman-classic",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#102A2A",
+    "primary": "#4A6B4A",
+    "secondary": "#2E78A0",
+    "accent1": "#5CC9D6",
+    "accent2": "#E8FFFF"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 80,
+  "accent2_enabled": true,
+  "accent2_duration": 180,
+  "interpolation_enabled": true,
+  "interpolation_duration": 400
+}

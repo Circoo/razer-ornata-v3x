@@ -14,7 +14,7 @@ def main():
     ]
 
     symbols = [
-        name.lower().replace(" ", "_")
+        name.lower().replace(" ", "_").replace("-", "_")
         for name in names
     ]
 

@@ -1,0 +1,17 @@
+{
+  "name": "Arcane Mage",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#120A24",
+    "primary": "#3B176E",
+    "secondary": "#7138C8",
+    "accent1": "#4FA3FF",
+    "accent2": "#D66BFF"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 110,
+  "accent2_enabled": true,
+  "accent2_duration": 300,
+  "interpolation_enabled": true,
+  "interpolation_duration": 1000
+}

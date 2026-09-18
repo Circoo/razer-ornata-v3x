@@ -1,0 +1,490 @@
+import tkinter as tk
+from tkinter import colorchooser, ttk
+
+from ornata_gui_custom_effects import (
+    EFFECTS,
+    apply_effect,
+    get_effects,
+    stop_effect,
+)
+
+
+def open_custom_effects(root):
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Razer Ornata V3 X - Custom Effects"
+    )
+
+    window.resizable(
+        False,
+        False
+    )
+
+    frame = tk.Frame(
+        window,
+        padx=25,
+        pady=20
+    )
+
+    frame.pack(
+        fill="both",
+        expand=True
+    )
+
+    tk.Label(
+        frame,
+        text="Custom Effects",
+        font=("TkDefaultFont", 12, "bold")
+    ).pack()
+
+    tk.Label(
+        frame,
+        text="Effect",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w",
+        pady=(15, 5)
+    )
+
+    effect_var = tk.StringVar(
+        value="Rainbow"
+    )
+
+    effect_combo = ttk.Combobox(
+        frame,
+        textvariable=effect_var,
+        values=get_effects(),
+        state="readonly",
+        width=24
+    )
+
+    effect_combo.pack(
+        fill="x"
+    )
+
+    generator_var = tk.StringVar(
+        value="Procedural generator"
+    )
+
+    tk.Label(
+        frame,
+        text="Generator",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w",
+        pady=(15, 5)
+    )
+
+    generator_frame = tk.Frame(frame)
+
+    generator_frame.pack(
+        fill="x"
+    )
+
+    tk.Radiobutton(
+        generator_frame,
+        text="Procedural generator",
+        variable=generator_var,
+        value="Procedural generator"
+    ).pack(
+        side="left",
+        expand=True
+    )
+
+    tk.Radiobutton(
+        generator_frame,
+        text="Palette generator",
+        variable=generator_var,
+        value="Palette generator"
+    ).pack(
+        side="left",
+        expand=True
+    )
+
+    settings_frame = tk.Frame(frame)
+
+    settings_frame.pack(
+        fill="x",
+        pady=(15, 0)
+    )
+
+    info_frame = tk.LabelFrame(
+        frame,
+        text="Generator information",
+        padx=10,
+        pady=8
+    )
+
+    info_frame.pack(
+        fill="x",
+        pady=(15, 0)
+    )
+
+    color_var = tk.StringVar(
+        value="#ffffff"
+    )
+
+    speed_var = tk.StringVar(
+        value="Normal"
+    )
+
+    message_var = tk.StringVar(
+        value=""
+    )
+
+    status_var = tk.StringVar(
+        value="Ready"
+    )
+
+    color_button = None
+
+    def choose_color():
+        color = colorchooser.askcolor(
+            color=color_var.get(),
+            title="Choose Color"
+        )
+
+        if color[1]:
+            color_var.set(color[1])
+
+            if color_button is not None:
+                color_button.config(
+                    bg=color[1]
+                )
+
+    def clear_settings():
+        for child in settings_frame.winfo_children():
+            child.destroy()
+
+    def build_color_control():
+        nonlocal color_button
+
+        tk.Label(
+            settings_frame,
+            text="Color",
+            font=("TkDefaultFont", 11, "bold")
+        ).pack(
+            anchor="w",
+            pady=(0, 5)
+        )
+
+        color_row = tk.Frame(
+            settings_frame
+        )
+
+        color_row.pack(
+            fill="x"
+        )
+
+        color_button = tk.Button(
+            color_row,
+            width=8,
+            height=1,
+            bg=color_var.get(),
+            command=choose_color
+        )
+
+        color_button.pack(
+            side="left"
+        )
+
+        tk.Label(
+            color_row,
+            textvariable=color_var
+        ).pack(
+            side="left",
+            padx=(10, 0)
+        )
+
+    def build_speed_control():
+        tk.Label(
+            settings_frame,
+            text="Speed",
+            font=("TkDefaultFont", 11, "bold")
+        ).pack(
+            anchor="w",
+            pady=(0, 5)
+        )
+
+        speed_frame = tk.Frame(
+            settings_frame
+        )
+
+        speed_frame.pack(
+            fill="x"
+        )
+
+        for speed in (
+            "Very Slow",
+            "Slow",
+            "Normal",
+            "Fast",
+            "Very Fast",
+        ):
+            tk.Radiobutton(
+                speed_frame,
+                text=speed,
+                variable=speed_var,
+                value=speed,
+                command=build_generator_info
+            ).pack(
+                side="left",
+                expand=True
+            )
+
+    def build_message_control():
+        tk.Label(
+            settings_frame,
+            text="Message",
+            font=("TkDefaultFont", 11, "bold")
+        ).pack(
+            anchor="w",
+            pady=(0, 5)
+        )
+
+        tk.Entry(
+            settings_frame,
+            textvariable=message_var,
+            width=30
+        ).pack(
+            fill="x"
+        )
+
+    def build_generator_info():
+        effect = effect_var.get()
+        definition = EFFECTS.get(effect)
+
+        for widget in info_frame.winfo_children():
+            widget.destroy()
+
+        if not definition:
+            return
+
+        if definition["type"] == "procedural":
+            tk.Label(
+                info_frame,
+                text="Procedural generator",
+                font=("TkDefaultFont", 10, "bold"),
+                anchor="w"
+            ).pack(
+                fill="x"
+            )
+
+            tk.Label(
+                info_frame,
+                text=f"Math: {definition['math']}",
+                anchor="w"
+            ).pack(
+                fill="x"
+            )
+
+        elif definition["type"] == "palette":
+            tk.Label(
+                info_frame,
+                text="Palette generator",
+                font=("TkDefaultFont", 10, "bold"),
+                anchor="w"
+            ).pack(
+                fill="x"
+            )
+
+            tk.Label(
+                info_frame,
+                text=f"Interpolation: {definition['math']}",
+                anchor="w"
+            ).pack(
+                fill="x"
+            )
+
+        for detail in definition.get("details", []):
+            tk.Label(
+                info_frame,
+                text=detail,
+                anchor="w"
+            ).pack(
+                fill="x"
+            )
+
+
+    def build_settings():
+        clear_settings()
+
+        effect = effect_var.get()
+        definition = EFFECTS.get(effect)
+
+        if not definition:
+            return
+
+        if definition["type"] == "procedural":
+            generator_var.set("Procedural generator")
+        elif definition["type"] == "palette":
+            generator_var.set("Palette generator")
+
+        controls = definition["controls"]
+
+        if "message" in controls:
+            build_message_control()
+
+        if "color" in controls:
+            build_color_control()
+
+        if "speed" in controls:
+            build_speed_control()
+
+    def build_generator_info():
+        effect = effect_var.get()
+        definition = EFFECTS.get(effect)
+
+        for widget in info_frame.winfo_children():
+            widget.destroy()
+
+        if not definition:
+            return
+
+        tk.Label(
+            info_frame,
+            text=effect,
+            font=("TkDefaultFont", 10, "bold"),
+            anchor="w"
+        ).pack(fill="x")
+
+        generator = definition["type"].replace("procedural", "Procedural")
+        generator = generator.replace("palette", "Palette")
+
+        tk.Label(
+            info_frame,
+            text=f"Generator: {generator}",
+            anchor="w"
+        ).pack(fill="x")
+
+        if definition["type"] == "procedural":
+            tk.Label(
+                info_frame,
+                text=f"Math: {definition['math']}",
+                anchor="w"
+            ).pack(fill="x")
+
+            for detail in definition.get("details", []):
+                if detail.startswith("Hue ="):
+                    tk.Label(
+                        info_frame,
+                        text=detail,
+                        anchor="w"
+                    ).pack(fill="x")
+
+        elif definition["type"] == "palette":
+            details = definition.get("details", [])
+
+            for detail in details:
+                if detail.startswith("Palette colors:"):
+                    tk.Label(
+                        info_frame,
+                        text=f"Colors: {detail.split(':', 1)[1].strip()}",
+                        anchor="w"
+                    ).pack(fill="x")
+
+            tk.Label(
+                info_frame,
+                text=f"Interpolation: {definition['math']}",
+                anchor="w"
+            ).pack(fill="x")
+
+        tk.Label(
+            info_frame,
+            text=f"Speed: {speed_var.get()}",
+            anchor="w"
+        ).pack(fill="x")
+
+        if definition["status"] == "investigation":
+            status_var.set(
+                f"{effect} — Under investigation"
+            )
+        else:
+            status_var.set(
+                f"Selected: {effect}"
+            )
+
+    def apply_selected_effect():
+        effect = effect_var.get()
+
+        success, message = apply_effect(
+            effect,
+            color_var.get(),
+            speed_var.get()
+        )
+
+        status_var.set(message)
+
+    def stop_selected_effect():
+        success, message = stop_effect()
+        status_var.set(message)
+
+    effect_combo.bind(
+        "<<ComboboxSelected>>",
+        lambda event: build_settings()
+    )
+
+    build_settings()
+
+    tk.Label(
+        frame,
+        text="Status",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w",
+        pady=(18, 5)
+    )
+
+    tk.Label(
+        frame,
+        textvariable=status_var,
+        anchor="w"
+    ).pack(
+        fill="x"
+    )
+
+    button_frame = tk.Frame(
+        frame
+    )
+
+    button_frame.pack(
+        fill="x",
+        pady=(20, 0)
+    )
+
+    tk.Button(
+        button_frame,
+        text="Apply",
+        command=apply_selected_effect
+    ).pack(
+        side="left",
+        expand=True,
+        fill="x",
+        padx=(0, 5)
+    )
+
+    tk.Button(
+        button_frame,
+        text="Stop",
+        command=stop_selected_effect
+    ).pack(
+        side="left",
+        expand=True,
+        fill="x",
+        padx=5
+    )
+
+    tk.Button(
+        button_frame,
+        text="Close",
+        command=lambda: (
+            stop_selected_effect(),
+            window.destroy()
+        )
+    ).pack(
+        side="left",
+        expand=True,
+        fill="x",
+        padx=(5, 0)
+    )

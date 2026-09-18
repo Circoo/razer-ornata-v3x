@@ -1,0 +1,11 @@
+{
+  "name": "Rogue",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#17130A",
+    "primary": "#6B5A18",
+    "secondary": "#A88F2A",
+    "accent1": "#FFF468",
+    "accent2": "#FFF8B0"
+  }
+}

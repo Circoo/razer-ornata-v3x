@@ -1,0 +1,17 @@
+{
+  "name": "Frost Mage",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#071A2B",
+    "primary": "#164B78",
+    "secondary": "#3AA7E8",
+    "accent1": "#8DEBFF",
+    "accent2": "#E8FFFF"
+  },
+  "accent1_enabled": false,
+  "accent1_duration": 50,
+  "accent2_enabled": false,
+  "accent2_duration": 50,
+  "interpolation_enabled": true,
+  "interpolation_duration": 1000
+}

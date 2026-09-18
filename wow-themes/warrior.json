@@ -1,0 +1,17 @@
+{
+  "name": "Warrior",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#181A1F",
+    "primary": "#C69B6D",
+    "secondary": "#3E4452",
+    "accent1": "#FF8C00",
+    "accent2": "#FF1E56"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 160,
+  "accent2_enabled": true,
+  "accent2_duration": 70,
+  "interpolation_enabled": true,
+  "interpolation_duration": 1000
+}

@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+
+import os
+import re
+import subprocess
+import time
+import tkinter as tk
+from tkinter import colorchooser, messagebox, ttk
+from ornata_gui_device import (
+    run_backend,
+    ensure_helper,
+    read_brightness,
+    read_game_led,
+)
+from ornata_gui_controls import (
+    set_backlight as control_set_backlight,
+    set_game_led as control_set_game_led,
+    set_brightness as control_set_brightness,
+    set_effect as control_set_effect,
+)
+from ornata_gui_colors import (
+    load_colors,
+    pivot_rgb,
+    rgb_to_lab,
+    ciede2000,
+    find_closest_color,
+)
+from ornata_gui_layout import build_gui
+from ornata_gui_custom_effects_ui import open_custom_effects
+
+backlight_state = True
+game_led_state = False
+
+BASE = "/home/niclas/src/razer-ornata-v3x"
+COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
+COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
+
+current_color = "#ffffff"
+updating_controls = False
+brightness_after_id = None
+theme_running = False
+lock_sync_after = 0
+
+def read_lock_states():
+    try:
+        output = subprocess.check_output(
+            ["xset", "q"],
+            text=True
+        )
+
+        caps = re.search(
+            r"Caps Lock:\s*(on|off)",
+            output
+        )
+
+        num = re.search(
+            r"Num Lock:\s*(on|off)",
+            output
+        )
+
+        scroll = re.search(
+            r"Scroll Lock:\s*(on|off)",
+            output
+        )
+
+        return {
+            "caps": caps is not None and caps.group(1) == "on",
+            "num": num is not None and num.group(1) == "on",
+            "scroll": scroll is not None and scroll.group(1) == "on",
+        }
+
+    except (subprocess.SubprocessError, OSError):
+        return {
+            "caps": False,
+            "num": False,
+            "scroll": False,
+        }
+
+def set_lock_state(lock_name, enabled):
+    global lock_sync_after
+
+    if updating_controls:
+        return
+
+    states = read_lock_states()
+    current = states[lock_name]
+
+    if current == enabled:
+        return
+
+    if lock_name == "num":
+        subprocess.run(
+            [os.path.join(BASE, "ornata-lock-toggle"), "num"],
+            check=False
+        )
+
+    elif lock_name == "caps":
+        subprocess.run(
+            [os.path.join(BASE, "ornata-lock-toggle"), "caps"],
+            check=False
+        )
+
+    elif lock_name == "scroll":
+        command = "led" if enabled else "-led"
+
+        subprocess.run(
+            ["xset", command, "3"],
+            check=False
+        )
+
+    lock_sync_after = time.monotonic() + 0.75
+
+
+def set_num_lock(value):
+    set_lock_state("num", bool(int(float(value))))
+
+
+def set_caps_lock(value):
+    set_lock_state("caps", bool(int(float(value))))
+
+
+def set_scroll_lock(value):
+    enabled = bool(int(float(value)))
+
+    command = "led" if enabled else "-led"
+
+    subprocess.run(
+        ["xset", command, "3"],
+        check=False
+    )
+
+def update_lock_states():
+    global updating_controls
+
+    states = read_lock_states()
+
+    updating_controls = True
+
+    num_lock_slider.set(
+        1 if states["num"] else 0
+    )
+
+    caps_lock_slider.set(
+        1 if states["caps"] else 0
+    )
+
+    scroll_lock_slider.set(
+        1 if states["scroll"] else 0
+    )
+
+    updating_controls = False
+
+def set_backlight(enabled):
+    global backlight_state
+
+    result = control_set_backlight(
+        enabled,
+        backlight_slider
+    )
+
+    if result is not None:
+        backlight_state = result
+
+
+def set_game_led(enabled):
+    global game_led_state
+
+    result = control_set_game_led(
+        enabled,
+        game_led_slider
+    )
+
+    if result is not None:
+        game_led_state = result
+
+colors_db, color_names_by_hex = load_colors()
+
+def stop_palette():
+    global theme_running
+
+    if not theme_running:
+        return
+
+    if run_backend("ornata-stop"):
+        theme_running = False
+
+def set_color():
+    global current_color
+
+    color_name = color_entry.get().strip()
+
+    if not color_name:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            "Enter a color name or hex color."
+        )
+        return
+
+    hex_color = colors_db.get(
+        color_name.casefold()
+    )
+
+    if hex_color is None:
+        if color_name.startswith("#") and len(color_name) == 7:
+            try:
+                int(color_name[1:], 16)
+                hex_color = color_name.lower()
+            except ValueError:
+                hex_color = None
+
+    if hex_color is None:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            f"Unknown color: {color_name}"
+        )
+        return
+
+    r = hex_color[1:3]
+    g = hex_color[3:5]
+    b = hex_color[5:7]
+
+    status_var.set(
+        f"Setting color to {hex_color}..."
+    )
+    stop_palette()
+    root.update_idletasks()
+
+    if not run_backend("ornata-custom-mode"):
+        return
+
+    if not run_backend(
+        "ornata-custom-frame",
+        r,
+        g,
+        b
+    ):
+        return
+
+    if not run_backend("ornata-set-custom"):
+        return
+
+    current_color = hex_color
+
+    color_entry.delete(0, tk.END)
+
+    if color_name.casefold() in colors_db:
+        color_entry.insert(0, color_name)
+
+    status_var.set(
+        f"Color set to {hex_color}"
+    )
+
+    update_status_color(
+        int(r, 16),
+        int(g, 16),
+        int(b, 16)
+    )
+
+def set_brightness(value):
+    global brightness_after_id
+
+    percent = int(float(value))
+
+    brightness_var.set(percent)
+
+    if updating_controls:
+        return
+
+    if brightness_after_id is not None:
+        root.after_cancel(brightness_after_id)
+
+    brightness_after_id = root.after(
+        100,
+        lambda: control_set_brightness(
+            percent,
+            brightness_var,
+            brightness_value_var,
+            status_var,
+            updating_controls
+        )
+)
+
+def set_effect(event=None):
+    effect = effect_var.get()
+
+    control_set_effect(
+        effect,
+        current_color,
+        effect_value_var,
+        status_var,
+        stop_palette
+    )
+
+def update_status_color(r, g, b):
+    global current_color
+
+    color_name, color_hex, color_distance = (
+        find_closest_color(r, g, b, colors_db)
+    )
+
+    current_color = color_hex
+
+    color_entry.delete(0, tk.END)
+    color_entry.insert(0, color_name)
+
+    rgb_value_var.set(
+        f"{r} {g} {b}"
+    )
+
+    color_value_var.set(
+        f"{color_name} ({color_hex})"
+    )
+
+    distance_value_var.set(
+        f"{color_distance:.2f}"
+    )
+
+
+def choose_color():
+    global current_color
+
+    color = colorchooser.askcolor(
+        title="Choose Ornata V3 X color",
+        initialcolor=current_color
+    )
+
+    if not color[1]:
+        return
+
+    hex_color = color[1].lower()
+
+    color_name = color_names_by_hex.get(
+        hex_color,
+        ""
+    )
+
+    color_entry.delete(0, tk.END)
+
+    if color_name:
+        color_entry.insert(0, color_name)
+    else:
+        color_entry.insert(0, hex_color)
+
+    current_color = hex_color
+
+    set_color()
+
+
+def filter_colors(event=None):
+    typed = (
+        color_entry.get()
+        .strip()
+        .casefold()
+    )
+
+    color_names = sorted(
+    {
+        name.casefold(): name
+        for name in color_names_by_hex.values()
+        }.values(),
+        key=str.casefold
+    )
+
+    if not typed:
+        matches = color_names
+    else:
+        matches = [
+            name
+            for name in color_names
+            if name.casefold().startswith(typed)
+        ]
+
+    color_entry["values"] = matches
+    if not typed:
+        matches = color_names
+    else:
+        matches = [
+            name
+            for name in color_names
+            if name.casefold().startswith(typed)
+        ]
+
+    color_entry["values"] = matches
+
+def open_macros():
+    window = tk.Toplevel(root)
+
+    window.title(
+        "Razer Ornata V3 X - Macros"
+    )
+
+    window.resizable(
+        False,
+        False
+    )
+
+    macros_frame = tk.Frame(
+        window,
+        padx=25,
+        pady=20
+    )
+
+    macros_frame.pack(
+        fill="both",
+        expand=True
+    )
+
+    tk.Label(
+        macros_frame,
+        text="Macros",
+        font=("TkDefaultFont", 12, "bold")
+    ).pack()
+
+    tk.Label(
+        macros_frame,
+        text="Macro support is under investigation.",
+        justify="center"
+    ).pack(
+        pady=(15, 5)
+    )
+
+    tk.Label(
+        macros_frame,
+        text="The macro controls will be added here\n"
+             "once the native USB protocol is understood.",
+        justify="center"
+    ).pack(
+        pady=(0, 15)
+    )
+
+    tk.Button(
+        macros_frame,
+        text="Close",
+        command=window.destroy
+    ).pack()
+
+if not ensure_helper():
+    raise SystemExit(1)
+
+def set_builtin_effect():
+    set_effect()
+
+def exit_gui():
+    run_backend("ornata-shutdown")
+    root.destroy()
+
+root = tk.Tk()
+root.protocol("WM_DELETE_WINDOW", exit_gui)
+
+lock_states = read_lock_states()
+
+(
+    color_entry,
+    brightness_var,
+    effect_var,
+    status_var,
+    color_value_var,
+    rgb_value_var,
+    distance_value_var,
+    brightness_value_var,
+    effect_value_var,
+    backlight_slider,
+    game_led_slider,
+    num_lock_slider,
+    caps_lock_slider,
+    scroll_lock_slider,
+) = build_gui(
+    root,
+    current_color,
+    update_status_color,
+    set_color,
+    choose_color,
+    filter_colors,
+    set_brightness,
+    set_effect,
+    set_builtin_effect,
+    lambda: open_custom_effects(root),
+    open_macros,
+    set_backlight,
+    set_game_led,
+    set_num_lock,
+    set_caps_lock,
+    set_scroll_lock,
+    lock_states,
+    exit_gui,
+)
+
+brightness = read_brightness()
+
+if brightness is not None:
+    brightness_percent = round(
+        brightness * 100 / 255
+    )
+    brightness_var.set(brightness_percent)
+    brightness_value_var.set(
+        f"{brightness_percent}%"
+    )
+update_status_color(
+    int(current_color[1:3], 16),
+    int(current_color[3:5], 16),
+    int(current_color[5:7], 16)
+)
+
+game_led = read_game_led()
+
+if game_led is not None:
+    game_led_slider.set(
+        1 if game_led else 0
+    )
+    game_led_state = game_led
+
+status_var.set("Ready")
+
+update_lock_states()
+
+root.mainloop()

@@ -1,0 +1,17 @@
+{
+  "name": "Restoration Druid",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#0B2416",
+    "primary": "#1F6B3A",
+    "secondary": "#4FAF68",
+    "accent1": "#4FC768",
+    "accent2": "#1FC838"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 300,
+  "accent2_enabled": true,
+  "accent2_duration": 300,
+  "interpolation_enabled": true,
+  "interpolation_duration": 1000
+}

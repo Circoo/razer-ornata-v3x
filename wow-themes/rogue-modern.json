@@ -1,0 +1,17 @@
+{
+  "name": "Rogue-modern",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#120D18",
+    "primary": "#3A263F",
+    "secondary": "#6B3A73",
+    "accent1": "#7CFF00",
+    "accent2": "#D62AFF"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 140,
+  "accent2_enabled": true,
+  "accent2_duration": 190,
+  "interpolation_enabled": true,
+  "interpolation_duration": 800
+}

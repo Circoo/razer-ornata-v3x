@@ -1,4 +1,7 @@
 #include "themes/engine.h"
+#include "themes/palette.h"
+#include "themes/wow-combat.h"
+#include "helper/device.h"
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/ioctl.h>
@@ -21,87 +24,8 @@
 #include <dirent.h>
 #include <sys/wait.h>
 
-static constexpr size_t RAZER_REPORT_SIZE = 90;
-
 static constexpr const char* SOCKET_PATH =
     "/tmp/razer-ornata.sock";
-
-static constexpr const char* VENDOR_ID = "1532";
-static constexpr const char* PRODUCT_ID = "0294";
-
-static std::string ORNATA_DEVICE;
-
-static bool detect_ornata()
-{
-    ORNATA_DEVICE.clear();
-
-    DIR* dir = opendir("/dev");
-    if (!dir) {
-        std::perror("opendir /dev");
-        return false;
-    }
-
-    std::string found_device;
-
-    while (struct dirent* entry = readdir(dir)) {
-        if (std::strncmp(entry->d_name, "ugen", 4) != 0)
-            continue;
-
-        std::string device =
-            std::string("/dev/") + entry->d_name;
-
-        std::string command =
-            "usbconfig -d " + device +
-            " dump_device_desc 2>/dev/null";
-
-        FILE* pipe = popen(command.c_str(), "r");
-        if (!pipe)
-            continue;
-
-        char buffer[512];
-        std::string output;
-
-        while (std::fgets(buffer, sizeof(buffer), pipe))
-            output += buffer;
-
-        pclose(pipe);
-
-        if (output.find(
-                std::string("idVendor = 0x") + VENDOR_ID) == std::string::npos)
-            continue;
-
-        if (output.find(
-                std::string("idProduct = 0x") + PRODUCT_ID) == std::string::npos)
-            continue;
-
-        if (!found_device.empty()) {
-            std::fprintf(
-                stderr,
-                "Multiple Razer Ornata V3 X keyboards detected\n");
-            closedir(dir);
-            return false;
-        }
-
-        found_device = device;
-    }
-
-    closedir(dir);
-
-    if (found_device.empty()) {
-        std::fprintf(
-            stderr,
-            "Razer Ornata V3 X not detected\n");
-        return false;
-    }
-
-    ORNATA_DEVICE = found_device;
-
-    std::printf(
-        "Razer Ornata V3 X detected: %s\n",
-        ORNATA_DEVICE.c_str());
-
-    return true;
-}
 
 static constexpr const char* RAINBOW_PROGRAM =
     "/home/niclas/src/razer-ornata-v3x/ornata-custom-rainbow";
@@ -136,6 +60,7 @@ static constexpr const char* NEON_PROGRAM =
 static constexpr const char* CYBERPUNK_PROGRAM =
     "/home/niclas/src/razer-ornata-v3x/ornata-custom-cyberpunk";
 
+static bool shutdown_requested = false;
 static pid_t forest_pid = -1;
 static pid_t ice_pid = -1;
 static pid_t neon_pid = -1;
@@ -157,399 +82,6 @@ static void stop_forest();
 static void stop_ice();
 static void stop_neon();
 static void stop_cyberpunk();
-
-struct RazerReport {
-    uint8_t status;
-    uint8_t transaction;
-    uint8_t remaining_hi;
-    uint8_t remaining_lo;
-    uint8_t protocol;
-    uint8_t data_size;
-    uint8_t command_class;
-    uint8_t command_id;
-    uint8_t arguments[80];
-    uint8_t crc;
-    uint8_t reserved;
-};
-
-static_assert(sizeof(RazerReport) == RAZER_REPORT_SIZE);
-
-// ============================================================
-// Low-level USB / Razer protocol
-// ============================================================
-
-static uint8_t calculate_crc(const RazerReport& report)
-{
-    const auto* data =
-        reinterpret_cast<const uint8_t*>(&report);
-
-    uint8_t crc = 0;
-
-    for (size_t i = 2; i <= 87; ++i)
-        crc ^= data[i];
-
-    return crc;
-}
-
-static bool usb_control(
-    int fd,
-    uint8_t request_type,
-    uint8_t request,
-    uint16_t value,
-    uint16_t index,
-    void* data,
-    uint16_t length)
-{
-    struct usb_ctl_request req {};
-
-    req.ucr_data = data;
-    req.ucr_flags = 0;
-    req.ucr_actlen = 0;
-
-    req.ucr_request.bmRequestType = request_type;
-    req.ucr_request.bRequest = request;
-
-    USETW(req.ucr_request.wValue, value);
-    USETW(req.ucr_request.wIndex, index);
-    USETW(req.ucr_request.wLength, length);
-
-    if (ioctl(fd, USB_REQUEST, &req) < 0) {
-    std::fprintf(stderr,
-        "USB_REQUEST failed: %s\n",
-        std::strerror(errno));
-    return false;
-    }
-
-    return req.ucr_actlen == length;
-}
-
-static bool send_report_index(
-    int fd,
-    RazerReport& report,
-    uint16_t index)
-{
-    return usb_control(
-        fd,
-        0x21,
-        0x09,
-        0x0300,
-        index,
-        &report,
-        RAZER_REPORT_SIZE);
-}
-
-static bool get_report_index(
-    int fd,
-    RazerReport& report,
-    uint16_t index)
-{
-    return usb_control(
-        fd,
-        0xA1,
-        0x01,
-        0x0300,
-        index,
-        &report,
-        RAZER_REPORT_SIZE);
-}
-
-static bool execute_report_index(
-    const char* device,
-    RazerReport& request,
-    uint16_t set_index,
-    uint16_t get_index)
-{
-    int fd = open(device, O_RDWR);
-
-    if (fd < 0)
-        return false;
-
-    request.crc = calculate_crc(request);
-
-    std::fprintf(
-        stderr,
-        "SEND index=%04x class=%02x command=%02x "
-        "data=%02x %02x %02x %02x %02x %02x %02x %02x "
-        "crc=%02x\n",
-        set_index,
-        request.command_class,
-        request.command_id,
-        request.arguments[0],
-        request.arguments[1],
-        request.arguments[2],
-        request.arguments[3],
-        request.arguments[4],
-        request.arguments[5],
-        request.arguments[6],
-        request.arguments[7],
-        request.crc);
-
-    bool ok = send_report_index(fd, request, set_index);
-
-    if (ok) {
-        usleep(10000);
-
-        RazerReport response {};
-
-        std::fprintf(stderr, "GET index=%04x\n", get_index);
-
-        ok = get_report_index(fd, response, get_index);
-
-        std::fprintf(stderr, "GET completed\n");
-
-        if (ok) {
-            std::fprintf(
-                stderr,
-                "RESPONSE status=%02x transaction=%02x class=%02x command=%02x\n",
-                response.status,
-                response.transaction,
-                response.command_class,
-                response.command_id);
-
-            ok =
-                response.status == 0x02 &&
-                response.transaction == request.transaction &&
-                response.command_class == request.command_class &&
-                response.command_id == request.command_id;
-        }
-    }
-
-    close(fd);
-
-    return ok;
-}
-
-static bool execute_report(
-    const char* device,
-    RazerReport& request,
-    uint16_t value,
-    uint16_t index)
-{
-    if (execute_report_index(
-            device,
-            request,
-            value,
-            index))
-        return true;
-
-    if (!detect_ornata())
-        return false;
-
-    return execute_report_index(
-        ORNATA_DEVICE.c_str(),
-        request,
-        value,
-        index);
-}
-
-// ============================================================
-// Device operations
-// ============================================================
-
-static bool set_color(
-    uint8_t r,
-    uint8_t g,
-    uint8_t b)
-{
-    RazerReport request {};
-
-    request.status = 0x00;
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x09;
-    request.command_class = 0x0F;
-    request.command_id = 0x02;
-
-    request.arguments[0] = 0x00;
-    request.arguments[1] = 0x05;
-    request.arguments[2] = 0x01;
-    request.arguments[3] = 0x00;
-    request.arguments[4] = 0x00;
-    request.arguments[5] = 0x01;
-    request.arguments[6] = r;
-    request.arguments[7] = g;
-    request.arguments[8] = b;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
-static bool set_custom_mode()
-{
-    RazerReport request {};
-
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x02;
-    request.command_class = 0x00;
-    request.command_id = 0x04;
-
-    request.arguments[0] = 0x03;
-    request.arguments[1] = 0x00;
-    request.arguments[2] = 0x08;
-    request.arguments[3] = 0x00;
-    request.arguments[4] = 0x00;
-    request.arguments[5] = 0x00;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
-static bool set_custom_frame(
-    uint8_t r,
-    uint8_t g,
-    uint8_t b)
-{
-    RazerReport request {};
-
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x47;
-    request.command_class = 0x0F;
-    request.command_id = 0x03;
-
-    request.arguments[2] = 0x00;
-    request.arguments[3] = 0x00;
-    request.arguments[4] = 0x00;
-    request.arguments[5] = r;
-    request.arguments[6] = g;
-    request.arguments[7] = b;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0001,
-    0x0001);
-}
-
-static bool set_custom()
-{
-    RazerReport request {};
-
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x0C;
-    request.command_class = 0x0F;
-    request.command_id = 0x02;
-
-    request.arguments[0] = 0x00;
-    request.arguments[1] = 0x00;
-    request.arguments[2] = 0x08;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
-static bool set_effect(uint8_t effect, uint8_t r, uint8_t g, uint8_t b)
-{
-    RazerReport request {};
-
-    request.status = 0x00;
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = (effect == 0x01) ? 0x09 : 0x0c;
-    request.command_class = 0x0F;
-    request.command_id = 0x02;
-
-    request.arguments[0] = 0x00;
-    request.arguments[1] = 0x05;
-    request.arguments[2] = effect;
-    request.arguments[3] = 0x00;
-    request.arguments[4] = 0x00;
-
-    if (effect == 0x01) {
-        request.arguments[5] = 0x01;
-        request.arguments[6] = r;
-        request.arguments[7] = g;
-        request.arguments[8] = b;
-
-    } else {
-        request.arguments[5] = 0x00;
-    }
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0001);
-}
-
-static bool set_brightness(uint8_t brightness)
-{
-    RazerReport request {};
-
-    request.status = 0x00;
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x03;
-    request.command_class = 0x0F;
-    request.command_id = 0x04;
-
-    request.arguments[0] = 0x01;
-    request.arguments[1] = 0x05;
-    request.arguments[2] = brightness;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
-static bool set_backlight(bool on)
-{
-    RazerReport request {};
-
-    request.status = 0x00;
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x03;
-    request.command_class = 0x03;
-    request.command_id = 0x00;
-
-    request.arguments[0] = 0x01;
-    request.arguments[1] = 0x05;
-    request.arguments[2] = on ? 0x01 : 0x00;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
-
-static bool set_game_led(bool on)
-{
-    RazerReport request {};
-
-    request.status = 0x00;
-    request.transaction = 0x1F;
-    request.protocol = 0x00;
-    request.data_size = 0x03;
-    request.command_class = 0x03;
-    request.command_id = 0x00;
-
-    request.arguments[0] = 0x01;
-    request.arguments[1] = 0x08;
-    request.arguments[2] = on ? 0x01 : 0x00;
-
-    return execute_report(
-    ORNATA_DEVICE.c_str(),
-    request,
-    0x0002,
-    0x0002);
-}
-
 
 // ============================================================
 // Custom Rainbow process
@@ -1339,7 +871,363 @@ static void handle_command(
 
         return;
     }
+    
+    if (std::strcmp(operation, "palette") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
 
+        if (speed == nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR missing palette speed\n");
+            return;
+        }
+
+        PaletteColor colors[5]{};
+
+        unsigned int count = 0;
+
+        while (count < 5) {
+            char* value =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (value == nullptr)
+                break;
+
+            if (std::strlen(value) != 6) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid palette color\n");
+                return;
+            }
+
+            char* end = nullptr;
+
+            unsigned long rgb =
+                std::strtoul(value, &end, 16);
+
+            if (end == value ||
+                *end != '\0' ||
+                rgb > 0xffffff) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid palette color\n");
+                return;
+            }
+
+            colors[count].r =
+                static_cast<uint8_t>((rgb >> 16) & 0xff);
+
+            colors[count].g =
+                static_cast<uint8_t>((rgb >> 8) & 0xff);
+
+            colors[count].b =
+                static_cast<uint8_t>(rgb & 0xff);
+
+            ++count;
+        }
+
+        if (count == 0) {
+            send_reply(
+                client_fd,
+                "ERROR missing palette colors\n");
+            return;
+        }
+
+        if (strtok_r(nullptr, " \t\r\n", &saveptr) != nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR too many palette colors\n");
+            return;
+        }
+
+        stop_theme();
+
+        if (start_palette(colors, count, speed))
+            send_reply(
+                client_fd,
+                "PALETTE_OK\n");
+        else
+            send_reply(
+                client_fd,
+                "ERROR palette failed\n");
+
+        return;
+    }
+    
+    if (std::strcmp(operation, "wow-combat") == 0) {
+        char* speed =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (speed == nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR missing wow-combat speed\n");
+            return;
+        }
+
+        PaletteColor colors[5]{};
+        bool accent1_enabled = true;
+        unsigned int accent1_duration = 80;
+
+        bool accent2_enabled = true;
+        unsigned int accent2_duration = 80;
+
+        bool interpolation_enabled = true;
+        unsigned int interpolation_duration = 400;
+
+        for (unsigned int i = 0; i < 5; ++i) {
+            char* value =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (value == nullptr) {
+                send_reply(
+                    client_fd,
+                    "ERROR missing wow-combat color\n");
+                return;
+            }
+
+            if (std::strlen(value) != 6) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat color\n");
+                return;
+            }
+
+            char* end = nullptr;
+
+            unsigned long rgb =
+                std::strtoul(value, &end, 16);
+
+            if (end == value ||
+                *end != '\0' ||
+                rgb > 0xffffff) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat color\n");
+                return;
+            }
+
+            colors[i].r =
+                static_cast<uint8_t>((rgb >> 16) & 0xff);
+
+            colors[i].g =
+                static_cast<uint8_t>((rgb >> 8) & 0xff);
+
+            colors[i].b =
+                static_cast<uint8_t>(rgb & 0xff);
+        }
+
+         char* accent1_enabled_text =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (accent1_enabled_text != nullptr) {
+            char* accent1_duration_text =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            char* accent2_enabled_text =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            char* accent2_duration_text =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (accent1_duration_text == nullptr ||
+                accent2_enabled_text == nullptr ||
+                accent2_duration_text == nullptr) {
+                send_reply(
+                    client_fd,
+                    "ERROR incomplete wow-combat accent settings\n");
+                return;
+            }
+
+            char* end = nullptr;
+
+            long enabled1 =
+                std::strtol(
+                    accent1_enabled_text,
+                    &end,
+                    10);
+
+            if (end == accent1_enabled_text ||
+                *end != '\0' ||
+                (enabled1 != 0 && enabled1 != 1)) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat accent1 enabled\n");
+                return;
+            }
+
+            end = nullptr;
+
+            unsigned long duration1 =
+                std::strtoul(
+                    accent1_duration_text,
+                    &end,
+                    10);
+
+            if (end == accent1_duration_text ||
+                *end != '\0' ||
+                duration1 < 50 ||
+                duration1 > 300) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat accent1 duration\n");
+                return;
+            }
+
+            end = nullptr;
+
+            long enabled2 =
+                std::strtol(
+                    accent2_enabled_text,
+                    &end,
+                    10);
+
+            if (end == accent2_enabled_text ||
+                *end != '\0' ||
+                (enabled2 != 0 && enabled2 != 1)) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat accent2 enabled\n");
+                return;
+            }
+
+            end = nullptr;
+
+            unsigned long duration2 =
+                std::strtoul(
+                    accent2_duration_text,
+                    &end,
+                    10);
+
+            if (end == accent2_duration_text ||
+                *end != '\0' ||
+                duration2 < 50 ||
+                duration2 > 300) {
+                send_reply(
+                    client_fd,
+                    "ERROR invalid wow-combat accent2 duration\n");
+                return;
+            }
+
+            accent1_enabled = enabled1 != 0;
+            accent1_duration =
+                static_cast<unsigned int>(duration1);
+
+            accent2_enabled = enabled2 != 0;
+            accent2_duration =
+                static_cast<unsigned int>(duration2);
+
+            char* interpolation_enabled_text =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (interpolation_enabled_text != nullptr) {
+                char* interpolation_duration_text =
+                    strtok_r(nullptr, " \t\r\n", &saveptr);
+
+                if (interpolation_duration_text == nullptr) {
+                    send_reply(
+                        client_fd,
+                        "ERROR missing wow-combat interpolation duration\n");
+                    return;
+                }
+
+                char* interpolation_end = nullptr;
+
+                long interpolation_enabled_value =
+                    std::strtol(
+                        interpolation_enabled_text,
+                        &interpolation_end,
+                        10);
+
+                if (interpolation_end == interpolation_enabled_text ||
+                    *interpolation_end != '\0' ||
+                    (interpolation_enabled_value != 0 &&
+                     interpolation_enabled_value != 1)) {
+                    send_reply(
+                        client_fd,
+                        "ERROR invalid wow-combat interpolation enabled\n");
+                    return;
+                }
+
+                interpolation_end = nullptr;
+
+                unsigned long interpolation_duration_value =
+                    std::strtoul(
+                        interpolation_duration_text,
+                        &interpolation_end,
+                        10);
+
+                if (interpolation_end == interpolation_duration_text ||
+                    *interpolation_end != '\0' ||
+                    interpolation_duration_value < 100 ||
+                    interpolation_duration_value > 1000) {
+                    send_reply(
+                        client_fd,
+                        "ERROR invalid wow-combat interpolation duration\n");
+                    return;
+                }
+
+                interpolation_enabled =
+                    interpolation_enabled_value != 0;
+
+                interpolation_duration =
+                    static_cast<unsigned int>(
+                        interpolation_duration_value);
+            }
+
+            if (strtok_r(nullptr, " \t\r\n", &saveptr) != nullptr) {
+                send_reply(
+                    client_fd,
+                    "ERROR too many wow-combat arguments\n");
+                return;
+            }
+        }
+
+        WowCombatColors wow_colors{
+            colors[0],
+            colors[1],
+            colors[2],
+            colors[3],
+            colors[4],
+            accent1_enabled,
+            accent1_duration,
+            accent2_enabled,
+            accent2_duration,
+            interpolation_enabled,
+            interpolation_duration
+        };
+
+        stop_theme();
+        stop_palette();
+
+        if (start_wow_combat(wow_colors, speed))
+            send_reply(
+                client_fd,
+                "WOW_COMBAT_OK\n");
+        else
+            send_reply(
+                client_fd,
+                "ERROR wow-combat failed\n");
+
+        return;
+    }
+
+    if (std::strcmp(operation, "stop") == 0) {
+        stop_theme();
+        stop_palette();
+        stop_wow_combat();
+        send_reply(client_fd, "STOP_OK\n");
+        return;
+    }
+    if (std::strcmp(operation, "shutdown") == 0) {
+        stop_theme();
+        stop_palette();
+        stop_wow_combat();
+        send_reply(client_fd, "SHUTDOWN_OK\n");
+        shutdown_requested = true;
+        return;
+    }
     if (std::strcmp(operation, "color") == 0) {
         char* sr =
             strtok_r(nullptr, " \t\r\n", &saveptr);
@@ -1764,6 +1652,75 @@ static void handle_command(
         return;
     }
 
+    if (std::strcmp(operation, "get-brightness") == 0) {
+        uint8_t value = 0;
+
+        if (get_brightness(value)) {
+            char reply[64];
+            std::snprintf(
+                reply,
+                sizeof(reply),
+                "BRIGHTNESS %u\n",
+                static_cast<unsigned int>(value));
+            send_reply(client_fd, reply);
+        } else {
+            send_reply(client_fd,
+                "ERROR brightness read failed\n");
+        }
+
+        return;
+    }
+
+if (std::strcmp(operation, "get-game-led") == 0) {
+    bool on = false;
+
+    if (get_game_led(on)) {
+        char reply[64];
+        std::snprintf(
+            reply,
+            sizeof(reply),
+            "GAME_LED %d\n",
+            on ? 1 : 0
+        );
+        send_reply(client_fd, reply);
+    } else {
+        send_reply(
+            client_fd,
+            "ERROR game-led read failed\n"
+        );
+    }
+
+    return;
+}
+
+if (std::strcmp(operation, "get-rgb") == 0) {
+    uint8_t red = 0;
+    uint8_t green = 0;
+    uint8_t blue = 0;
+
+    if (get_rgb(red, green, blue)) {
+        char reply[64];
+
+        std::snprintf(
+            reply,
+            sizeof(reply),
+            "RGB %02x %02x %02x\n",
+            red,
+            green,
+            blue
+        );
+
+        send_reply(client_fd, reply);
+    } else {
+        send_reply(
+            client_fd,
+            "ERROR rgb read failed\n"
+        );
+    }
+
+    return;
+}
+
 if (std::strcmp(operation, "backlight") == 0) {
     char* state = strtok_r(nullptr, " \t\r\n", &saveptr);
 
@@ -1966,18 +1923,21 @@ int main()
             count);
         std::fflush(stdout);
 
-        if (count > 0) {
-            buffer[count] = '\0';
+	if (count > 0) {
+		buffer[count] = '\0';
 
-            std::printf(
-                "Received command: [%s]\n",
-                buffer);
-            std::fflush(stdout);
+		std::printf(
+			"Received command: [%s]\n",
+			buffer);
+		std::fflush(stdout);
 
-            handle_command(client_fd, buffer);
-        }
+		handle_command(client_fd, buffer);
+	}
 
-        close(client_fd);
+    close(client_fd);
+
+    if (shutdown_requested)
+        break;
     }
 
     close(server_fd);
