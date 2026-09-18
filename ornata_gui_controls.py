@@ -84,7 +84,7 @@ def set_effect(
         status_var.set(
             f"Effect set to {effect}"
         )
-        return
+        return True
 
     if effect == "None":
         program = "ornata-none"
@@ -103,3 +103,5 @@ def set_effect(
     status_var.set(
         f"Effect set to {effect}"
     )
+
+    return True

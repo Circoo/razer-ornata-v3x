@@ -34,8 +34,103 @@ BASE = "/home/niclas/src/razer-ornata-v3x"
 COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
 COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
 
-current_color = "#ffffff"
+COLOR_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/color"
+)
+
+
+def load_saved_color():
+    try:
+        with open(
+            COLOR_STATE_FILE,
+            "r",
+            encoding="utf-8"
+        ) as f:
+            color = f.read().strip().lower()
+
+        if (
+            len(color) == 7
+            and color.startswith("#")
+        ):
+            int(color[1:], 16)
+            return color
+
+    except (OSError, ValueError):
+        pass
+
+    return "#ffffff"
+
+
+def save_color(color):
+    try:
+        os.makedirs(
+            os.path.dirname(COLOR_STATE_FILE),
+            exist_ok=True
+        )
+
+        with open(
+            COLOR_STATE_FILE,
+            "w",
+            encoding="utf-8"
+        ) as f:
+            f.write(color + "\n")
+
+    except OSError:
+        pass
+
+
+current_color = load_saved_color()
+
+
+EFFECT_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/effect"
+)
+
+
+def load_saved_effect():
+    try:
+        with open(
+            EFFECT_STATE_FILE,
+            "r",
+            encoding="utf-8"
+        ) as f:
+            effect = f.read().strip()
+
+        if effect in {
+            "Static",
+            "None",
+            "Spectrum",
+            "Breathing",
+        }:
+            return effect
+
+    except OSError:
+        pass
+
+    return "None"
+
+
+def save_effect(effect):
+    try:
+        os.makedirs(
+            os.path.dirname(EFFECT_STATE_FILE),
+            exist_ok=True
+        )
+
+        with open(
+            EFFECT_STATE_FILE,
+            "w",
+            encoding="utf-8"
+        ) as f:
+            f.write(effect + "\n")
+
+    except OSError:
+        pass
+
+
+saved_effect = load_saved_effect()
 updating_controls = False
+
 brightness_after_id = None
 theme_running = False
 lock_sync_after = 0
@@ -228,6 +323,7 @@ def set_color():
         return
 
     current_color = hex_color
+    save_color(current_color)
 
     color_entry.delete(0, tk.END)
 
@@ -271,13 +367,16 @@ def set_brightness(value):
 def set_effect(event=None):
     effect = effect_var.get()
 
-    control_set_effect(
+    result = control_set_effect(
         effect,
         current_color,
         effect_value_var,
         status_var,
         stop_palette
     )
+
+    if result:
+        save_effect(effect)
 
 def update_status_color(r, g, b):
     global current_color
@@ -473,6 +572,8 @@ lock_states = read_lock_states()
     exit_gui,
 )
 
+effect_var.set(saved_effect)
+set_effect()
 brightness = read_brightness()
 
 if brightness is not None:
