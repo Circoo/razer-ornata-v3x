@@ -1,5 +1,8 @@
 # Razer Ornata V3 X Native Tools
 
+> [!WARNING]
+> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects -- including **Very Fast** theme speeds, **Morse Code** signaling, and rapid **WoW theme accents/flashes** -- may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
+
 Native GhostBSD/FreeBSD tools for controlling the Razer Ornata V3 X
 keyboard directly through the FreeBSD USB interface.
 
