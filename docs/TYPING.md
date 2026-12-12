@@ -265,3 +265,22 @@ Possible future work may include:
 
 These are not currently required for the completed Typing implementation.
 
+## Live color updates and Morse Code
+
+### Live Set Color refresh
+
+- Clicking **Set Color** on the main GUI tab immediately updates the active
+  Typing base color without restarting the Typing listener.
+- Starting **Typing** automatically stops any active procedural, palette, or
+  `wow-combat` background effect so USB custom-frame updates never collide.
+
+### Morse Code signal effect
+
+Alongside **Typing**, the **Signal** generator category provides **Morse Code**:
+
+- Typing into the **Morse Message** input automatically converts characters to
+  uppercase (`A–Z`, `0–9`, and spaces).
+- Clicking **Set Color** on the main tab immediately updates the active Morse
+  flash color.
+- Switching to any other effect or stopping effects automatically halts the
+  Morse playback thread (`MORSE_STOP`) and restores the previous backlight state.

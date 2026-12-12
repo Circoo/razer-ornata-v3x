@@ -265,3 +265,20 @@ modules.
 
 The theme JSON files contain the theme configuration, while the GUI provides
 the interface for selecting, adding, editing, and removing themes.
+
+## Included presets
+
+The repository ships with seven ready-to-use class and specialization presets in
+`wow-themes/`:
+
+- `druid-restoration.json` (**Druid Restoration**)
+- `fire-mage.json` (**Fire Mage**)
+- `frost-mage.json` (**Frost Mage**)
+- `glitter-paladin.json` (**Glitter Paladin**)
+- `hunter-beast-mastery.json` (**Hunter Beast Mastery**)
+- `rogue-classic.json` (**Rogue Classic**)
+- `rogue-modern.json` (**Rogue Modern**)
+
+Switching from an active `wow-combat` theme back to a static color via
+**Set Color** automatically stops the running `wow-combat` animation before
+entering `custom-mode`.

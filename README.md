@@ -361,3 +361,30 @@ Normal development should remain inside:
 
 Unrelated system upgrades or package changes are not required for ordinary
 theme development.
+
+## Hardware hotkeys and indicator LEDs
+
+The helper includes a background `hidraw` listener on GhostBSD/FreeBSD that
+detects `Fn` combinations on the Ornata V3 X secondary HID interface:
+
+- **`Fn + F9`** toggles the **Macro (`M`)** indicator LED (`LED ID 0x07`).
+- **`Fn + F10`** toggles the **Game Mode (`G`)** indicator LED (`LED ID 0x08`)
+  and synchronizes the GUI Game LED slider automatically.
+
+Ensure the FreeBSD `hidraw` kernel module is loaded (`kldload hidraw` or
+`sysrc kld_list+=hidraw`).
+
+## Release status (`v1.0.0`)
+
+Implemented and verified in `v1.0.0`:
+
+- Static RGB color selection, brightness control, backlight toggle, and lock key toggles
+- 21 native C++ themes (20 procedural + continuous Cyberpunk color-table theme)
+- Custom JSON color palettes with RGB, HSV, and HSL interpolation
+- World of Warcraft class/spec combat themes (`wow-combat`) with GUI editor
+- Event-driven **Typing** reactive hue-shift effect and **Morse Code** signal effect
+- Hardware `Fn + F9` (Macro LED) and `Fn + F10` (Game Mode LED) hotkey support
+
+Planned for a future release (`v1.1.0`):
+
+- On-the-fly macro recording and playback UI/backend
