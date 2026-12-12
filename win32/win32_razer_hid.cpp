@@ -178,7 +178,7 @@ static void set_driver_mode_on() {
     dm.data_size = 0x02;
     dm.command_class = 0x00;
     dm.command_id = 0x04;
-    dm.arguments[0] = 0x00;
+    dm.arguments[0] = 0x03;
     dm.arguments[1] = 0x00;
     razer_send_report(0, dm, 0x0002);
 }
