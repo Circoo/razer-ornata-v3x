@@ -140,6 +140,22 @@ theme_running = False
 lock_sync_after = 0
 
 def read_lock_states():
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            return {
+                "caps": bool(user32.GetKeyState(0x14) & 1),
+                "num": bool(user32.GetKeyState(0x90) & 1),
+                "scroll": bool(user32.GetKeyState(0x91) & 1),
+            }
+        except Exception:
+            return {
+                "caps": False,
+                "num": False,
+                "scroll": False,
+            }
+
     try:
         output = subprocess.check_output(
             ["xset", "q"],
@@ -189,7 +205,22 @@ def set_lock_state(lock_name, enabled):
     if current == enabled:
         return
 
-    if lock_name == "num":
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            vk_map = {
+                "caps": (0x14, 0x3A),
+                "num": (0x90, 0x45),
+                "scroll": (0x91, 0x46),
+            }
+            if lock_name in vk_map:
+                vk, scan = vk_map[lock_name]
+                user32 = ctypes.windll.user32
+                user32.keybd_event(vk, scan, 0x0001, 0)
+                user32.keybd_event(vk, scan, 0x0001 | 0x0002, 0)
+        except Exception:
+            pass
+    elif lock_name == "num":
         subprocess.run(
             [os.path.join(BASE, "ornata-lock-toggle"), "num"],
             check=False
