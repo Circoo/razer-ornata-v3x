@@ -284,3 +284,7 @@ Alongside **Typing**, the **Signal** generator category provides **Morse Code**:
   flash color.
 - Switching to any other effect or stopping effects automatically halts the
   Morse playback thread (`MORSE_STOP`) and restores the previous backlight state.
+
+## Photosensitivity Warning
+
+> **Epilepsy Notice:** Rapid flashing or high-contrast lighting effects (Morse Code signaling and rapid reactive hue shifts) may trigger seizures in individuals with photosensitive epilepsy. Use slower speeds or disable rapid flashes if sensitive.

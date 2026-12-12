@@ -472,6 +472,15 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         accent2_duration_var
     )
 
+    tk.Label(
+        frame,
+        text="? Photosensitivity Warning: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
+        fg="#b45309",
+        wraplength=420,
+        justify="left",
+        font=("TkDefaultFont", 8)
+    ).pack(anchor="w", padx=10, pady=(2, 6))
+
     interpolation_row = tk.Frame(frame)
 
     interpolation_row.pack(

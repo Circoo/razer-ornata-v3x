@@ -952,6 +952,15 @@ def open_custom_effects(
             draw_morse_speed
         )
 
+        tk.Label(
+            speed_frame,
+            text="? Photosensitivity Warning: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
+            fg="#b45309",
+            wraplength=420,
+            justify="left",
+            font=("TkDefaultFont", 8)
+        ).pack(anchor="w", padx=10, pady=(0, 8))
+
     def build_typing_mode_control():
         mode_frame = tk.LabelFrame(
             settings_frame,

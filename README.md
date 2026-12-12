@@ -347,6 +347,8 @@ itself communicates directly with the FreeBSD USB device.
 
 ## Safety
 
+> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects?including **Very Fast** theme speeds, **Morse Code** signaling, and rapid **WoW theme accents/flashes**?may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
+
 The project directly accesses the physical keyboard through the FreeBSD USB
 interface detected for the Ornata V3 X.
 

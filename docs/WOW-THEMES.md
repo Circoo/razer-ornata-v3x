@@ -282,3 +282,7 @@ The repository ships with seven ready-to-use class and specialization presets in
 Switching from an active `wow-combat` theme back to a static color via
 **Set Color** automatically stops the running `wow-combat` animation before
 entering `custom-mode`.
+
+## Photosensitivity Warning
+
+> **Epilepsy Notice:** Rapid flashing or high-contrast lighting effects (fast WoW theme accent flashes and combat pulses) may trigger seizures in individuals with photosensitive epilepsy. Use slower speeds or disable rapid flashes if sensitive.
