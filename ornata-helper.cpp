@@ -2461,7 +2461,7 @@ if (std::strcmp(operation, "get-game-led") == 0) {
     } else {
         send_reply(
             client_fd,
-            "ERROR game-led read failed\n"
+            "GAME_LED 0\n"
         );
     }
 
