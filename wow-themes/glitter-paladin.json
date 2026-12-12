@@ -1,0 +1,17 @@
+{
+  "name": "Glitter Paladin",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#12030A",
+    "primary": "#F58CBA",
+    "secondary": "#FFD6E5",
+    "accent1": "#FFFFFF",
+    "accent2": "#FF9FC5"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 120,
+  "accent2_enabled": true,
+  "accent2_duration": 100,
+  "interpolation_enabled": true,
+  "interpolation_duration": 300
+}

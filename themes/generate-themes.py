@@ -2,20 +2,36 @@
 
 from pathlib import Path
 
-THEMES_FILE = Path("themes.txt")
 OUTPUT_FILE = Path("generated-themes.cpp")
 
+THEMES = [
+    "aurora",
+    "blue-white",
+    "cyberpunk",
+    "fire",
+    "forest",
+    "ice",
+    "neon",
+    "ocean",
+    "purple-magenta",
+    "prism",
+    "rainbow",
+    "sunset",
+    "lava",
+    "midnight",
+    "deep-sea",
+    "electric",
+    "emerald",
+    "galaxy",
+    "golden",
+    "rose",
+    "violet",
+]
 
 def main():
-    names = [
-        line.strip()
-        for line in THEMES_FILE.read_text().splitlines()
-        if line.strip()
-    ]
-
     symbols = [
         name.lower().replace(" ", "_").replace("-", "_")
-        for name in names
+        for name in THEMES
     ]
 
     externs = "\n".join(

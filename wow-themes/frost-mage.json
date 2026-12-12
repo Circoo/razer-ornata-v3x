@@ -8,9 +8,9 @@
     "accent1": "#8DEBFF",
     "accent2": "#E8FFFF"
   },
-  "accent1_enabled": false,
+  "accent1_enabled": true,
   "accent1_duration": 50,
-  "accent2_enabled": false,
+  "accent2_enabled": true,
   "accent2_duration": 50,
   "interpolation_enabled": true,
   "interpolation_duration": 1000

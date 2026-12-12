@@ -1,0 +1,11 @@
+{
+  "name": "Crimson Fire",
+  "colors": [
+    "#120204",
+    "#4A060B",
+    "#A80F1A",
+    "#F02A24",
+    "#FF8A00"
+  ],
+  "interpolation": "hsv"
+}

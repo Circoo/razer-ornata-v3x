@@ -1,0 +1,11 @@
+{
+  "name": "Emerald Pulse",
+  "colors": [
+    "#03140A",
+    "#064D20",
+    "#0AAE45",
+    "#28F05F",
+    "#B6FF3B"
+  ],
+  "interpolation": "hsv"
+}

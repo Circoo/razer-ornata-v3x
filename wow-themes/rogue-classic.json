@@ -1,0 +1,17 @@
+{
+  "name": "Rogue Classic",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#0D0B08",
+    "primary": "#2A2618",
+    "secondary": "#5C5226",
+    "accent1": "#8FCB3C",
+    "accent2": "#C98B2E"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 110,
+  "accent2_enabled": true,
+  "accent2_duration": 180,
+  "interpolation_enabled": true,
+  "interpolation_duration": 900
+}

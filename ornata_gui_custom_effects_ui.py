@@ -1,23 +1,104 @@
+import json
+import os
 import tkinter as tk
-from tkinter import colorchooser, ttk
+from tkinter import colorchooser, messagebox, ttk
+
+from ornata_gui_utils import style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
+from ornata_gui_typing import update_typing_speed
+
 from ornata_gui_wow_themes_ui import (
     open_add_theme_dialog,
     open_edit_theme_dialog,
     confirm_remove_theme,
 )
+
 from ornata_gui_custom_effects import (
     EFFECTS,
     apply_effect,
     get_effects,
     get_palette_names,
     get_effect_definition,
+    get_palette,
+    save_palette,
+    remove_palette as remove_palette_file,
     stop_effect,
 )
 
+custom_effects_window = None
+typing_color_refresh = None
 
-def open_custom_effects(root):
+CUSTOM_EFFECTS_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/custom-effects.json"
+)
+
+def load_custom_effects_state():
+    try:
+        with open(
+            CUSTOM_EFFECTS_STATE_FILE,
+            "r",
+            encoding="utf-8"
+        ) as f:
+            state = json.load(f)
+
+        if isinstance(state, dict):
+            return state
+
+    except (
+        OSError,
+        json.JSONDecodeError
+    ):
+        pass
+
+    return {}
+
+
+def save_custom_effects_state(state):
+    try:
+        os.makedirs(
+            os.path.dirname(
+                CUSTOM_EFFECTS_STATE_FILE
+            ),
+            exist_ok=True
+        )
+
+        with open(
+            CUSTOM_EFFECTS_STATE_FILE,
+            "w",
+            encoding="utf-8"
+        ) as f:
+            json.dump(
+                state,
+                f,
+                indent=4
+            )
+
+    except OSError:
+        pass
+
+def refresh_typing_color():
+    if typing_color_refresh is not None:
+        typing_color_refresh()
+
+def open_custom_effects(
+    root,
+    get_main_color,
+    get_backlight_state,
+    get_main_brightness
+):
+    global custom_effects_window
+    global typing_color_refresh
+
+    if (
+        custom_effects_window is not None
+        and custom_effects_window.winfo_exists()
+    ):
+        custom_effects_window.lift()
+        custom_effects_window.focus_force()
+        return
+
     window = tk.Toplevel(root)
+    custom_effects_window = window
 
     window.title(
         "Razer Ornata V3 X - Custom Effects"
@@ -45,21 +126,42 @@ def open_custom_effects(root):
         font=("TkDefaultFont", 12, "bold")
     ).pack()
 
-    tk.Label(
+    effect_frame = tk.LabelFrame(
         frame,
         text="Effect",
-        font=("TkDefaultFont", 11, "bold")
-    ).pack(
-        anchor="w",
-        pady=(15, 5)
+        font=("TkDefaultFont", 11),
+        bd=1,
+        relief="ridge"
+    )
+
+    effect_frame.pack(
+        fill="x",
+        pady=(15, 8)
+    )
+
+    saved_custom_effects = load_custom_effects_state()
+
+    saved_generator = saved_custom_effects.get(
+        "generator",
+        "Procedural"
     )
 
     effect_var = tk.StringVar(
-        value="Rainbow"
+        value=saved_custom_effects.get(
+            "effects",
+            {}
+        ).get(
+            saved_generator,
+            "Rainbow"
+        )
+    )
+
+    generator_var = tk.StringVar(
+        value=saved_generator
     )
 
     effect_combo = ttk.Combobox(
-        frame,
+        effect_frame,
         textvariable=effect_var,
         values=[
             name
@@ -74,36 +176,72 @@ def open_custom_effects(root):
         fill="x"
     )
 
-    generator_var = tk.StringVar(
-        value="Procedural generator"
-    )
 
-    tk.Label(
+    last_effect_by_generator = {
+        "Procedural": saved_custom_effects.get(
+            "effects",
+            {}
+        ).get(
+            "Procedural",
+            "Rainbow"
+        ),
+        "Palette": saved_custom_effects.get(
+            "effects",
+            {}
+        ).get(
+            "Palette"
+        ),
+        "Signal": saved_custom_effects.get(
+            "effects",
+            {}
+        ).get(
+            "Signal",
+            "Morse Code"
+        ),
+        "Wow": saved_custom_effects.get(
+            "effects",
+            {}
+        ).get(
+            "Wow"
+        ),
+    }
+
+    generator_frame = tk.LabelFrame(
         frame,
         text="Generator",
-        font=("TkDefaultFont", 11, "bold")
-    ).pack(
-        anchor="w",
-        pady=(15, 5)
+        font=("TkDefaultFont", 11),
+        bd=1,
+        relief="ridge"
     )
 
-    generator_frame = tk.Frame(frame)
+    generator_frame.pack(
+        fill="x",
+        padx=0,
+        pady=8
+    )
+   # generator_frame.pack_propagate(False)
 
     generator_frame.pack(
         fill="x"
     )
 
     def update_effect_list():
+        print(
+            "UPDATE EFFECT LIST:",
+            "generator=", generator_var.get(),
+            "effect=", effect_var.get()
+        )
+
         generator = generator_var.get()
 
-        if generator == "Procedural generator":
+        if generator == "Procedural":
             values = [
                 name
                 for name, definition in EFFECTS.items()
                 if definition["type"] == "procedural"
             ]
 
-        elif generator == "Palette generator":
+        elif generator == "Palette":
             values = get_palette_names()
 
         elif generator == "Signal":
@@ -113,7 +251,7 @@ def open_custom_effects(root):
                 if definition["type"] == "signal"
             ]
 
-        elif generator == "WoW Theme":
+        elif generator == "Wow":
             values = get_wow_theme_names()
 
         else:
@@ -121,57 +259,131 @@ def open_custom_effects(root):
 
         effect_combo["values"] = values
 
+        last_effect = last_effect_by_generator.get(
+            generator
+        )
+
         if values:
-            if effect_var.get() not in values:
+            if last_effect in values:
+                effect_var.set(last_effect)
+            else:
                 effect_var.set(values[0])
+
+            last_effect_by_generator[generator] = effect_var.get()
         else:
             effect_var.set("")
+            last_effect_by_generator[generator] = None
 
+    generator_canvas = tk.Canvas(
+        generator_frame,
+        height=24,
+        highlightthickness=0,
+        bd=0
+    )
+
+    generator_canvas.pack(
+        fill="x"
+    )
+
+    generator_modes = (
+        "Procedural",
+        "Palette",
+        "Signal",
+        "Wow"
+    )
+
+    def draw_generator_toggle():
+        generator_canvas.delete("all")
+
+        width = generator_canvas.winfo_width()
+        height = generator_canvas.winfo_height()
+
+        if height <= 1:
+            return
+
+        if width <= 1:
+            return
+
+        segment_width = width / len(generator_modes)
+
+        generator_canvas.create_rectangle(
+            0,
+            0,
+            width,
+            height,
+            outline="",
+            fill="#d9d9d9"
+        )
+
+        current_generator = generator_var.get()
+
+        if current_generator in generator_modes:
+            selected = generator_modes.index(
+                current_generator
+            )
+        else:
+            selected = -1
+
+        if selected >= 0:
+            generator_canvas.create_rectangle(
+                selected * segment_width,
+                0,
+                (selected + 1) * segment_width,
+                height,
+                outline="",
+                fill="#4a4a4a"
+            )
+
+        for index, mode in enumerate(generator_modes):
+            generator_canvas.create_text(
+                index * segment_width + segment_width / 2,
+                height / 2,
+                text=mode,
+                font=("TkDefaultFont", 9),
+                fill=(
+                    "white"
+                    if index == selected
+                    else "black"
+                )
+            )
+
+    def select_generator(event):
+        width = generator_canvas.winfo_width()
+
+        if width <= 1:
+            return
+
+        segment_width = width / len(generator_modes)
+        index = int(event.x / segment_width)
+
+        if index < 0:
+            index = 0
+        elif index >= len(generator_modes):
+            index = len(generator_modes) - 1
+
+        generator_var.set(
+            generator_modes[index]
+        )
+
+        draw_generator_toggle()
+        update_effect_list()
         build_settings()
+        apply_current_effect()
+        save_current_settings()
 
-    tk.Radiobutton(
-        generator_frame,
-        text="Procedural generator",
-        variable=generator_var,
-        value="Procedural generator",
-        command=update_effect_list
-    ).pack(
-        side="left",
-        expand=True
+    generator_canvas.bind(
+        "<Button-1>",
+        select_generator
     )
 
-
-    tk.Radiobutton(
-        generator_frame,
-        text="Palette generator",
-        variable=generator_var,
-        value="Palette generator",
-        command=update_effect_list
-    ).pack(
-        side="left",
-        expand=True
+    generator_canvas.bind(
+        "<Configure>",
+        lambda event: draw_generator_toggle()
     )
 
-    tk.Radiobutton(
-        generator_frame,
-        text="Signal",
-        variable=generator_var,
-        value="Signal",
-        command=update_effect_list
-    ).pack(
-        side="left",
-        expand=True
-    )
-
-    tk.Radiobutton(
-        generator_frame,
-        text="WoW Theme",
-        variable=generator_var,
-        value="WoW Theme",
-        command=update_effect_list
-    ).pack(
-        side="left",
-        expand=True
+    generator_canvas.after(
+        1,
+        draw_generator_toggle
     )
 
     settings_frame = tk.Frame(frame)
@@ -192,7 +404,7 @@ def open_custom_effects(root):
         fill="x",
         pady=(15, 0)
     )
-#---------------------------------------
+
     wow_theme_button_frame = tk.Frame(frame)
 
     wow_theme_button_frame.pack(
@@ -230,52 +442,210 @@ def open_custom_effects(root):
             on_removed=wow_theme_removed
         )
 
+    palette_button_frame = tk.Frame(frame)
+
+    palette_button_frame.pack(
+        fill="x",
+        pady=(10, 0)
+    )
+
+    def palette_saved(name):
+        update_effect_list()
+        effect_var.set(name)
+        build_settings()
+        apply_current_effect()
+
+    def add_palette():
+        open_palette_editor(
+            window,
+            on_saved=palette_saved
+        )
+
+    def edit_palette():
+        open_palette_editor(
+            window,
+            effect_var.get(),
+            on_saved=palette_saved
+        )
+
+    def remove_palette():
+        palette_name = effect_var.get()
+
+        if not palette_name:
+            return
+
+        remove = messagebox.askyesno(
+            "Remove Palette",
+            f"Remove '{palette_name}'?\n\n"
+            "This deletes its JSON file.",
+            parent=window
+        )
+
+        if not remove:
+            return
+
+        stop_selected_effect()
+
+        if not remove_palette_file(palette_name):
+            messagebox.showerror(
+                "Palette",
+                "Unable to remove the palette.",
+                parent=window
+            )
+            return
+
+        update_effect_list()
+
     add_wow_theme_button = tk.Button(
         wow_theme_button_frame,
         text="Add Theme",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=add_wow_theme,
     )
 
+    style_push_button(add_wow_theme_button)
+
+
     edit_wow_theme_button = tk.Button(
         wow_theme_button_frame,
         text="Edit Theme",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=edit_wow_theme,
     )
 
+    style_push_button(edit_wow_theme_button)
+
+
     remove_wow_theme_button = tk.Button(
         wow_theme_button_frame,
         text="Remove Theme",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=remove_wow_theme,
         state="disabled"
     )
-#---------------------------------------
+
+    style_push_button(remove_wow_theme_button)
+
+
+    add_palette_button = tk.Button(
+        palette_button_frame,
+        text="Add Palette",
+        padx=10,
+        pady=4,
+        command=add_palette,
+    )
+
+    style_push_button(add_palette_button)
+
+
+    edit_palette_button = tk.Button(
+        palette_button_frame,
+        text="Edit Palette",
+        padx=10,
+        pady=4,
+        command=edit_palette,
+    )
+
+    style_push_button(edit_palette_button)
+
+
+    remove_palette_button = tk.Button(
+        palette_button_frame,
+        text="Remove Palette",
+        padx=10,
+        pady=4,
+        command=remove_palette,
+        state="disabled"
+    )
+
+    style_push_button(remove_palette_button)
+
+    saved_settings = saved_custom_effects.get(
+        "settings",
+        {}
+    )
+
+    saved_effect_settings = saved_settings.get(
+        effect_var.get(),
+        {}
+    )
+
     color_var = tk.StringVar(
-        value="#ffffff"
+        value=saved_effect_settings.get(
+            "color",
+            "#ffffff"
+        )
     )
 
     speed_var = tk.StringVar(
-        value="Normal"
+        value=saved_effect_settings.get(
+            "speed",
+            "Normal"
+        )
+    )
+
+    typing_mode_var = tk.StringVar(
+        value=saved_effect_settings.get(
+            "typing_mode",
+            "Hue Shift +60°"
+        )
+    )
+
+    morse_speed_var = tk.StringVar(
+        value=saved_effect_settings.get(
+            "morse_speed",
+            "Normal"
+        )
     )
 
     message_var = tk.StringVar(
-        value=""
+        value=saved_effect_settings.get(
+            "message",
+            "HELLO WORLD"
+        )
     )
 
     status_var = tk.StringVar(
         value="Ready"
     )
+
+    def save_current_settings():
+        if loading_saved_settings:
+            return
+
+        generator = generator_var.get()
+
+        effect = effect_var.get()
+
+        if not generator or not effect:
+            return
+
+        saved_custom_effects["generator"] = generator
+
+        saved_custom_effects.setdefault(
+            "effects",
+            {}
+        )[generator] = effect
+
+        saved_custom_effects.setdefault(
+            "settings",
+            {}
+        )[effect] = {
+            "color": color_var.get(),
+            "speed": speed_var.get(),
+            "typing_mode": typing_mode_var.get(),
+            "morse_speed": morse_speed_var.get(),
+            "message": message_var.get(),
+        }
+
+        save_custom_effects_state(
+            saved_custom_effects
+        )
+
+    loading_saved_settings = False
 
     color_button = None
 
@@ -292,6 +662,8 @@ def open_custom_effects(root):
                 color_button.config(
                     bg=color[1]
                 )
+
+            save_current_settings()
 
     def clear_settings():
         for child in settings_frame.winfo_children():
@@ -338,75 +710,508 @@ def open_custom_effects(root):
         )
 
     def build_speed_control():
-        tk.Label(
+        speed_frame = tk.LabelFrame(
             settings_frame,
             text="Speed",
-            font=("TkDefaultFont", 11, "bold")
-        ).pack(
-            anchor="w",
-            pady=(0, 5)
-        )
-
-        speed_frame = tk.Frame(
-            settings_frame
+            font=("TkDefaultFont", 11),
+            bd=1,
+            relief="ridge"
         )
 
         speed_frame.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        speed_canvas = tk.Canvas(
+            speed_frame,
+            height=24,
+            highlightthickness=0,
+            bd=0
+        )
+
+        speed_canvas.pack(
             fill="x"
         )
 
-        for speed in (
+        speed_modes = (
             "Very Slow",
             "Slow",
             "Normal",
             "Fast",
-            "Very Fast",
-        ):
-            tk.Radiobutton(
-                speed_frame,
-                text=speed,
-                variable=speed_var,
-                value=speed,
-                command=speed_changed
-            ).pack(
-                side="left",
-                expand=True
-            )
-
-    def build_message_control():
-        tk.Label(
-            settings_frame,
-            text="Message",
-            font=("TkDefaultFont", 11, "bold")
-        ).pack(
-            anchor="w",
-            pady=(0, 5)
+            "Very Fast"
         )
 
-        tk.Entry(
+        def draw_speed_toggle():
+            speed_canvas.delete("all")
+
+            width = speed_canvas.winfo_width()
+            height = 24
+
+            if width <= 1:
+                return
+
+            segment_width = width / len(speed_modes)
+
+            speed_canvas.create_rectangle(
+                0,
+                0,
+                width,
+                height,
+                outline="",
+                fill="#d9d9d9"
+            )
+
+            current_speed = speed_var.get()
+
+            if current_speed in speed_modes:
+                selected = speed_modes.index(
+                    current_speed
+                )
+            else:
+                selected = -1
+
+            if selected >= 0:
+                speed_canvas.create_rectangle(
+                    selected * segment_width,
+                    0,
+                    (selected + 1) * segment_width,
+                    height,
+                    outline="",
+                    fill="#4a4a4a"
+                )
+
+            for index, speed in enumerate(speed_modes):
+                speed_canvas.create_text(
+                    index * segment_width + segment_width / 2,
+                    height / 2,
+                    text=speed,
+                    font=("TkDefaultFont", 9),
+                    fill=(
+                        "white"
+                        if index == selected
+                        else "black"
+                    )
+                )
+
+        def select_speed(event):
+            width = speed_canvas.winfo_width()
+
+            if width <= 1:
+                return
+
+            segment_width = width / len(speed_modes)
+            index = int(event.x / segment_width)
+
+            if index < 0:
+                index = 0
+            elif index >= len(speed_modes):
+                index = len(speed_modes) - 1
+
+            speed_var.set(
+                speed_modes[index]
+            )
+
+            draw_speed_toggle()
+            speed_changed()
+
+        speed_canvas.bind(
+            "<Button-1>",
+            select_speed
+        )
+
+        speed_canvas.bind(
+            "<Configure>",
+            lambda event: draw_speed_toggle()
+        )
+
+        speed_canvas.after(
+            1,
+            draw_speed_toggle
+        )
+
+    def build_morse_speed_control():
+        speed_frame = tk.LabelFrame(
             settings_frame,
-            textvariable=message_var,
-            width=30
-        ).pack(
+            text="Morse Speed",
+            font=("TkDefaultFont", 11),
+            bd=1,
+            relief="ridge"
+        )
+
+        speed_frame.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        speed_canvas = tk.Canvas(
+            speed_frame,
+            height=24,
+            highlightthickness=0,
+            bd=0
+        )
+
+        speed_canvas.pack(
             fill="x"
+        )
+
+        speed_modes = (
+            "Slow",
+            "Normal",
+            "Fast",
+            "Very Fast"
+        )
+
+        def draw_morse_speed():
+            speed_canvas.delete("all")
+
+            width = speed_canvas.winfo_width()
+            height = 24
+
+            if width <= 1:
+                return
+
+            segment_width = width / len(speed_modes)
+
+            speed_canvas.create_rectangle(
+                0,
+                0,
+                width,
+                height,
+                outline="",
+                fill="#d9d9d9"
+            )
+
+            current_speed = morse_speed_var.get()
+
+            if current_speed in speed_modes:
+                selected = speed_modes.index(
+                    current_speed
+                )
+            else:
+                selected = -1
+
+            if selected >= 0:
+                speed_canvas.create_rectangle(
+                    selected * segment_width,
+                    0,
+                    (selected + 1) * segment_width,
+                    height,
+                    outline="",
+                    fill="#4a4a4a"
+                )
+
+            for index, speed in enumerate(speed_modes):
+                speed_canvas.create_text(
+                    index * segment_width + segment_width / 2,
+                    height / 2,
+                    text=speed,
+                    font=("TkDefaultFont", 9),
+                    fill=(
+                        "white"
+                        if index == selected
+                        else "black"
+                    )
+                )
+
+        def select_morse_speed(event):
+            width = speed_canvas.winfo_width()
+
+            if width <= 1:
+                return
+
+            segment_width = width / len(speed_modes)
+            index = int(event.x / segment_width)
+
+            if index < 0:
+                index = 0
+            elif index >= len(speed_modes):
+                index = len(speed_modes) - 1
+
+            stop_effect()
+
+            morse_speed_var.set(
+                speed_modes[index]
+            )
+
+            draw_morse_speed()
+            save_current_settings()
+
+        speed_canvas.bind(
+            "<Button-1>",
+            select_morse_speed
+        )
+
+        speed_canvas.bind(
+            "<Configure>",
+            lambda event: draw_morse_speed()
+        )
+
+        speed_canvas.after(
+            1,
+            draw_morse_speed
+        )
+
+    def build_typing_mode_control():
+        mode_frame = tk.LabelFrame(
+            settings_frame,
+            text="Mode",
+            font=("TkDefaultFont", 11),
+            bd=1,
+            relief="ridge"
+        )
+
+        mode_frame.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        mode_canvas = tk.Canvas(
+            mode_frame,
+            height=24,
+            highlightthickness=0,
+            bd=0
+        )
+
+        mode_canvas.pack(
+            fill="x"
+        )
+
+        mode_options = (
+            "Hue Shift -60°",
+            "Hue Shift -30°",
+            "Hue Shift +30°",
+            "Hue Shift +60°"
+        )
+
+        mode_values = {
+            "Hue Shift -60°": "Hue Shift -60°",
+            "Hue Shift -30°": "Hue Shift -30°",
+            "Hue Shift +30°": "Hue Shift +30°",
+            "Hue Shift +60°": "Hue Shift +60°",
+        }
+
+        def draw_mode_toggle():
+            mode_canvas.delete("all")
+
+            width = mode_canvas.winfo_width()
+
+            if width <= 1:
+                width = 300
+
+            segment_width = width / len(mode_options)
+
+            for index, option in enumerate(mode_options):
+                x1 = index * segment_width
+                x2 = (index + 1) * segment_width
+
+                selected = (
+                    typing_mode_var.get()
+                    == mode_values[option]
+                )
+
+                mode_canvas.create_rectangle(
+                    x1,
+                    0,
+                    x2,
+                    24,
+                    fill=(
+                        "#444444"
+                        if selected
+                        else "#d3d3d3"
+                    ),
+                    outline="#888888"
+                )
+
+                mode_canvas.create_text(
+                    (x1 + x2) / 2,
+                    12,
+                    text=option,
+                    fill=(
+                        "white"
+                        if selected
+                        else "black"
+                    ),
+                    font=("TkDefaultFont", 9)
+                )
+
+
+        def on_mode_click(event):
+            width = mode_canvas.winfo_width()
+
+            if width <= 1:
+                return
+
+            segment_width = width / len(mode_options)
+
+            index = int(
+                event.x / segment_width
+            )
+
+            if 0 <= index < len(mode_options):
+                typing_mode_var.set(
+                    mode_values[mode_options[index]]
+                )
+
+                build_generator_info()
+                draw_mode_toggle()
+                apply_current_effect()
+                save_current_settings()
+
+        mode_canvas.bind(
+            "<Button-1>",
+            on_mode_click
+        )
+
+        mode_canvas.bind(
+            "<Configure>",
+            lambda event: draw_mode_toggle()
+        )
+
+        mode_canvas.after(
+            1,
+            draw_mode_toggle
+        )
+
+    def build_message_control():
+        message_frame = tk.LabelFrame(
+            settings_frame,
+            text="Message",
+            font=("TkDefaultFont", 11),
+            bd=1,
+            relief="ridge"
+        )
+
+        message_frame.pack(
+            fill="x",
+            pady=(0, 8)
+        )
+
+        message_entry = tk.Entry(
+            message_frame,
+            textvariable=message_var,
+            width=30,
+            bg="white",
+            fg="black"
+        )
+
+        def _morse_to_upper(e):
+            v = message_var.get()
+            u = v.upper()
+            if v != u:
+                pos = message_entry.index(tk.INSERT)
+                message_var.set(u)
+                message_entry.icursor(pos)
+        message_entry.bind("<KeyRelease>", _morse_to_upper)
+        message_entry.pack(
+            fill="x",
+            padx=10,
+            pady=10
+        )
+
+        def uppercase_message(*args):
+            value = message_var.get()
+            uppercase = value.upper()
+
+            if value != uppercase:
+                message_var.set(uppercase)
+
+        message_var.trace_add(
+            "write",
+            uppercase_message
+        )
+
+        message_var.trace_add(
+            "write",
+            lambda *args: save_current_settings()
         )
 
 
     def build_settings():
+        nonlocal loading_saved_settings
+
         clear_settings()
 
         effect = effect_var.get()
-        definition = get_effect_definition(effect)
+
+        saved_effect_settings = (
+            saved_custom_effects
+            .get("settings", {})
+            .get(effect, {})
+        )
+
+        loading_saved_settings = True
+
+        color_var.set(
+            saved_effect_settings.get(
+                "color",
+                "#ffffff"
+            )
+        )
+
+        speed_var.set(
+            saved_effect_settings.get(
+                "speed",
+                "Normal"
+            )
+        )
+
+        typing_mode_var.set(
+            saved_effect_settings.get(
+                "typing_mode",
+                "Hue Shift +60°"
+             )
+        )
+
+        morse_speed_var.set(
+            saved_effect_settings.get(
+                "morse_speed",
+                "Normal"
+            )
+        )
+
+        message_var.set(
+            saved_effect_settings.get(
+                "message",
+                "HELLO WORLD"
+            )
+        )
+
+        loading_saved_settings = False
+
+        if generator_var.get() == "Palette":
+            palette = get_palette(effect)
+
+            if not palette:
+                return
+
+            colors = palette["colors"]
+            interpolation = palette.get("interpolation", "rgb")
+
+            definition = {
+                "type": "palette",
+                "controls": ["speed"],
+                "status": "json",
+                "math": f"{interpolation.upper()} interpolation",
+                "details": [
+                    f"Palette colors: {len(colors)}",
+                    *colors,
+                ],
+            }
+        else:
+            definition = get_effect_definition(effect)
 
         if not definition:
             return
 
         if definition["type"] == "procedural":
-            generator_var.set("Procedural generator")
+            generator_var.set("Procedural")
         elif definition["type"] == "palette":
-            generator_var.set("Palette generator")
+            generator_var.set("Palette")
+        elif definition["type"] == "signal":
+            generator_var.set("Signal")
         elif definition["type"] == "wow-theme":
-            generator_var.set("WoW Theme")
+            generator_var.set("Wow")
 
         controls = definition["controls"]
 
@@ -416,17 +1221,26 @@ def open_custom_effects(root):
         if "color" in controls:
             build_color_control()
 
+        if "typing-mode" in controls:
+            build_typing_mode_control()
+
         if "speed" in controls:
             build_speed_control()
 
+        if "morse-speed" in controls:
+            build_morse_speed_control()
+
         build_generator_info()
-    
+
     def update_wow_theme_buttons():
         add_wow_theme_button.pack_forget()
         edit_wow_theme_button.pack_forget()
         remove_wow_theme_button.pack_forget()
+        add_palette_button.pack_forget()
+        edit_palette_button.pack_forget()
+        remove_palette_button.pack_forget()
 
-        if generator_var.get() == "WoW Theme":
+        if generator_var.get() == "Wow":
             add_wow_theme_button.pack(
                 side="left",
                 padx=(0, 5)
@@ -454,9 +1268,64 @@ def open_custom_effects(root):
                 else "disabled"
             )
 
+        elif generator_var.get() == "Palette":
+            add_palette_button.pack(
+                side="left",
+                padx=(0, 5)
+            )
+
+            edit_palette_button.pack(
+                side="left",
+                padx=5
+            )
+
+            remove_palette_button.pack(
+                side="left",
+                padx=(5, 0)
+            )
+
+            edit_palette_button.config(
+                state="normal"
+                if effect_var.get()
+                else "disabled"
+            )
+
+            remove_palette_button.config(
+                state="normal"
+                if effect_var.get()
+                else "disabled"
+            )
+
     def build_generator_info():
         effect = effect_var.get()
-        definition = get_effect_definition(effect)
+
+        if generator_var.get() == "Palette":
+            palette = get_palette(effect)
+
+            if not palette:
+                definition = None
+            else:
+                colors = palette["colors"]
+                interpolation = palette.get("interpolation", "rgb")
+
+                definition = {
+                    "type": "palette",
+                    "controls": ["speed"],
+                    "status": "json",
+                    "math": f"{interpolation.upper()} interpolation",
+                    "details": [
+                        f"Palette colors: {len(colors)}",
+                        *colors,
+                    ],
+                }
+        else:
+            definition = get_effect_definition(effect)
+
+        for widget in info_frame.winfo_children():
+            widget.destroy()
+
+        if not definition:
+            return
 
         for widget in info_frame.winfo_children():
             widget.destroy()
@@ -473,13 +1342,20 @@ def open_custom_effects(root):
 
         generator = definition["type"].replace("procedural", "Procedural")
         generator = generator.replace("palette", "Palette")
-        generator = generator.replace("wow-theme", "WoW Theme")
+        generator = generator.replace("wow-theme", "Wow")
 
         tk.Label(
             info_frame,
             text=f"Generator: {generator}",
             anchor="w"
         ).pack(fill="x")
+
+        if effect == "Typing":
+            tk.Label(
+                info_frame,
+                text=f"Mode: {typing_mode_var.get()}",
+                anchor="w"
+            ).pack(fill="x")
 
         if definition["type"] == "procedural":
             tk.Label(
@@ -541,43 +1417,113 @@ def open_custom_effects(root):
     def apply_selected_effect():
         effect = effect_var.get()
 
+        if effect == "Morse Code":
+            stop_effect()
+
+        color = (
+            get_main_color()
+            if effect in ("Morse Code", "Typing")
+            else color_var.get()
+        )
+
+        selected_speed = (
+            morse_speed_var.get()
+            if effect == "Morse Code"
+            else speed_var.get()
+        )
+
         success, message = apply_effect(
             effect,
-            color_var.get(),
-            speed_var.get()
+            color,
+            selected_speed,
+            message_var.get(),
+            get_backlight_state(),
+            typing_mode_var.get(),
+            generator_var.get()
         )
 
         status_var.set(message)
 
     def apply_current_effect():
+        print(
+            "AUTO APPLY:",
+            "effect=", effect_var.get(),
+            "generator=", generator_var.get(),
+            "speed=", speed_var.get()
+        )
+
         effect = effect_var.get()
+
+        if effect == "Morse Code":
+            stop_effect()
+
+        color = (
+            get_main_color()
+            if effect in ("Morse Code", "Typing")
+            else color_var.get()
+        )
+
+        selected_speed = (
+            morse_speed_var.get()
+            if effect == "Morse Code"
+            else speed_var.get()
+        )
 
         success, message = apply_effect(
             effect,
-            color_var.get(),
-            speed_var.get()
+            color,
+            selected_speed,
+            message_var.get(),
+            get_backlight_state(),
+            typing_mode_var.get(),
+            generator_var.get()
         )
 
         status_var.set(message)
 
     def speed_changed():
         build_generator_info()
+
+        if effect_var.get() == "Typing":
+            success, message = update_typing_speed(
+                speed_var.get()
+            )
+            status_var.set(message)
+            save_current_settings()
+            return
+
         apply_current_effect()
+        save_current_settings()
+
+    global typing_color_refresh
+    def _refresh_typing_or_morse_color():
+        if effect_var.get() in ("Typing", "Morse Code"):
+            apply_current_effect()
+
+    typing_color_refresh = _refresh_typing_or_morse_color
 
     def stop_selected_effect():
         success, message = stop_effect()
         status_var.set(message)
 
     def effect_changed():
+        generator = generator_var.get()
+        effect = effect_var.get()
+
+        last_effect_by_generator[generator] = effect
+
         build_settings()
         apply_current_effect()
+        save_current_settings()
 
     effect_combo.bind(
         "<<ComboboxSelected>>",
         lambda event: effect_changed()
-)
+    )
 
+    update_effect_list()
     build_settings()
+    apply_current_effect()
 
     tk.Label(
         frame,
@@ -605,47 +1551,465 @@ def open_custom_effects(root):
         pady=(20, 0)
     )
 
-    tk.Button(
+    apply_button = tk.Button(
         button_frame,
         text="Apply",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=apply_selected_effect
-    ).pack(
+    )
+
+    style_push_button(apply_button)
+
+    apply_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(0, 5)
     )
 
-    tk.Button(
+
+    stop_button = tk.Button(
         button_frame,
         text="Stop",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=stop_selected_effect
-    ).pack(
+    )
+
+    style_push_button(stop_button)
+
+    stop_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=5
     )
 
-    tk.Button(
+    def close_window():
+        global custom_effects_window
+
+        custom_effects_window = None
+        window.destroy()
+
+    close_button = tk.Button(
         button_frame,
         text="Close",
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
-        command=window.destroy
-    ).pack(
+        command=close_window
+    )
+
+    style_push_button(close_button)
+
+    close_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(5, 0)
     )
+
+
+def open_palette_editor(parent, name=None, on_saved=None):
+    editing = name is not None
+
+    if editing:
+        palette = get_palette(name)
+        if palette is None:
+            return
+
+        colors = list(palette["colors"])
+        interpolation = palette.get("interpolation", "rgb")
+    else:
+        colors = ["#ffffff"]
+        interpolation = "rgb"
+
+    editor = tk.Toplevel(parent)
+    editor.title(
+        "Edit Palette" if editing else "Add Palette"
+    )
+    editor.transient(parent)
+    editor.grab_set()
+
+    name_var = tk.StringVar(
+        value=name or ""
+    )
+
+    interpolation_var = tk.StringVar(
+        value=interpolation
+    )
+
+    main_frame = tk.Frame(editor)
+    main_frame.pack(
+        fill="both",
+        expand=True,
+        padx=12,
+        pady=12
+    )
+
+    tk.Label(
+        main_frame,
+        text="Palette Name",
+        font=("TkDefaultFont", 11, "bold")
+    ).pack(
+        anchor="w"
+    )
+
+    name_entry = tk.Entry(
+        main_frame,
+        textvariable=name_var
+    )
+    name_entry.pack(
+        fill="x",
+        pady=(4, 12)
+    )
+
+    colors_frame = tk.Frame(main_frame)
+    colors_frame.pack(
+        fill="x"
+    )
+
+    def rebuild_colors():
+        for child in colors_frame.winfo_children():
+            child.destroy()
+
+        for index, color in enumerate(colors):
+            row = tk.Frame(colors_frame)
+            row.pack(
+                fill="x",
+                pady=2
+            )
+
+            tk.Label(
+                row,
+                text=f"Color {index + 1}",
+                width=10,
+                anchor="w"
+            ).pack(
+                side="left"
+            )
+
+            color_var = tk.StringVar(
+                value=color
+            )
+
+            def update_color(
+                value,
+                color_index=index,
+                color_button=None
+            ):
+                value = value.strip().lower()
+                colors[color_index] = value
+
+                if (
+                    len(value) == 7
+                    and value.startswith("#")
+                    and all(
+                        character in "0123456789abcdef"
+                        for character in value[1:]
+                    )
+                ):
+                    color_button.config(
+                        bg=value
+                    )
+
+            color_button = tk.Button(
+                row,
+                width=8,
+                bg=color_var.get(),
+                command=lambda color_index=index:
+                    choose_editor_color(color_index)
+            )
+
+            color_button.pack(
+                side="left",
+                padx=(5, 10)
+            )
+
+            color_label = tk.Label(
+                row,
+                textvariable=color_var,
+                width=10,
+                anchor="w"
+            )
+
+            color_label.pack(
+                side="left",
+                padx=(0, 5)
+            )
+
+            remove_button = tk.Button(
+                row,
+                text="Remove",
+                command=lambda color_index=index:
+                    remove_editor_color(color_index)
+            )
+
+            style_push_button(remove_button)
+
+            remove_button.pack(
+                side="left"
+            )
+
+    def choose_editor_color(index):
+        color = colorchooser.askcolor(
+            color=colors[index],
+            title=f"Choose Color {index + 1}",
+            parent=editor
+        )
+
+        if color[1]:
+            colors[index] = color[1].lower()
+            rebuild_colors()
+
+    def remove_editor_color(index):
+        if len(colors) <= 1:
+            tk.messagebox.showwarning(
+                "Palette",
+                "A palette must contain at least 1 color.",
+                parent=editor
+            )
+            return
+
+        del colors[index]
+        rebuild_colors()
+
+    def add_editor_color():
+        if len(colors) >= 10:
+            tk.messagebox.showwarning(
+                "Palette",
+                "A palette can contain at most 10 colors.",
+                parent=editor
+            )
+            return
+
+        colors.append("#ffffff")
+        rebuild_colors()
+
+    def save_editor():
+        palette_name = name_var.get().strip()
+
+        if not palette_name:
+            tk.messagebox.showwarning(
+                "Palette",
+                "Enter a palette name.",
+                parent=editor
+            )
+            return
+
+        if not 1 <= len(colors) <= 10:
+            tk.messagebox.showwarning(
+                "Palette",
+                "A palette must contain 1 to 10 colors.",
+                parent=editor
+            )
+            return
+
+        for index, color in enumerate(colors):
+            color = color.strip().lower()
+
+            if not (
+                isinstance(color, str)
+                and len(color) == 7
+                and color.startswith("#")
+                and all(
+                    character in "0123456789abcdef"
+                    for character in color[1:].lower()
+                )
+            ):
+                tk.messagebox.showwarning(
+                    "Palette",
+                    f"Color {index + 1} must be in #RRGGBB format.",
+                    parent=editor
+                )
+                return
+
+            colors[index] = color
+
+        if not editing and palette_name in get_palette_names():
+            tk.messagebox.showwarning(
+                "Palette",
+                f"A palette named '{palette_name}' already exists.",
+                parent=editor
+            )
+            return
+
+        if editing and palette_name != name:
+            if palette_name in get_palette_names():
+                tk.messagebox.showwarning(
+                    "Palette",
+                    f"A palette named '{palette_name}' already exists.",
+                    parent=editor
+                )
+                return
+
+        try:
+            save_palette(
+                palette_name,
+                colors,
+                interpolation_var.get()
+            )
+        except ValueError as error:
+            tk.messagebox.showerror(
+                "Palette",
+                str(error),
+                parent=editor
+            )
+            return
+
+        if editing and palette_name != name:
+            remove_palette_file(name)
+
+        if on_saved is not None:
+            on_saved(palette_name)
+
+        editor.destroy()
+
+    rebuild_colors()
+
+    add_color_button = tk.Button(
+        main_frame,
+        text="Add Color",
+        command=add_editor_color
+    )
+
+    style_push_button(add_color_button)
+
+    add_color_button.pack(
+        anchor="w",
+        pady=(10, 10)
+    )
+
+    tk.Label(
+        main_frame,
+        text="Interpolation",
+    ).pack(
+        anchor="w"
+    )
+
+    interpolation_frame = tk.Frame(main_frame)
+
+    interpolation_frame.pack(
+        anchor="w",
+        pady=(4, 10)
+    )
+
+    interpolation_width = 105
+
+    interpolation_canvas = tk.Canvas(
+        interpolation_frame,
+        width=interpolation_width,
+        height=24,
+        highlightthickness=0,
+        bd=0
+    )
+
+    interpolation_canvas.pack()
+
+    interpolation_modes = (
+        "rgb",
+        "hsv",
+        "hsl"
+    )
+
+    def draw_interpolation_toggle():
+        interpolation_canvas.delete("all")
+
+        width = interpolation_width
+        height = 24
+        segment_width = width / 3
+
+        interpolation_canvas.create_rectangle(
+            0,
+            0,
+            width,
+            height,
+            outline="",
+            fill="#d9d9d9"
+        )
+
+        selected = interpolation_modes.index(
+            interpolation_var.get()
+        )
+
+        interpolation_canvas.create_rectangle(
+            selected * segment_width,
+            0,
+            (selected + 1) * segment_width,
+            height,
+            outline="",
+            fill="#4a4a4a"
+        )
+
+        for index, mode in enumerate(interpolation_modes):
+            interpolation_canvas.create_text(
+                index * segment_width + segment_width / 2,
+                height / 2,
+                text=mode.upper(),
+                font=("TkDefaultFont", 9),
+                fill=(
+                    "white"
+                    if index == selected
+                    else "black"
+                )
+            )
+
+    def select_interpolation(event):
+        segment_width = interpolation_width / 3
+        index = int(event.x / segment_width)
+
+        if index < 0:
+            index = 0
+        elif index > 2:
+            index = 2
+
+        interpolation_var.set(
+            interpolation_modes[index]
+        )
+
+        draw_interpolation_toggle()
+
+    interpolation_canvas.bind(
+        "<Button-1>",
+        select_interpolation
+    )
+
+    draw_interpolation_toggle()
+
+    button_frame = tk.Frame(main_frame)
+    button_frame.pack(
+        fill="x"
+    )
+
+    save_button = tk.Button(
+        button_frame,
+        text="Save",
+        command=save_editor
+    )
+
+    style_push_button(save_button)
+
+    save_button.pack(
+        side="left",
+        expand=True,
+        fill="x",
+        padx=(0, 5)
+    )
+
+
+    cancel_button = tk.Button(
+        button_frame,
+        text="Cancel",
+        command=editor.destroy
+    )
+
+    style_push_button(cancel_button)
+
+    cancel_button.pack(
+        side="left",
+        expand=True,
+        fill="x",
+        padx=(5, 0)
+    )
+
+    name_entry.focus_set()

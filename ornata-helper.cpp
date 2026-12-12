@@ -1,16 +1,21 @@
+#include "usb.h"
+#include "razer_report.h"
 #include "themes/engine.h"
 #include "themes/palette.h"
 #include "themes/wow-combat.h"
+#include "themes/lifecycle.h"
 #include "helper/device.h"
+#include "evdev.h"
+
 #include <sys/types.h>
 #include <sys/socket.h>
-#include <sys/ioctl.h>
 #include <sys/un.h>
 #include <sys/stat.h>
+#include <sys/ioctl.h>
+#include <poll.h>
+#include <vector>
+#include <dev/hid/hidraw.h>
 #include <grp.h>
-
-#include <dev/usb/usb.h>
-#include <dev/usb/usb_ioctl.h>
 
 #include <cerrno>
 #include <cstdint>
@@ -21,8 +26,10 @@
 #include <unistd.h>
 #include <signal.h>
 #include <string>
-#include <dirent.h>
 #include <sys/wait.h>
+#include <thread>
+#include <atomic>
+#include <cmath>
 
 static constexpr const char* SOCKET_PATH =
     "/tmp/razer-ornata.sock";
@@ -61,6 +68,586 @@ static constexpr const char* CYBERPUNK_PROGRAM =
     "/home/niclas/src/razer-ornata-v3x/ornata-custom-cyberpunk";
 
 static bool shutdown_requested = false;
+
+static std::atomic<bool> typing_running{false};
+static std::atomic<bool> typing_stop_requested{false};
+static std::thread typing_thread;
+static std::thread typing_lighting_thread;
+static uint8_t typing_r = 255;
+static uint8_t typing_g = 255;
+static uint8_t typing_b = 255;
+static std::string typing_mode = "+60";
+
+static std::atomic<unsigned int> typing_flash_ms{100};
+static uint8_t typing_idle_brightness = 51;
+static std::atomic<bool> typing_flash{false};
+static std::atomic<unsigned long long> typing_flash_deadline_ms{0};
+static std::atomic<unsigned long long>
+    typing_animation_start_ms{0};
+
+static uint8_t typing_previous_brightness = 255;
+static bool typing_previous_brightness_valid = false;
+
+static unsigned long long typing_now_ms()
+{
+    struct timeval now{};
+
+    gettimeofday(&now, nullptr);
+
+    return
+        static_cast<unsigned long long>(now.tv_sec) * 1000ULL +
+        static_cast<unsigned long long>(now.tv_usec) / 1000ULL;
+}
+
+
+static void typing_hue_shift(
+    uint8_t r,
+    uint8_t g,
+    uint8_t b,
+    double hue_shift,
+    uint8_t& out_r,
+    uint8_t& out_g,
+    uint8_t& out_b
+)
+{
+    const double red =
+        static_cast<double>(r) / 255.0;
+
+    const double green =
+        static_cast<double>(g) / 255.0;
+
+    const double blue =
+        static_cast<double>(b) / 255.0;
+
+    const double max_value =
+        std::fmax(
+            red,
+            std::fmax(green, blue)
+        );
+
+    const double min_value =
+        std::fmin(
+            red,
+            std::fmin(green, blue)
+        );
+
+    const double delta =
+        max_value - min_value;
+
+    double hue = 0.0;
+
+    if (delta != 0.0) {
+        if (max_value == red) {
+            hue =
+                60.0 *
+                std::fmod(
+                    (green - blue) / delta,
+                    6.0
+                );
+
+        } else if (max_value == green) {
+            hue =
+                60.0 *
+                (((blue - red) / delta) + 2.0);
+
+        } else {
+            hue =
+                60.0 *
+                (((red - green) / delta) + 4.0);
+        }
+    }
+
+    if (hue < 0.0)
+        hue += 360.0;
+
+    hue += hue_shift;
+
+    while (hue >= 360.0)
+        hue -= 360.0;
+
+    while (hue < 0.0)
+        hue += 360.0;
+
+    const double saturation =
+        max_value == 0.0
+            ? 0.0
+            : delta / max_value;
+
+    const double value = max_value;
+
+    const double chroma =
+        value * saturation;
+
+    const double x =
+        chroma *
+        (
+            1.0 -
+            std::fabs(
+                std::fmod(
+                    hue / 60.0,
+                    2.0
+                ) - 1.0
+            )
+        );
+
+    double red1 = 0.0;
+    double green1 = 0.0;
+    double blue1 = 0.0;
+
+    if (hue < 60.0) {
+        red1 = chroma;
+        green1 = x;
+    } else if (hue < 120.0) {
+        red1 = x;
+        green1 = chroma;
+    } else if (hue < 180.0) {
+        green1 = chroma;
+        blue1 = x;
+    } else if (hue < 240.0) {
+        green1 = x;
+        blue1 = chroma;
+    } else if (hue < 300.0) {
+        red1 = x;
+        blue1 = chroma;
+    } else {
+        red1 = chroma;
+        blue1 = x;
+    }
+
+    const double match =
+        value - chroma;
+
+    out_r = static_cast<uint8_t>(
+        std::lround(
+            (red1 + match) * 255.0
+        )
+    );
+
+    out_g = static_cast<uint8_t>(
+        std::lround(
+            (green1 + match) * 255.0
+        )
+    );
+
+    out_b = static_cast<uint8_t>(
+        std::lround(
+            (blue1 + match) * 255.0
+        )
+    );
+}
+
+
+static void typing_input_worker()
+{
+    const std::vector<std::string> paths =
+        find_evdev_devices_by_name(
+            "Razer Razer Ornata V3 X Keyboard"
+        );
+
+    if (paths.empty()) {
+        std::fprintf(
+            stderr,
+            "Ornata typing input device not found\n"
+        );
+
+        typing_running = false;
+        return;
+    }
+
+    std::vector<EvdevDevice> devices =
+        open_evdev_devices(paths);
+
+    if (devices.empty()) {
+        std::fprintf(
+            stderr,
+            "Ornata typing input device could not be opened\n"
+        );
+
+        typing_running = false;
+        return;
+    }
+
+    flush_evdev_devices(
+        devices
+    );
+
+    std::printf(
+        "Typing input candidates:"
+    );
+
+    for (const auto& device : devices) {
+        std::printf(
+            " %s",
+            device.path.c_str()
+        );
+    }
+
+    std::printf("\n");
+    std::fflush(stdout);
+
+    while (!typing_stop_requested) {
+        EvdevEvent event{};
+
+        std::size_t device_index = 0;
+
+        if (!wait_for_evdev_event(
+                devices,
+                event,
+                device_index,
+                50
+            )) {
+            continue;
+        }
+
+        if (event.type != 0x01 ||
+            event.value != 1) {
+            continue;
+        }
+
+        const unsigned long long now =
+            typing_now_ms();
+
+        typing_animation_start_ms = now;
+
+        const unsigned long long deadline =
+            now +
+            static_cast<unsigned long long>(
+                typing_flash_ms
+            );
+
+        typing_flash_deadline_ms =
+            deadline;
+
+        typing_flash = true;
+
+        std::printf(
+            "Typing input device selected: %s\n",
+            devices[device_index].path.c_str()
+        );
+
+        std::printf(
+            "Typing key press: code=%u\n",
+            static_cast<unsigned int>(
+                event.code
+            )
+        );
+
+        std::fflush(stdout);
+
+        const EvdevDevice selected_device =
+            devices[device_index];
+
+        for (std::size_t i = 0;
+             i < devices.size();
+             ++i) {
+
+            if (i != device_index)
+                close(devices[i].fd);
+        }
+
+        devices.clear();
+        devices.push_back(
+            selected_device
+        );
+    }
+
+    close_evdev_devices(devices);
+
+    typing_running = false;
+
+    std::printf(
+        "Typing input listener stopped\n"
+    );
+
+    std::fflush(stdout);
+}
+
+static void typing_lighting_worker()
+{
+    bool flash_active = false;
+    unsigned long long last_hue_update_ms = 0;
+
+
+    while (!typing_stop_requested) {
+        const bool requested =
+            typing_flash.load();
+
+        if (requested && !flash_active) {
+            uint8_t flash_r = typing_r;
+            uint8_t flash_g = typing_g;
+            uint8_t flash_b = typing_b;
+
+            set_custom_frame(
+                flash_r,
+                flash_g,
+                flash_b
+            );
+
+            last_hue_update_ms = 0;
+            flash_active = true;
+        }
+
+        if (flash_active &&
+            requested) {
+
+            const unsigned long long now =
+                typing_now_ms();
+
+            if (last_hue_update_ms == 0 ||
+                now >= last_hue_update_ms + 30) {
+                const unsigned int hue_duration_ms =
+                    typing_flash_ms.load() < 50
+                        ? 50
+                        : typing_flash_ms.load();
+
+                const unsigned long long start =
+                    typing_animation_start_ms.load();
+
+                const unsigned long long elapsed =
+                    now - start;
+
+                const unsigned int hue_peak_hold_ms =
+                    100;
+
+                double pulse;
+
+                if (elapsed <= hue_duration_ms) {
+                    double progress =
+                        static_cast<double>(
+                            elapsed
+                        ) /
+                        static_cast<double>(
+                            hue_duration_ms
+                        );
+
+                    if (progress < 0.0)
+                        progress = 0.0;
+
+                    if (progress > 1.0)
+                        progress = 1.0;
+
+                    pulse =
+                        std::sin(
+                            progress *
+                            (M_PI / 2.0)
+                        );
+
+                } else if (
+                    elapsed <=
+                    hue_duration_ms +
+                    hue_peak_hold_ms
+                ) {
+                    pulse = 1.0;
+
+                } else {
+                    const unsigned long long fall_elapsed =
+                        elapsed -
+                        hue_duration_ms -
+                        hue_peak_hold_ms;
+
+                    double progress =
+                        static_cast<double>(
+                            fall_elapsed
+                        ) /
+                        static_cast<double>(
+                            hue_duration_ms
+                        );
+
+                    if (progress < 0.0)
+                        progress = 0.0;
+
+                    if (progress > 1.0)
+                        progress = 1.0;
+
+                    pulse =
+                        std::sin(
+                            (1.0 - progress) *
+                            (M_PI / 2.0)
+                        );
+                }
+
+                double target_hue_shift = 60.0;
+
+                if (typing_mode == "-60") {
+                    target_hue_shift = -60.0;
+                } else if (typing_mode == "-30") {
+                    target_hue_shift = -30.0;
+                } else if (typing_mode == "+30") {
+                    target_hue_shift = 30.0;
+                }
+
+                const double hue_shift =
+                    target_hue_shift * pulse;
+
+                uint8_t fade_r = typing_r;
+                uint8_t fade_g = typing_g;
+                uint8_t fade_b = typing_b;
+
+                typing_hue_shift(
+                    typing_r,
+                    typing_g,
+                    typing_b,
+                    hue_shift,
+                    fade_r,
+                    fade_g,
+                    fade_b
+                );
+
+                set_custom_frame(
+                    fade_r,
+                    fade_g,
+                    fade_b
+                );
+
+                last_hue_update_ms = now;
+            }
+        }
+
+        if (flash_active) {
+            const unsigned long long now =
+                typing_now_ms();
+
+            bool animation_finished = false;
+
+            if (typing_mode == "-60" ||
+                typing_mode == "-30" ||
+                typing_mode == "+30" ||
+                typing_mode == "+60") {
+                const unsigned long long start =
+                    typing_animation_start_ms.load();
+
+                const unsigned int hue_duration_ms =
+                    typing_flash_ms.load() < 50
+                        ? 50
+                        : typing_flash_ms.load();
+
+                const unsigned int hue_peak_hold_ms =
+                    100;
+
+                animation_finished =
+                    now >=
+                    start +
+                    hue_duration_ms +
+                    hue_peak_hold_ms +
+                    hue_duration_ms;
+
+            } else {
+                const unsigned long long deadline =
+                    typing_flash_deadline_ms.load();
+
+                animation_finished =
+                    now >= deadline;
+            }
+
+            if (!requested ||
+                animation_finished) {
+
+                set_custom_frame(
+                    typing_r,
+                    typing_g,
+                    typing_b
+                );
+
+                set_brightness(
+                    typing_idle_brightness
+                );
+
+                typing_flash = false;
+                flash_active = false;
+                last_hue_update_ms = 0;
+            }
+        }
+
+        usleep(1000);
+    }
+
+    if (flash_active ||
+        typing_previous_brightness_valid) {
+
+        set_brightness(
+            typing_previous_brightness
+        );
+    }
+
+    typing_flash = false;
+}
+
+static bool start_typing_listener()
+{
+    if (typing_running) {
+        set_custom_frame(typing_r, typing_g, typing_b);
+        return true;
+    }
+
+    uint8_t previous_brightness = 0;
+
+    if (!get_brightness(previous_brightness)) {
+        std::fprintf(
+            stderr,
+            "Typing brightness read failed\n"
+        );
+        return false;
+    }
+
+    typing_previous_brightness =
+        previous_brightness;
+
+    typing_previous_brightness_valid = true;
+
+    typing_stop_requested = false;
+    typing_flash = false;
+
+    if (!set_custom_mode()) {
+        typing_previous_brightness_valid = false;
+        return false;
+    }
+
+    if (!set_brightness(
+            typing_idle_brightness)) {
+        typing_previous_brightness_valid = false;
+        return false;
+    }
+
+    set_custom_frame(typing_r, typing_g, typing_b);
+    set_custom();
+
+    typing_lighting_thread =
+        std::thread(typing_lighting_worker);
+
+    typing_thread = std::thread([] {
+        typing_running = true;
+        typing_input_worker();
+    });
+
+    return true;
+}
+
+static void stop_typing_listener()
+{
+    typing_stop_requested = true;
+    typing_flash = false;
+
+    if (typing_thread.joinable())
+        typing_thread.join();
+
+    if (typing_lighting_thread.joinable())
+        typing_lighting_thread.join();
+
+    if (typing_previous_brightness_valid) {
+        set_brightness(
+            typing_previous_brightness
+        );
+    }
+
+    typing_previous_brightness_valid = false;
+    typing_running = false;
+}
+
+void stop_signal()
+{
+    stop_typing_listener();
+}
+
 static pid_t forest_pid = -1;
 static pid_t ice_pid = -1;
 static pid_t neon_pid = -1;
@@ -850,6 +1437,12 @@ static void handle_command(
         return;
     }
 
+    if (std::strcmp(operation, "stop") == 0) {
+        stop_all_effects();
+        send_reply(client_fd, "STOP_OK\n");
+        return;
+    }
+
     if (std::strcmp(operation, "theme") == 0) {
         char* name =
             strtok_r(nullptr, " \t\r\n", &saveptr);
@@ -862,7 +1455,7 @@ static void handle_command(
             return;
         }
 
-        if (start_theme(name, speed))
+        if (start_theme_effect(name, speed))
             send_reply(client_fd,
                 "THEME_OK\n");
         else
@@ -883,13 +1476,44 @@ static void handle_command(
             return;
         }
 
-        PaletteColor colors[5]{};
+        const char* interpolation = "rgb";
+
+        char* first_value =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (first_value == nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR missing palette colors\n");
+            return;
+        }
+
+        if (std::strcmp(first_value, "rgb") == 0 ||
+            std::strcmp(first_value, "hsv") == 0 ||
+            std::strcmp(first_value, "hsl") == 0) {
+            interpolation = first_value;
+            first_value =
+                strtok_r(nullptr, " \t\r\n", &saveptr);
+
+            if (first_value == nullptr) {
+                send_reply(
+                    client_fd,
+                    "ERROR missing palette colors\n");
+                return;
+            }
+        }
+
+        PaletteColor colors[10]{};
 
         unsigned int count = 0;
 
-        while (count < 5) {
-            char* value =
-                strtok_r(nullptr, " \t\r\n", &saveptr);
+        while (count < 10) {
+            char* value = first_value;
+            first_value = nullptr;
+
+            if (value == nullptr)
+                value =
+                    strtok_r(nullptr, " \t\r\n", &saveptr);
 
             if (value == nullptr)
                 break;
@@ -941,9 +1565,13 @@ static void handle_command(
             return;
         }
 
-        stop_theme();
+        stop_all_effects();
 
-        if (start_palette(colors, count, speed))
+        if (start_palette(
+                colors,
+                count,
+                speed,
+                interpolation))
             send_reply(
                 client_fd,
                 "PALETTE_OK\n");
@@ -1198,8 +1826,7 @@ static void handle_command(
             interpolation_duration
         };
 
-        stop_theme();
-        stop_palette();
+        stop_all_effects();
 
         if (start_wow_combat(wow_colors, speed))
             send_reply(
@@ -1213,21 +1840,161 @@ static void handle_command(
         return;
     }
 
-    if (std::strcmp(operation, "stop") == 0) {
-        stop_theme();
-        stop_palette();
-        stop_wow_combat();
-        send_reply(client_fd, "STOP_OK\n");
+
+    if (std::strcmp(operation, "typing-start") == 0) {
+        char* mode =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        char* sr =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        char* sg =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        char* sb =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        char* sflash =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        char* sidle =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (mode == nullptr ||
+            sr == nullptr ||
+            sg == nullptr ||
+            sb == nullptr ||
+            sflash == nullptr ||
+            sidle == nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR missing typing parameters\n"
+            );
+            return;
+        }
+
+        unsigned long r =
+            std::strtoul(sr, nullptr, 16);
+
+        unsigned long g =
+            std::strtoul(sg, nullptr, 16);
+
+        unsigned long b =
+            std::strtoul(sb, nullptr, 16);
+
+        unsigned long flash =
+            std::strtoul(sflash, nullptr, 10);
+
+        unsigned long idle =
+            std::strtoul(sidle, nullptr, 10);
+
+        if (r > 255 ||
+            g > 255 ||
+            b > 255 ||
+            flash < 1 ||
+            flash > 5000 ||
+            idle > 255) {
+            send_reply(
+                client_fd,
+                "ERROR invalid typing parameters\n"
+            );
+            return;
+        }
+
+        if (std::strcmp(mode, "-60") != 0 &&
+            std::strcmp(mode, "-30") != 0 &&
+            std::strcmp(mode, "+30") != 0 &&
+            std::strcmp(mode, "+60") != 0) {
+            send_reply(
+                client_fd,
+                "ERROR invalid typing mode\n"
+            );
+            return;
+        }
+
+        typing_mode = mode;
+
+        typing_r = static_cast<uint8_t>(r);
+        typing_g = static_cast<uint8_t>(g);
+        typing_b = static_cast<uint8_t>(b);
+
+        typing_flash_ms =
+            static_cast<unsigned int>(flash);
+
+        typing_idle_brightness =
+            static_cast<uint8_t>(idle);
+
+        if (!typing_running.load()) {
+            stop_all_effects();
+        }
+
+        if (start_typing_listener())
+            send_reply(client_fd, "TYPING_OK\n");
+        else
+            send_reply(
+                client_fd,
+                "ERROR typing start failed\n"
+            );
+
         return;
     }
+
+    if (std::strcmp(operation, "typing-speed") == 0) {
+        char* sflash =
+            strtok_r(nullptr, " \t\r\n", &saveptr);
+
+        if (sflash == nullptr) {
+            send_reply(
+                client_fd,
+                "ERROR missing typing speed\n"
+            );
+            return;
+        }
+
+        unsigned long flash =
+            std::strtoul(sflash, nullptr, 10);
+
+        if (flash < 1 ||
+            flash > 5000) {
+            send_reply(
+                client_fd,
+                "ERROR invalid typing speed\n"
+            );
+            return;
+        }
+
+        if (!typing_running.load()) {
+            send_reply(
+                client_fd,
+                "ERROR typing is not running\n"
+            );
+            return;
+        }
+
+        typing_flash_ms =
+            static_cast<unsigned int>(flash);
+
+        send_reply(
+            client_fd,
+            "TYPING_SPEED_OK\n"
+        );
+        return;
+    }
+
+    if (std::strcmp(operation, "typing-stop") == 0) {
+        stop_typing_listener();
+
+        send_reply(client_fd, "TYPING_STOP_OK\n");
+        return;
+    }
+
     if (std::strcmp(operation, "shutdown") == 0) {
-        stop_theme();
-        stop_palette();
-        stop_wow_combat();
+        stop_all_effects();
         send_reply(client_fd, "SHUTDOWN_OK\n");
         shutdown_requested = true;
         return;
     }
+
     if (std::strcmp(operation, "color") == 0) {
         char* sr =
             strtok_r(nullptr, " \t\r\n", &saveptr);
@@ -1260,6 +2027,9 @@ static void handle_command(
     }
 
     if (std::strcmp(operation, "custom-mode") == 0) {
+        if (!typing_running.load()) {
+            stop_all_effects();
+        }
         if (set_custom_mode())
             send_reply(client_fd, "CUSTOM_MODE_OK\n");
         else
@@ -1319,7 +2089,7 @@ static void handle_command(
             return;
         }
 
-            if (start_theme("Rainbow", speed))
+            if (start_theme_effect("Rainbow", speed))
                 send_reply(client_fd,
                     "RAINBOW_OK\n");
             else
@@ -1339,7 +2109,7 @@ static void handle_command(
             return;
         }
 
-        if (start_theme("Blue-White", speed))
+        if (start_theme_effect("Blue-White", speed))
             send_reply(client_fd,
                 "BLUE_WHITE_OK\n");
         else
@@ -1378,7 +2148,7 @@ static void handle_command(
             return;
         }
 
-        if (start_theme("Ocean", speed))
+        if (start_theme_effect("Ocean", speed))
             send_reply(client_fd,
                 "OCEAN_OK\n");
         else
@@ -1407,7 +2177,7 @@ static void handle_command(
             return;
         }
 
-        if (start_theme("Aurora", speed))
+        if (start_theme_effect("Aurora", speed))
             send_reply(client_fd,
                 "AURORA_OK\n");
         else
@@ -1436,7 +2206,7 @@ static void handle_command(
             return;
         }
 
-        if (start_theme("Fire", speed))
+        if (start_theme_effect("Fire", speed))
             send_reply(client_fd,
                 "FIRE_OK\n");
         else
@@ -1643,6 +2413,9 @@ static void handle_command(
             return;
         }
 
+        if (typing_running)
+            typing_idle_brightness = value;
+
         if (set_brightness(value))
             send_reply(client_fd, "BRIGHTNESS_OK\n");
         else
@@ -1822,10 +2595,124 @@ if (std::strcmp(operation, "game-led") == 0) {
 // Unix socket server
 // ============================================================
 
+static std::atomic<bool> fn_listener_stop{false};
+
+static void fn_hotkey_listener()
+{
+    std::vector<int> fds;
+    for (int i = 0; i < 32; ++i) {
+        char path[32];
+        std::snprintf(path, sizeof(path), "/dev/hidraw%d", i);
+        int fd = open(path, O_RDONLY | O_NONBLOCK);
+        if (fd < 0)
+            continue;
+        char name[256] = {};
+        if (ioctl(fd, HIDIOCGRAWNAME(sizeof(name)), name) >= 0 &&
+            std::strstr(name, "Ornata V3 X") != nullptr) {
+            fds.push_back(fd);
+        } else {
+            close(fd);
+        }
+    }
+
+    if (fds.empty()) {
+        std::fprintf(stderr, "Fn hotkey listener: no Ornata V3 X /dev/hidraw* devices found\n");
+        return;
+    }
+
+    std::printf("Fn hotkey listener active on %zu Ornata hidraw interface(s)\n", fds.size());
+    std::fflush(stdout);
+
+    bool fn_down = false;
+    bool prev_f9 = false;
+    bool prev_f10 = false;
+
+    std::vector<struct pollfd> pfds(fds.size());
+    for (size_t i = 0; i < fds.size(); ++i) {
+        pfds[i].fd = fds[i];
+        pfds[i].events = POLLIN;
+    }
+
+    while (!fn_listener_stop.load()) {
+        int ret = poll(pfds.data(), pfds.size(), 200);
+        if (ret <= 0)
+            continue;
+
+        for (size_t i = 0; i < pfds.size(); ++i) {
+            if (!(pfds[i].revents & POLLIN))
+                continue;
+            uint8_t buf[64] = {};
+            ssize_t n = read(pfds[i].fd, buf, sizeof(buf));
+            if (n < 3)
+                continue;
+
+            if (buf[0] == 0x04) {
+                fn_down = (buf[1] != 0x00);
+            } else if (buf[0] == 0x01) {
+                bool f9_now = false;
+                bool f10_now = false;
+                for (ssize_t k = 2; k < n && k < 8; ++k) {
+                    if (buf[k] == 0x42) f9_now = true;
+                    if (buf[k] == 0x43) f10_now = true;
+                }
+                if (fn_down && f9_now && !prev_f9) {
+                    bool cur = false;
+                    get_macro_led(cur);
+                    bool next = !cur;
+                    if (set_macro_led(next)) {
+                        std::printf("Fn+F9: Macro LED %s\n", next ? "ON" : "OFF");
+                        std::fflush(stdout);
+                    }
+                }
+                if (fn_down && f10_now && !prev_f10) {
+                    bool cur = false;
+                    get_game_led(cur);
+                    bool next = !cur;
+                    if (set_game_led(next)) {
+                        std::printf("Fn+F10: Game Mode LED %s\n", next ? "ON" : "OFF");
+                        std::fflush(stdout);
+                    }
+                }
+                prev_f9 = f9_now;
+                prev_f10 = f10_now;
+            }
+        }
+    }
+
+    for (int fd : fds)
+        close(fd);
+}
 int main()
 {
+    int lock_fd = open(
+        "/var/run/razer-ornata-helper.lock",
+        O_CREAT | O_RDWR,
+        0600
+    );
+
+    if (lock_fd < 0) {
+        std::perror("Cannot open helper lock file");
+        return 1;
+    }
+
+    if (flock(lock_fd, LOCK_EX | LOCK_NB) < 0) {
+        if (errno == EWOULDBLOCK || errno == EAGAIN) {
+            std::fprintf(
+                stderr,
+                "Razer Ornata helper is already running\n"
+            );
+        } else {
+            std::perror("Cannot acquire helper lock");
+        }
+
+        close(lock_fd);
+        return 1;
+    }
+
     if (!detect_ornata())
         return 1;
+
+    std::thread fn_thread(fn_hotkey_listener);
 
     int server_fd =
         socket(AF_UNIX, SOCK_STREAM, 0);
@@ -1843,6 +2730,8 @@ int main()
         address.sun_path,
         SOCKET_PATH,
         sizeof(address.sun_path) - 1);
+
+    unlink(SOCKET_PATH);
 
         if (bind(
             server_fd,
@@ -1939,6 +2828,10 @@ int main()
     if (shutdown_requested)
         break;
     }
+
+    fn_listener_stop.store(true);
+    if (fn_thread.joinable())
+        fn_thread.join();
 
     close(server_fd);
     unlink(SOCKET_PATH);

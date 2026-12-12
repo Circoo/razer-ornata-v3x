@@ -1,122 +1,22 @@
 #include "device.h"
+#include "usb.h"
+#include "razer_report.h"
 
 #include <sys/types.h>
-#include <sys/ioctl.h>
-
-#include <dev/usb/usb.h>
-#include <dev/usb/usb_ioctl.h>
 
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
-#include <dirent.h>
+#include <vector>
+#include <mutex>
 #include <fcntl.h>
 #include <unistd.h>
 
-static constexpr size_t RAZER_REPORT_SIZE = 90;
-
-static constexpr const char* VENDOR_ID = "1532";
-static constexpr const char* PRODUCT_ID = "0294";
 
 static std::string ORNATA_DEVICE;
-
-struct RazerReport {
-    uint8_t status;
-    uint8_t transaction;
-    uint8_t remaining_hi;
-    uint8_t remaining_lo;
-    uint8_t protocol;
-    uint8_t data_size;
-    uint8_t command_class;
-    uint8_t command_id;
-    uint8_t arguments[80];
-    uint8_t crc;
-    uint8_t reserved;
-};
-
-static_assert(sizeof(RazerReport) == RAZER_REPORT_SIZE);
-
-static uint8_t calculate_crc(const RazerReport& report)
-{
-    uint8_t crc = 0;
-
-    const uint8_t* bytes =
-        reinterpret_cast<const uint8_t*>(&report);
-
-    for (size_t i = 2; i <= 87; ++i)
-        crc ^= bytes[i];
-
-    return crc;
-}
-
-static bool usb_control(
-    int fd,
-    uint8_t request_type,
-    uint8_t request,
-    uint16_t value,
-    uint16_t index,
-    void* data,
-    uint16_t length)
-{
-    struct usb_ctl_request req {};
-
-    req.ucr_request.bmRequestType = request_type;
-    req.ucr_request.bRequest = request;
-    USETW(req.ucr_request.wValue, value);
-    USETW(req.ucr_request.wIndex, index);
-    USETW(req.ucr_request.wLength, length);
-    req.ucr_data = data;
-
-    if (ioctl(fd, USB_DO_REQUEST, &req) < 0) {
-        std::perror("USB_DO_REQUEST");
-        return false;
-    }
-
-    return true;
-}
-
-static bool send_report_index(
-    int fd,
-    const RazerReport& report,
-    uint16_t index)
-{
-    RazerReport copy = report;
-    copy.crc = calculate_crc(copy);
-
-    if (!usb_control(
-            fd,
-            0x21,
-            0x09,
-            0x0300,
-            index,
-            &copy,
-            sizeof(copy)))
-        return false;
-
-    return true;
-}
-
-static bool get_report_index(
-    int fd,
-    RazerReport& report,
-    uint16_t index)
-{
-    std::memset(&report, 0, sizeof(report));
-
-    if (!usb_control(
-            fd,
-            0xa1,
-            0x01,
-            0x0300,
-            index,
-            &report,
-            sizeof(report)))
-        return false;
-
-    return true;
-}
+static std::mutex ORNATA_USB_MUTEX;
 
 static bool execute_report_index(
     const RazerReport& request,
@@ -124,6 +24,8 @@ static bool execute_report_index(
     uint16_t get_index,
     RazerReport* response_out = nullptr)
 {
+    std::lock_guard<std::mutex> lock(ORNATA_USB_MUTEX);
+
     int fd = open(ORNATA_DEVICE.c_str(), O_RDWR);
     if (fd < 0) {
         std::perror(ORNATA_DEVICE.c_str());
@@ -131,7 +33,6 @@ static bool execute_report_index(
     }
 
     RazerReport report = request;
-    report.crc = calculate_crc(report);
 
     std::printf(
         "SEND %s: class=0x%02x command=0x%02x\n",
@@ -139,7 +40,7 @@ static bool execute_report_index(
         report.command_class,
         report.command_id);
 
-    if (!send_report_index(fd, report, set_index)) {
+    if (!razer_send_report(fd, report, set_index)) {
         std::fprintf(
             stderr,
             "DEBUG RGB: SET_REPORT failed\n"
@@ -152,7 +53,7 @@ static bool execute_report_index(
 
     RazerReport response{};
 
-    if (!get_report_index(fd, response, get_index)) {
+    if (!razer_get_report(fd, response, get_index)) {
         std::fprintf(
             stderr,
             "DEBUG RGB: GET_REPORT failed\n"
@@ -195,12 +96,12 @@ static bool execute_report(
     if (ORNATA_DEVICE.empty() && !detect_ornata())
         return false;
 
-if (execute_report_index(
+    if (execute_report_index(
         request,
         set_index,
         get_index,
         response_out))
-    return true;
+        return true;
 
     std::fprintf(
         stderr,
@@ -450,6 +351,57 @@ bool get_game_led(bool& on)
     return true;
 }
 
+bool set_macro_led(bool on)
+{
+    RazerReport report{};
+
+    report.status = 0x00;
+    report.transaction = 0x1f;
+    report.protocol = 0x00;
+    report.data_size = 0x03;
+    report.command_class = 0x03;
+    report.command_id = 0x00;
+
+    report.arguments[0] = 0x01;
+    report.arguments[1] = 0x07;
+    report.arguments[2] = on ? 0x01 : 0x00;
+
+    return execute_report(report, 0x0002, 0x0002);
+}
+
+bool get_macro_led(bool& on)
+{
+    RazerReport report{};
+
+    report.status = 0x00;
+    report.transaction = 0xff;
+    report.protocol = 0x00;
+    report.data_size = 0x03;
+    report.command_class = 0x03;
+    report.command_id = 0x80;
+
+    report.arguments[0] = 0x01;
+    report.arguments[1] = 0x07;
+
+    RazerReport response{};
+
+    if (ORNATA_DEVICE.empty() && !detect_ornata())
+        return false;
+
+    bool ok = execute_report(
+        report,
+        0x0002,
+        0x0002,
+        &response
+    );
+
+    if (!ok)
+        return false;
+
+    on = response.arguments[2] != 0x00;
+    return true;
+}
+
 bool get_rgb(uint8_t& red, uint8_t& green, uint8_t& blue)
 {
     RazerReport report{};
@@ -488,72 +440,34 @@ bool get_rgb(uint8_t& red, uint8_t& green, uint8_t& blue)
 
 bool detect_ornata()
 {
-    ORNATA_DEVICE.clear();
+    const std::vector<std::string> devices =
+        find_usb_devices_by_vid_pid(
+            "1532",
+            "0294"
+        );
 
-    DIR* dir = opendir("/dev");
-    if (!dir) {
-        std::perror("opendir /dev");
-        return false;
-    }
-
-    std::string found_device;
-
-    while (struct dirent* entry = readdir(dir)) {
-        if (std::strncmp(entry->d_name, "ugen", 4) != 0)
-            continue;
-
-        std::string device =
-            std::string("/dev/") + entry->d_name;
-
-        std::string command =
-            "usbconfig -d " + device +
-            " dump_device_desc 2>/dev/null";
-
-        FILE* pipe = popen(command.c_str(), "r");
-        if (!pipe)
-            continue;
-
-        char buffer[512];
-        std::string output;
-
-        while (std::fgets(buffer, sizeof(buffer), pipe))
-            output += buffer;
-
-        pclose(pipe);
-
-        if (output.find(
-                std::string("idVendor = 0x") + VENDOR_ID) == std::string::npos)
-            continue;
-
-        if (output.find(
-                std::string("idProduct = 0x") + PRODUCT_ID) == std::string::npos)
-            continue;
-
-        if (!found_device.empty()) {
+    if (devices.size() != 1) {
+        if (devices.empty()) {
             std::fprintf(
                 stderr,
-                "Multiple Razer Ornata V3 X keyboards detected\n");
-            closedir(dir);
-            return false;
+                "Razer Ornata V3 X not detected\n"
+            );
+        } else {
+            std::fprintf(
+                stderr,
+                "Multiple Razer Ornata V3 X keyboards detected\n"
+            );
         }
 
-        found_device = device;
-    }
-
-    closedir(dir);
-
-    if (found_device.empty()) {
-        std::fprintf(
-            stderr,
-            "Razer Ornata V3 X not detected\n");
         return false;
     }
 
-    ORNATA_DEVICE = found_device;
+    ORNATA_DEVICE = devices[0];
 
     std::printf(
         "Razer Ornata V3 X detected: %s\n",
-        ORNATA_DEVICE.c_str());
+        ORNATA_DEVICE.c_str()
+    );
 
     return true;
 }

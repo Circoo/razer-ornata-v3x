@@ -1,0 +1,17 @@
+{
+  "name": "Fire Mage",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#1A0704",
+    "primary": "#66180B",
+    "secondary": "#B9360A",
+    "accent1": "#FF5A00",
+    "accent2": "#FFD166"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 90,
+  "accent2_enabled": true,
+  "accent2_duration": 150,
+  "interpolation_enabled": true,
+  "interpolation_duration": 850
+}

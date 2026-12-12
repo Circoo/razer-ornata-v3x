@@ -12,12 +12,14 @@ struct PaletteColor {
 bool run_palette(
     const PaletteColor* colors,
     unsigned int count,
-    const char* speed);
+    const char* speed,
+    const char* interpolation);
 
 bool start_palette(
     const PaletteColor* colors,
     unsigned int count,
-    const char* speed);
+    const char* speed,
+    const char* interpolation);
 
 void stop_palette();
 

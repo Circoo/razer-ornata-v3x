@@ -1,0 +1,16 @@
+{
+  "name": "Sunrise",
+  "colors": [
+    "#081522",
+    "#12324a",
+    "#2b5a73",
+    "#5e8290",
+    "#a9a49a",
+    "#e0a46b",
+    "#f2b54a",
+    "#f7c95b",
+    "#ffe38a",
+    "#fff4c2"
+  ],
+  "interpolation": "rgb"
+}

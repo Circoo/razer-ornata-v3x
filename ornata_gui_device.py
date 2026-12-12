@@ -59,6 +59,18 @@ def run_backend(program, *args):
     elif program == "ornata-wow-combat":
         command = f"wow-combat {args[0].lower()} {' '.join(args[1:])}"
 
+    elif program == "ornata-typing-start":
+        command = (
+            f"typing-start {args[0]} {args[1]} {args[2]} "
+            f"{args[3]} {args[4]} {args[5]}"
+        )
+
+    elif program == "ornata-typing-speed":
+        command = f"typing-speed {args[0]}"
+
+    elif program == "ornata-typing-stop":
+        command = "typing-stop"
+
     elif program == "ornata-stop":
         command = "stop"
             

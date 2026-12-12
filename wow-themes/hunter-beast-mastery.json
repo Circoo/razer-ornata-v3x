@@ -1,15 +1,15 @@
 {
-  "name": "Restoration Druid",
+  "name": "Hunter Beast Mastery",
   "effect": "wow-combat",
   "colors": {
-    "dark": "#0B2416",
-    "primary": "#1F6B3A",
-    "secondary": "#4FAF68",
-    "accent1": "#4FC768",
-    "accent2": "#1FC838"
+    "dark": "#141A0C",
+    "primary": "#4A6B22",
+    "secondary": "#A8C94A",
+    "accent1": "#FF5E1A",
+    "accent2": "#FFD13B"
   },
   "accent1_enabled": true,
-  "accent1_duration": 300,
+  "accent1_duration": 130,
   "accent2_enabled": true,
   "accent2_duration": 300,
   "interpolation_enabled": true,

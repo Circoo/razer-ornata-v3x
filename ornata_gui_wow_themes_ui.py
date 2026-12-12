@@ -1,6 +1,8 @@
 import tkinter as tk
 from tkinter import colorchooser, messagebox
 
+from ornata_gui_utils import style_push_button
+
 from ornata_gui_wow_themes import (
     get_wow_theme,
     remove_wow_theme,
@@ -198,27 +200,35 @@ def open_add_theme_dialog(parent, on_saved=None):
 
         window.destroy()
 
-    tk.Button(
+    save_button = tk.Button(
         button_frame,
         text="Save",
         command=save
-    ).pack(
+    )
+
+    save_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(0, 5)
     )
 
-    tk.Button(
+    style_push_button(save_button)
+
+    cancel_button = tk.Button(
         button_frame,
         text="Cancel",
         command=window.destroy
-    ).pack(
+    )
+
+    cancel_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(5, 0)
     )
+
+    style_push_button(cancel_button)
 
 def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     theme = get_wow_theme(theme_name)
@@ -572,37 +582,49 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         if close:
             window.destroy()
 
-    tk.Button(
+    apply_button = tk.Button(
         button_frame,
         text="Apply",
         command=lambda: save(False)
-    ).pack(
+    )
+
+    apply_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(0, 5)
     )
 
-    tk.Button(
+    style_push_button(apply_button)
+
+    save_button = tk.Button(
         button_frame,
         text="Save",
         command=lambda: save(True)
-    ).pack(
+    )
+
+    save_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(0, 5)
     )
 
-    tk.Button(
+    style_push_button(save_button)
+
+    cancel_button = tk.Button(
         button_frame,
         text="Cancel",
         command=window.destroy
-    ).pack(
+    )
+
+    cancel_button.pack(
         side="left",
         expand=True,
         fill="x"
     )
+
+    style_push_button(cancel_button)
 
 def confirm_remove_theme(
     parent,

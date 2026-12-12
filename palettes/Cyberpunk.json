@@ -1,0 +1,14 @@
+{
+  "name": "Cyberpunk",
+  "colors": [
+    "#140032",
+    "#6400dc",
+    "#dc00b4",
+    "#ff1478",
+    "#00dcff",
+    "#0050ff",
+    "#6400dc",
+    "#140032"
+  ],
+  "interpolation": "hsv"
+}

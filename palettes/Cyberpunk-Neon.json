@@ -1,0 +1,11 @@
+{
+  "name": "Cyberpunk Neon",
+  "colors": [
+    "#050816",
+    "#00f0ff",
+    "#4a00ff",
+    "#ff00a8",
+    "#d6ff00"
+  ],
+  "interpolation": "hsv"
+}

@@ -13,8 +13,18 @@ extern const Theme ice_theme;
 extern const Theme neon_theme;
 extern const Theme ocean_theme;
 extern const Theme purple_magenta_theme;
+extern const Theme prism_theme;
 extern const Theme rainbow_theme;
 extern const Theme sunset_theme;
+extern const Theme lava_theme;
+extern const Theme midnight_theme;
+extern const Theme deep_sea_theme;
+extern const Theme electric_theme;
+extern const Theme emerald_theme;
+extern const Theme galaxy_theme;
+extern const Theme golden_theme;
+extern const Theme rose_theme;
+extern const Theme violet_theme;
 
 static const Theme* themes[] = {
     &aurora_theme,
@@ -26,8 +36,18 @@ static const Theme* themes[] = {
     &neon_theme,
     &ocean_theme,
     &purple_magenta_theme,
+    &prism_theme,
     &rainbow_theme,
     &sunset_theme,
+    &lava_theme,
+    &midnight_theme,
+    &deep_sea_theme,
+    &electric_theme,
+    &emerald_theme,
+    &galaxy_theme,
+    &golden_theme,
+    &rose_theme,
+    &violet_theme,
 };
 
 const Theme* find_theme(const char* name)

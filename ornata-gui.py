@@ -26,8 +26,12 @@ from ornata_gui_colors import (
     find_closest_color,
 )
 from ornata_gui_layout import build_gui
-from ornata_gui_custom_effects_ui import open_custom_effects
+from ornata_gui_custom_effects_ui import (
+    open_custom_effects,
+    refresh_typing_color
+)
 
+backlight_state = True
 game_led_state = False
 
 BASE = "/home/niclas/src/razer-ornata-v3x"
@@ -170,6 +174,11 @@ def read_lock_states():
             "scroll": False,
         }
 
+def update_toggle_status(message):
+    status_var.set(
+        message
+    )
+
 def set_lock_state(lock_name, enabled):
     if updating_controls:
         return
@@ -199,6 +208,18 @@ def set_lock_state(lock_name, enabled):
             ["xset", command, "3"],
             check=False
         )
+
+    lock_names = {
+        "num": "Num Lock",
+        "caps": "Caps Lock",
+        "scroll": "Scroll Lock",
+    }
+
+    state = "ON" if enabled else "OFF"
+
+    update_toggle_status(
+        f"{lock_names[lock_name]}: {state}"
+    )
 
 
 def set_num_lock(value):
@@ -244,6 +265,14 @@ def set_backlight(enabled):
     if result is not None:
         backlight_state = result
 
+        state = "ON" if result else "OFF"
+
+        update_toggle_status(
+            f"Backlight: {state}"
+        )
+
+        if result:
+            set_color()
 
 def set_game_led(enabled):
     global game_led_state
@@ -255,6 +284,12 @@ def set_game_led(enabled):
 
     if result is not None:
         game_led_state = result
+
+        state = "ON" if result else "OFF"
+
+        update_toggle_status(
+            f"Game LED: {state}"
+        )
 
 colors_db, color_names_by_hex = load_colors()
 
@@ -340,6 +375,10 @@ def set_color():
         int(b, 16)
     )
 
+    root.focus_set()
+
+    refresh_typing_color()
+
 def set_brightness(value):
     global brightness_after_id
 
@@ -385,7 +424,6 @@ def update_status_color(r, g, b):
         find_closest_color(r, g, b, colors_db)
     )
 
-    current_color = color_hex
 
     color_entry.delete(0, tk.END)
     color_entry.insert(0, color_name)
@@ -395,12 +433,19 @@ def update_status_color(r, g, b):
     )
 
     color_value_var.set(
-        f"{color_name} ({color_hex})"
+        color_name
     )
 
     distance_value_var.set(
         f"{color_distance:.2f}"
     )
+
+    try:
+        import ornata_gui_custom_effects_ui as _ce_ui
+        if callable(getattr(_ce_ui, "typing_color_refresh", None)):
+            _ce_ui.typing_color_refresh()
+    except Exception:
+        pass
 
 
 def choose_color():
@@ -469,9 +514,20 @@ def filter_colors(event=None):
 
     color_entry["values"] = matches
 
+macros_window = None
 def open_macros():
-    window = tk.Toplevel(root)
+    global macros_window
 
+    if (
+        macros_window is not None
+        and macros_window.winfo_exists()
+    ):
+        macros_window.lift()
+        macros_window.focus_force()
+        return
+
+    window = tk.Toplevel(root)
+    macros_window = window
     window.title(
         "Razer Ornata V3 X - Macros"
     )
@@ -515,10 +571,16 @@ def open_macros():
         pady=(0, 15)
     )
 
+def close_macros():
+    global macros_window
+
+    macros_window = None
+    window.destroy()
+
     tk.Button(
         macros_frame,
         text="Close",
-        command=window.destroy
+        command=close_macros
     ).pack()
 
 if not ensure_helper():
@@ -561,7 +623,12 @@ lock_states = read_lock_states()
     set_brightness,
     set_effect,
     set_builtin_effect,
-    lambda: open_custom_effects(root),
+    lambda: open_custom_effects(
+        root,
+        lambda: current_color,
+        lambda: bool(backlight_slider.get()),
+        lambda: int(brightness_var.get())
+    ),
     open_macros,
     set_backlight,
     set_game_led,
@@ -598,8 +665,25 @@ if game_led is not None:
     )
     game_led_state = game_led
 
-status_var.set("Ready")
+def sync_game_led():
+    global game_led_state
+    global updating_controls
+    try:
+        led = read_game_led()
+        if led is not None and led != game_led_state:
+            game_led_state = led
+            updating_controls = True
+            game_led_slider.set(1 if led else 0)
+            updating_controls = False
+            update_toggle_status(
+                f"Game LED: {'ON' if led else 'OFF'}"
+            )
+    except Exception:
+        pass
+    root.after(400, sync_game_led)
 
 update_lock_states()
+update_toggle_status("Ready")
+root.after(400, sync_game_led)
 
 root.mainloop()

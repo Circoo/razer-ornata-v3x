@@ -1,0 +1,16 @@
+{
+  "name": "HSV Spectrum",
+  "colors": [
+    "#FF0000",
+    "#FF9900",
+    "#CCFF00",
+    "#33FF00",
+    "#00FF66",
+    "#00FFFF",
+    "#0066FF",
+    "#3300FF",
+    "#CC00FF",
+    "#FF0099"
+  ],
+  "interpolation": "hsv"
+}

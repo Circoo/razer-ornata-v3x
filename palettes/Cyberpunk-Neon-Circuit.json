@@ -1,0 +1,16 @@
+{
+  "name": "Cyberpunk Neon Circuit",
+  "colors": [
+    "#0a0a14",
+    "#0a3a5c",
+    "#00ffff",
+    "#1870a8",
+    "#5500ff",
+    "#ff0090",
+    "#ff44cc",
+    "#ccff00",
+    "#ff6600",
+    "#ffe040"
+  ],
+  "interpolation": "hsv"
+}

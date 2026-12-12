@@ -1,0 +1,16 @@
+{
+  "name": "HSL Spectrum",
+  "colors": [
+    "#E64C4C",
+    "#E6A84C",
+    "#C7E64C",
+    "#6BE64C",
+    "#4CE68A",
+    "#4CE6E6",
+    "#4C8AE6",
+    "#6B4CE6",
+    "#C74CE6",
+    "#E64CA8"
+  ],
+  "interpolation": "hsl"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Chaos",
+  "colors": [
+    "#FF2020",
+    "#00FF55",
+    "#FFE600",
+    "#8A2BE2",
+    "#12051F"
+  ],
+  "interpolation": "hsv"
+}

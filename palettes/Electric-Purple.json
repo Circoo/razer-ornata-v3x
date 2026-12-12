@@ -1,0 +1,11 @@
+{
+  "name": "Electric Purple",
+  "colors": [
+    "#0D0314",
+    "#2B0A4A",
+    "#6314A8",
+    "#A629FF",
+    "#E58CFF"
+  ],
+  "interpolation": "hsv"
+}

@@ -1,0 +1,11 @@
+{
+  "name": "Razer Green",
+  "colors": [
+    "#031004",
+    "#0B3D09",
+    "#1C8F16",
+    "#44D62C",
+    "#A8FF8A"
+  ],
+  "interpolation": "rgb"
+}

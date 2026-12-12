@@ -14,37 +14,51 @@ The project currently has:
 - A persistent native helper daemon
 - A Python/Tkinter GUI
 - Unix socket communication between GUI and helper
-- Eleven completed custom animated lighting themes
-- Five animation speeds
+- 21 registered custom lighting themes
+- 20 procedural themes and one fixed-array theme (Cyberpunk)
+- Five animation speed settings
 - Native Spectrum support
 - Native static color and keyboard-control utilities
 - Automatic Ornata V3 X USB device detection by VID:PID `1532:0294`
 - Automatic device re-detection after USB replug
 - Multiple matching Ornata keyboards are rejected rather than selected arbitrarily
 
-All eleven custom themes have been tested at all five supported animation
-speeds.
+The procedural themes share the native theme engine and support the common
+animation speed settings. Individual themes should be tested when their
+implementation changes.
 
 ## Custom themes
 
-The completed themes are:
+The registered themes are:
 
-1. Rainbow
+1. Aurora
 2. Blue-White
-3. Ocean
-4. Aurora
-5. Fire
-6. Purple-Magenta
-7. Sunset
+3. Cyberpunk
+4. Deep-Sea
+5. Electric
+6. Emerald
+7. Fire
 8. Forest
-9. Ice
-10. Neon
-11. Cyberpunk
+9. Galaxy
+10. Golden
+11. Ice
+12. Lava
+13. Midnight
+14. Neon
+15. Ocean
+16. Prism
+17. Purple-Magenta
+18. Rainbow
+19. Rose
+20. Sunset
+21. Violet
 
-Each custom theme exists as a standalone C++ program and is also integrated
-into `ornata-helper` and `ornata-gui.py`.
+Twenty themes use procedural color functions. Cyberpunk uses a fixed color
+array.
 
-See `THEMES.md` for the complete theme documentation.
+See `docs/THEMES.md` for the general theme documentation and
+`docs/PROCEDURAL_EFFECTS.md` for the procedural theme architecture and
+implementation guide.
 
 ## Animation speeds
 
@@ -80,12 +94,11 @@ The main control path is:
       v
     ornata-helper
       |
+      | Native theme engine
       v
-    standalone theme program
+    Active theme implementation
       |
-      v
-    Ornata USB device
-      |
+      | Razer HID reports
       v
     Razer Ornata V3 X
 
@@ -97,12 +110,12 @@ retries the operation.
 If more than one matching Ornata V3 X is connected, the helper refuses to
 select one automatically.
 
-The helper manages the active custom theme process.
+The helper manages the active custom theme.
 
-Only one custom theme process is intended to control the keyboard at a time.
-Starting a theme stops the other custom theme processes first. This prevents
-multiple animation processes from competing for the keyboard and avoids the
-flickering observed during earlier development.
+Only one custom animation should control the keyboard at a time. Starting a
+new theme stops the previously active theme before the new animation begins.
+This prevents competing animations from controlling the keyboard and avoids
+the flickering observed during earlier development.
 
 ## Native USB communication
 
@@ -140,7 +153,7 @@ The report includes:
 The helper verifies the returned status, transaction, command class and
 command ID.
 
-See `PROTOCOL.md` for the detailed protocol documentation.
+See `docs/PROTOCOL.md` for the detailed protocol documentation.
 
 ## Spectrum
 
@@ -160,7 +173,7 @@ with arguments:
 The physical keyboard responds correctly when the report is sent through
 the working USB interface.
 
-See `SPECTRUM.md` for the investigation and verified packet details.
+See `docs/SPECTRUM.md` for the investigation and verified packet details.
 
 ## GUI
 
@@ -200,82 +213,49 @@ The helper listens on:
 
 Example:
 
-    printf 'rainbow normal\n' | nc -U /tmp/razer-ornata.sock
+    printf 'theme Midnight normal\n' | nc -U /tmp/razer-ornata.sock
 
 A successful response is:
 
-    RAINBOW_OK
+    THEME_OK
 
-Theme stop commands use the corresponding `-stop` command.
+Theme start and stop operations are handled by the helper.
 
-## Standalone programs
+## Theme architecture
 
-The custom theme source files use the naming pattern:
+The project registers 21 custom lighting themes:
 
-    ornata-custom-<theme>.cpp
+- 20 procedural themes that use the shared native theme engine
+- Cyberpunk, which uses a fixed color array
 
-and their compiled programs use:
+Procedural theme implementations live in `themes/` and are registered
+through `themes/generated-themes.cpp`. The common engine handles animation
+timing and speed settings.
 
-    ornata-custom-<theme>
+The helper starts and manages the active theme. The GUI sends theme
+commands through the Unix socket rather than directly controlling the USB
+device for custom animated themes.
 
-For example:
-
-    ornata-custom-rainbow.cpp
-    ornata-custom-rainbow
-
-Standalone programs can be tested independently of the helper.
-
-Example:
-
-    sudo ./ornata-custom-rainbow normal
-
-This standalone-first workflow is intentional. New animation effects are
-tested against the physical keyboard before helper and GUI integration.
+See `docs/THEMES.md` for the theme system and
+`docs/PROCEDURAL_EFFECTS.md` for the procedural implementation guide.
 
 ## Building
 
-The basic build environment is GhostBSD/FreeBSD with a working C++ compiler
-and the FreeBSD USB headers.
+The project uses the Makefile to build the native helper and its supporting
+components.
 
 Build the helper:
 
-    c++ -std=c++17 -Wall -Wextra -o ornata-helper ornata-helper.cpp
+```sh
+make ornata-helper
+```
 
-Build all custom themes:
-
-    for src in ornata-custom-*.cpp; do
-        c++ -std=c++17 -Wall -Wextra -o "${src%.cpp}" "$src" || exit 1
-    done
-
-See `BUILD.md` for the complete build and testing workflow.
+For standalone utilities, testing instructions, and the complete development
+workflow, see `docs/BUILD.md`.
 
 ## Project documentation
 
-### `THEMES.md`
-
-Documents:
-
-- all eleven completed themes
-- animation speeds
-- theme commands
-- theme switching
-- architecture
-- verification status
-
-### `PROTOCOL.md`
-
-Documents:
-
-- 90-byte report structure
-- CRC calculation
-- SET_REPORT
-- GET_REPORT
-- FreeBSD `USB_REQUEST`
-- custom color commands
-- Spectrum packet
-- response validation
-
-### `BUILD.md`
+### `docs/BUILD.md`
 
 Documents:
 
@@ -286,10 +266,41 @@ Documents:
 - helper testing
 - development workflow
 
-### `SPECTRUM.md`
+### `docs/PROTOCOL.md`
 
-Documents the Spectrum protocol discovery and the important USB interface
-selection.
+Documents:
+
+- 90-byte report structure
+- CRC calculation
+- SET_REPORT and GET_REPORT
+- FreeBSD USB requests
+- custom color commands
+- Spectrum packets
+- response validation
+
+### `docs/SPECTRUM.md`
+
+Documents Spectrum protocol discovery and verified USB interface selection.
+
+### `docs/THEMES.md`
+
+Documents the custom theme system, animation speeds, theme commands,
+theme switching, architecture and verification status.
+
+### `docs/PROCEDURAL_EFFECTS.md`
+
+Documents the procedural theme architecture, continuous animation phase,
+mathematical building blocks, all 20 procedural themes, and the workflow
+for implementing and testing new effects.
+
+### `docs/TYPING.md`
+
+Documents the Typing effect, its behavior, configuration and verification.
+
+### `docs/WOW-THEMES.md`
+
+Documents World of Warcraft themes, their JSON configuration and related
+GUI functionality.
 
 ## Development principles
 
@@ -297,9 +308,9 @@ The project follows a few important principles:
 
 1. Test native USB communication directly against the physical keyboard.
 2. Keep verified protocol code conservative.
-3. Test standalone effects before helper integration.
-4. Test helper commands before GUI integration.
-5. Ensure only one custom animation process controls the keyboard at a time.
+3. Test new theme implementations against the physical keyboard.
+4. Verify helper commands before GUI integration.
+5. Ensure only one custom animation controls the keyboard at a time.
 6. Preserve working functionality while adding new features.
 7. Document verified protocol findings rather than guessing undocumented
    behavior.

@@ -1,0 +1,16 @@
+{
+  "name": "RGB Spectrum",
+  "colors": [
+    "#000000",
+    "#FF0000",
+    "#FF8000",
+    "#FFFF00",
+    "#00FF00",
+    "#00FFFF",
+    "#0000FF",
+    "#8000FF",
+    "#FF00FF",
+    "#FFFFFF"
+  ],
+  "interpolation": "rgb"
+}

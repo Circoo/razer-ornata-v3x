@@ -244,8 +244,11 @@ The current native control path is:
       v
     Razer Ornata V3 X
 
-The animated custom themes are standalone native C++ programs. The helper
-controls which theme program is active.
+The animated themes are implemented as native C++ modules and compiled into
+`ornata-helper`. The shared theme engine manages animation timing, USB report
+updates, and the active theme. The helper handles theme commands through the
+Unix socket, so theme changes do not require launching separate theme
+executables.
 
 ## Safety and scope
 

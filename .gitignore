@@ -30,3 +30,9 @@ ornata-custom-ice
 ornata-custom-neon
 ornata-custom-cyberpunk
 ornata-detect
+
+# Build objects, backups, and local archive snapshots
+*.o
+*.bak*
+*-before-*
+archive/

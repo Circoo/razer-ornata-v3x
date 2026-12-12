@@ -2,6 +2,252 @@
 
 import tkinter as tk
 from tkinter import ttk
+from ornata_gui_utils import style_push_button
+
+class SegmentedToggle:
+    def __init__(
+        self,
+        parent,
+        left_text,
+        right_text,
+        value=False,
+        command=None
+    ):
+        self.command = command
+        self.value = bool(value)
+
+        self.modes = (
+            left_text,
+            right_text
+        )
+
+        self.canvas = tk.Canvas(
+            parent,
+            width=90,
+            height=24,
+            highlightthickness=0,
+            bd=0
+        )
+
+        self.canvas.pack()
+
+        self.canvas.bind(
+            "<Button-1>",
+            self._click
+        )
+
+        self.canvas.bind(
+            "<Configure>",
+            lambda event: self._draw()
+        )
+
+        self.canvas.after(
+            1,
+            self._draw
+        )
+
+    def _draw(self):
+        self.canvas.delete("all")
+
+        width = self.canvas.winfo_width()
+        height = self.canvas.winfo_height()
+
+        if width <= 1:
+            return
+
+        segment_width = width / 2
+
+        self.canvas.create_rectangle(
+            0,
+            0,
+            width,
+            height,
+            outline="",
+            fill="#d9d9d9"
+        )
+
+        selected = 1 if self.value else 0
+
+        self.canvas.create_rectangle(
+            selected * segment_width,
+            0,
+            (selected + 1) * segment_width,
+            height,
+            outline="",
+            fill="#4a4a4a"
+        )
+
+        for index, text in enumerate(self.modes):
+            self.canvas.create_text(
+                index * segment_width + segment_width / 2,
+                height / 2,
+                text=text,
+                font=("TkDefaultFont", 9),
+                fill=(
+                    "white"
+                    if index == selected
+                    else "black"
+                )
+            )
+
+    def _click(self, event):
+        width = self.canvas.winfo_width()
+
+        if width <= 1:
+            return
+
+        self.value = event.x >= width / 2
+
+        self._draw()
+
+        if self.command is not None:
+            self.command(self.value)
+
+    def set(self, value):
+        self.value = bool(value)
+        self._draw()
+
+    def get(self):
+        return self.value
+
+class SegmentedSelector:
+    def __init__(
+        self,
+        parent,
+        options,
+        value=None,
+        variable=None,
+        command=None
+    ):
+        self.command = command
+        self.options = tuple(options)
+        self.variable = variable
+        self.value = (
+            variable.get()
+            if variable is not None
+            else value
+        )
+
+        if self.variable is not None:
+            self.variable.trace_add(
+                "write",
+                self._variable_changed
+            )
+
+        self.canvas = tk.Canvas(
+            parent,
+            width=360,
+            height=24,
+            highlightthickness=0,
+            bd=0
+        )
+
+        self.canvas.pack()
+
+        self.canvas.bind(
+            "<Button-1>",
+            self._click
+        )
+
+        self.canvas.bind(
+            "<Configure>",
+            lambda event: self._draw()
+        )
+
+        self.canvas.after(
+            1,
+            self._draw
+        )
+
+    def _variable_changed(
+        self,
+        *args
+    ):
+        self.value = self.variable.get()
+        self._draw()
+
+    def _draw(self):
+        self.canvas.delete("all")
+
+        width = self.canvas.winfo_width()
+        height = self.canvas.winfo_height()
+
+        if width <= 1:
+            return
+
+        segment_width = width / len(self.options)
+
+        self.canvas.create_rectangle(
+            0,
+            0,
+            width,
+            height,
+            outline="",
+            fill="#d9d9d9"
+        )
+
+        if self.value in self.options:
+            selected = self.options.index(
+                self.value
+            )
+
+            self.canvas.create_rectangle(
+                selected * segment_width,
+                0,
+                (selected + 1) * segment_width,
+                height,
+                outline="",
+                fill="#4a4a4a"
+            )
+        else:
+            selected = -1
+
+        for index, text in enumerate(self.options):
+            self.canvas.create_text(
+                index * segment_width + segment_width / 2,
+                height / 2,
+                text=text,
+                font=("TkDefaultFont", 9),
+                fill=(
+                    "white"
+                    if index == selected
+                    else "black"
+                )
+            )
+
+    def _click(self, event):
+        width = self.canvas.winfo_width()
+
+        if width <= 1:
+            return
+
+        segment_width = width / len(self.options)
+
+        index = int(event.x / segment_width)
+
+        if index < 0:
+            index = 0
+        elif index >= len(self.options):
+            index = len(self.options) - 1
+
+        self.value = self.options[index]
+
+        if self.variable is not None:
+            self.variable.set(
+                self.value
+            )
+        else:
+            self._draw()
+
+        if self.command is not None:
+            self.command()
+
+    def set(self, value):
+        self.value = value
+        self._draw()
+
+    def get(self):
+        return self.value
 
 def build_gui(
     root,
@@ -38,6 +284,7 @@ def build_gui(
     color_frame = tk.LabelFrame(
         root,
         text="Color",
+        font=("TkDefaultFont", 11),
         height=60,
         bd=1,
         relief="ridge"
@@ -79,29 +326,33 @@ def build_gui(
         padx=10
     )
 
-    tk.Button(
+    set_color_button = tk.Button(
         color_controls,
         text="Set Color",
         width=10,
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=set_color
-    ).pack(
+    )
+
+    style_push_button(set_color_button)
+
+    set_color_button.pack(
         side="left"
     )
 
-    tk.Button(
+    choose_color_button = tk.Button(
         color_controls,
         text="Choose",
         width=8,
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=choose_color
-    ).pack(
+    )
+
+    style_push_button(choose_color_button)
+
+    choose_color_button.pack(
         side="left",
         padx=5
     )
@@ -110,11 +361,10 @@ def build_gui(
         "<KeyRelease>",
         filter_colors
     )
-
     brightness_frame = tk.LabelFrame(
         root,
         text="Brightness",
-        height=60,
+        font=("TkDefaultFont", 11),
         bd=1,
         relief="ridge"
     )
@@ -124,8 +374,6 @@ def build_gui(
         padx=30,
         pady=8
     )
-
-    brightness_frame.pack_propagate(False)
 
     brightness_var = tk.StringVar(
         value="100"
@@ -151,7 +399,7 @@ def build_gui(
     effect_frame = tk.LabelFrame(
         root,
         text="Built in effects",
-        height=60,
+        font=("TkDefaultFont", 11),
         bd=1,
         relief="ridge"
     )
@@ -161,8 +409,6 @@ def build_gui(
         padx=30,
         pady=8
     )
-
-    effect_frame.pack_propagate(False)
 
     effect_var = tk.StringVar(
         value="Static"
@@ -178,20 +424,15 @@ def build_gui(
     effect_buttons = tk.Frame(effect_frame)
 
     effect_buttons.pack(
-       # side="left",
         padx=10
     )
 
-    for label in effect_positions.values():
-        tk.Radiobutton(
-            effect_buttons,
-            text=label,
-            variable=effect_var,
-            value=label,
-            command=set_builtin_effect
-        ).pack(
-            side="left"
-        )
+    effect_selector = SegmentedSelector(
+        effect_buttons,
+        effect_positions.values(),
+        variable=effect_var,
+        command=set_builtin_effect
+    )
 
     tk.Frame(
         root,
@@ -206,11 +447,28 @@ def build_gui(
         pady=8
     )
 
+    control_frame.grid_columnconfigure(
+        0,
+        weight=1
+    )
+
+    control_frame.grid_columnconfigure(
+        1,
+        weight=1
+    )
+
+    control_frame.grid_columnconfigure(
+        2,
+        weight=1
+    )
+
     backlight_frame = tk.Frame(control_frame)
 
-    backlight_frame.pack(
-        side="left",
-        expand=True
+    backlight_frame.grid(
+        row=0,
+        column=0,
+        sticky="n",
+        pady=(0, 5)
     )
 
     tk.Label(
@@ -222,41 +480,21 @@ def build_gui(
 
     backlight_control.pack()
 
-    tk.Label(
+    backlight_slider = SegmentedToggle(
         backlight_control,
-        text="OFF"
-    ).pack(side="left")
-
-    backlight_slider = tk.Scale(
-        backlight_control,
-        from_=0,
-        to=1,
-        orient="horizontal",
-        showvalue=False,
-        resolution=1,
-        length=70,
-        command=lambda value: set_backlight(
-            int(float(value)) == 1
-        )
+        "OFF",
+        "ON",
+        value=True,
+        command=set_backlight
     )
-
-    backlight_slider.set(1)
-
-    backlight_slider.pack(
-        side="left"
-    )
-
-    tk.Label(
-        backlight_control,
-        text="ON"
-    ).pack(side="left")
-
 
     game_led_frame = tk.Frame(control_frame)
 
-    game_led_frame.pack(
-        side="left",
-        expand=True
+    game_led_frame.grid(
+        row=0,
+        column=1,
+        sticky="n",
+        pady=(0, 5)
     )
 
     tk.Label(
@@ -268,48 +506,30 @@ def build_gui(
 
     game_led_control.pack()
 
-    tk.Label(
+    game_led_slider = SegmentedToggle(
         game_led_control,
-        text="OFF"
-    ).pack(side="left")
-
-    game_led_slider = tk.Scale(
-        game_led_control,
-        from_=0,
-        to=1,
-        orient="horizontal",
-        showvalue=False,
-        resolution=1,
-        length=70,
-        command=lambda value: set_game_led(
-            int(float(value)) == 1
-        )
+        "OFF",
+        "ON",
+        value=False,
+        command=set_game_led
     )
 
-    game_led_slider.set(0)
-
-    game_led_slider.pack(
-        side="left"
+    spacer_frame = tk.Frame(
+        control_frame
     )
 
-    tk.Label(
-        game_led_control,
-        text="ON"
-    ).pack(side="left")
-
-    lock_frame = tk.Frame(root)
-
-    lock_frame.pack(
-        fill="x",
-        padx=30,
-        pady=4
+    spacer_frame.grid(
+        row=0,
+        column=2,
+        sticky="n"
     )
 
-    num_lock_frame = tk.Frame(lock_frame)
+    num_lock_frame = tk.Frame(control_frame)
 
-    num_lock_frame.pack(
-        side="left",
-        expand=True
+    num_lock_frame.grid(
+        row=1,
+        column=0,
+        sticky="n"
     )
 
     tk.Label(
@@ -321,41 +541,21 @@ def build_gui(
 
     num_lock_control.pack()
 
-    tk.Label(
+    num_lock_slider = SegmentedToggle(
         num_lock_control,
-        text="OFF"
-    ).pack(side="left")
-
-    num_lock_slider = tk.Scale(
-        num_lock_control,
-        from_=0,
-        to=1,
-        orient="horizontal",
-        showvalue=False,
-        resolution=1,
-        length=50,
+        "OFF",
+        "ON",
+        value=lock_states["num"],
         command=set_num_lock
     )
 
-    num_lock_slider.set(
-        1 if lock_states["num"] else 0
-    )
 
-    num_lock_slider.pack(
-        side="left"
-    )
+    caps_lock_frame = tk.Frame(control_frame)
 
-    tk.Label(
-        num_lock_control,
-        text="ON"
-    ).pack(side="left")
-
-
-    caps_lock_frame = tk.Frame(lock_frame)
-
-    caps_lock_frame.pack(
-        side="left",
-        expand=True
+    caps_lock_frame.grid(
+        row=1,
+        column=1,
+        sticky="n"
     )
 
     tk.Label(
@@ -367,41 +567,21 @@ def build_gui(
 
     caps_lock_control.pack()
 
-    tk.Label(
+    caps_lock_slider = SegmentedToggle(
         caps_lock_control,
-        text="OFF"
-    ).pack(side="left")
-
-    caps_lock_slider = tk.Scale(
-        caps_lock_control,
-        from_=0,
-        to=1,
-        orient="horizontal",
-        showvalue=False,
-        resolution=1,
-        length=50,
+        "OFF",
+        "ON",
+        value=lock_states["caps"],
         command=set_caps_lock
     )
 
-    caps_lock_slider.set(
-        1 if lock_states["caps"] else 0
-    )
 
-    caps_lock_slider.pack(
-        side="left"
-    )
+    scroll_lock_frame = tk.Frame(control_frame)
 
-    tk.Label(
-        caps_lock_control,
-        text="ON"
-    ).pack(side="left")
-
-
-    scroll_lock_frame = tk.Frame(lock_frame)
-
-    scroll_lock_frame.pack(
-        side="left",
-        expand=True
+    scroll_lock_frame.grid(
+        row=1,
+        column=2,
+        sticky="n"
     )
 
     tk.Label(
@@ -413,34 +593,13 @@ def build_gui(
 
     scroll_lock_control.pack()
 
-    tk.Label(
+    scroll_lock_slider = SegmentedToggle(
         scroll_lock_control,
-        text="OFF"
-    ).pack(side="left")
-
-    scroll_lock_slider = tk.Scale(
-        scroll_lock_control,
-        from_=0,
-        to=1,
-        orient="horizontal",
-        showvalue=False,
-        resolution=1,
-        length=50,
+        "OFF",
+        "ON",
+        value=lock_states["scroll"],
         command=set_scroll_lock
     )
-
-    scroll_lock_slider.set(
-        1 if lock_states["scroll"] else 0
-    )
-
-    scroll_lock_slider.pack(
-        side="left"
-    )
-
-    tk.Label(
-        scroll_lock_control,
-        text="ON"
-    ).pack(side="left")
 
     custom_button_frame = tk.Frame(root)
 
@@ -448,62 +607,10 @@ def build_gui(
         pady=4
     )
 
-    custom_effects_button = tk.Button(
-        custom_button_frame,
-        text="Custom Effects...",
-        width=16,
-        relief="raised",
-        bd=2,
-        padx=10,
-        pady=4,
-        command=open_custom_effects
-    )
-
-    custom_effects_button.pack(
-        side="left",
-        padx=5
-    )
-
-    macro_button = tk.Button(
-        custom_button_frame,
-        text="Macros...",
-        width=16,
-        relief="raised",
-        bd=2,
-        padx=10,
-        pady=4,
-        command=open_macros
-    )
-
-    macro_button.pack(
-        side="left",
-        padx=5
-    )
 
     status_var = tk.StringVar(
         value="Ready"
     )
-
-    # Razer Ornata V3 X status
-
-    status_container = tk.Frame(root)
-
-    status_container.pack(
-        pady=(8, 0)
-    )
-
-    status_title = tk.Label(
-        status_container,
-        text="Razer Ornata V3 X",
-        font=("TkDefaultFont", 11)
-    )
-
-    status_title.pack()
-
-    tk.Label(
-        status_container,
-        text="=================="
-    ).pack()
 
     color_value_var = tk.StringVar()
     rgb_value_var = tk.StringVar()
@@ -515,16 +622,32 @@ def build_gui(
         effect_var.get()
     )
 
+    # Razer Ornata V3 X status
+
+    status_container = tk.LabelFrame(
+        root,
+        text="Status",
+        height=90,
+        bd=1,
+        relief="ridge"
+    )
+
+    status_container.pack(
+        fill="x",
+        padx=30,
+        pady=8
+    )
+
+    status_container.pack_propagate(False)
+
     status_content = tk.Frame(status_container)
 
-    status_content.pack(
-        pady=(4, 0)
-    )
+    status_content.pack()
 
     color_pair = tk.Frame(status_content)
 
     color_pair.pack(
-        anchor="w"
+        side="left"
     )
 
     tk.Label(
@@ -539,34 +662,13 @@ def build_gui(
         textvariable=color_value_var
     ).pack(
         side="left",
-        padx=(5, 0)
-    )
-
-    rgb_pair = tk.Frame(status_content)
-
-    rgb_pair.pack(
-        anchor="w"
-    )
-
-    tk.Label(
-        rgb_pair,
-        text="RGB:"
-    ).pack(
-        side="left"
-    )
-
-    tk.Label(
-        rgb_pair,
-        textvariable=rgb_value_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
+        padx=(5, 25)
     )
 
     distance_pair = tk.Frame(status_content)
 
     distance_pair.pack(
-        anchor="w"
+        side="left"
     )
 
     tk.Label(
@@ -584,26 +686,27 @@ def build_gui(
         padx=(5, 0)
     )
 
-    effect_pair = tk.Frame(status_content)
+    output_pair = tk.Frame(status_container)
 
-    effect_pair.pack(
-        anchor="w"
+    output_pair.pack(
+        pady=(8, 0)
     )
 
     tk.Label(
-        effect_pair,
-        text="Effect:"
+        output_pair,
+        text="Output:"
     ).pack(
         side="left"
     )
 
     tk.Label(
-        effect_pair,
-        textvariable=effect_value_var
+        output_pair,
+        textvariable=status_var
     ).pack(
         side="left",
         padx=(5, 0)
     )
+
 
     bottom_frame = tk.Frame(root)
 
@@ -617,21 +720,56 @@ def build_gui(
     bottom_button_frame = tk.Frame(bottom_frame)
 
     bottom_button_frame.pack(
-        fill="x",
         pady=(10, 0)
     )
 
-    tk.Button(
+    custom_effects_button = tk.Button(
+        bottom_button_frame,
+        text="Custom Effects...",
+        width=16,
+        padx=10,
+        pady=4,
+        command=open_custom_effects
+    )
+
+    style_push_button(custom_effects_button)
+
+    custom_effects_button.pack(
+        side="left",
+        padx=5
+    )
+
+
+    macros_button = tk.Button(
+        bottom_button_frame,
+        text="Macros...",
+        width=16,
+        padx=10,
+        pady=4,
+        command=open_macros
+    )
+
+    style_push_button(macros_button)
+
+    macros_button.pack(
+        side="left",
+        padx=5
+    )
+
+
+    exit_button = tk.Button(
         bottom_button_frame,
         text="Exit",
         width=16,
-        relief="raised",
-        bd=2,
         padx=10,
         pady=4,
         command=exit_gui
-    ).pack(
-        side="right",
+    )
+
+    style_push_button(exit_button)
+
+    exit_button.pack(
+        side="left",
         padx=5
     )
 

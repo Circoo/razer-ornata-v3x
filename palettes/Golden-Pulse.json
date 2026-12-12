@@ -1,0 +1,11 @@
+{
+  "name": "Golden Pulse",
+  "colors": [
+    "#140F00",
+    "#4A3800",
+    "#9A7600",
+    "#E6B800",
+    "#FFFF33"
+  ],
+  "interpolation": "hsv"
+}

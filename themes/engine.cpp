@@ -181,29 +181,26 @@ bool run_theme(const Theme& theme, const char* speed)
 
     uint8_t transaction = 0x1f;
 
+    unsigned long long step = 0;
+
     for (;;) {
-        for (unsigned int step = 0; step < 100; ++step) {
+        uint8_t rgb[3];
 
-            uint8_t rgb[3];
+        if (theme.color_function) {
+            double phase =
+                static_cast<double>(step) *
+                2.0 * 3.14159265358979323846 / 100.0;
 
-            if (theme.color_function) {
-                double phase =
-                    static_cast<double>(step) *
-                    2.0 * 3.14159265358979323846 / 100.0;
-
-                theme.color_function(
-                    phase,
-                    rgb[0],
-                    rgb[1],
-                    rgb[2]);
+            theme.color_function(
+                phase,
+                rgb[0],
+                rgb[1],
+                rgb[2]);
             } else {
-                unsigned int p =
-                    step * theme.count * 100 / 100;
-
-                unsigned int i = p / 100;
-
-                if (i >= theme.count)
-                    i = theme.count - 1;
+                unsigned int steps_per_color = 25;
+                unsigned int total_steps = theme.count * steps_per_color;
+                unsigned int p = ((step % total_steps) * 100) / steps_per_color;
+                unsigned int i = (p / 100) % theme.count;
 
                 unsigned int next =
                     (i + 1) % theme.count;
@@ -255,8 +252,9 @@ bool run_theme(const Theme& theme, const char* speed)
         }
     }
 
-            usleep(delay);
-        }
+        usleep(delay);
+
+        ++step;
     }
 
     close(fd);

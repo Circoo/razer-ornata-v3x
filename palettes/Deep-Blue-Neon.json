@@ -1,0 +1,11 @@
+{
+  "name": "Deep Blue Neon",
+  "colors": [
+    "#020817",
+    "#073B6E",
+    "#0066CC",
+    "#00BFFF",
+    "#66FFFF"
+  ],
+  "interpolation": "hsv"
+}

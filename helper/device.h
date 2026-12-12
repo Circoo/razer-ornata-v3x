@@ -14,4 +14,6 @@ bool get_brightness(uint8_t& brightness);
 bool set_backlight(bool on);
 bool set_game_led(bool on);
 bool get_game_led(bool& on);
+bool set_macro_led(bool on);
+bool get_macro_led(bool& on);
 bool get_rgb(uint8_t& red, uint8_t& green, uint8_t& blue);

@@ -1,0 +1,17 @@
+{
+  "name": "Druid Restoration",
+  "effect": "wow-combat",
+  "colors": {
+    "dark": "#061A0E",
+    "primary": "#0F5C2E",
+    "secondary": "#2ECC71",
+    "accent1": "#7CFF9E",
+    "accent2": "#FFD166"
+  },
+  "accent1_enabled": true,
+  "accent1_duration": 130,
+  "accent2_enabled": true,
+  "accent2_duration": 300,
+  "interpolation_enabled": true,
+  "interpolation_duration": 1000
+}
