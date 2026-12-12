@@ -6,7 +6,7 @@ import time
 import tkinter as tk
 from tkinter import messagebox
 
-BASE = "/home/niclas/src/razer-ornata-v3x"
+BASE = os.path.dirname(os.path.abspath(__file__))
 
 
 def run_backend(program, *args):
@@ -49,6 +49,9 @@ def run_backend(program, *args):
 
     elif program == "ornata-game-led-on":
         command = "game-led on"
+
+    elif program == "ornata-win32-led":
+        command = f"win32-led {args[0]} {args[1]}"
 
     elif program == "ornata-theme":
         command = f"theme {args[0].lower()} {args[1]}"

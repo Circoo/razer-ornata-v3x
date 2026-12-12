@@ -36,3 +36,7 @@ ornata-detect
 *.bak*
 *-before-*
 archive/
+
+# Windows compiled executables
+*.exe
+
