@@ -12,9 +12,11 @@
 #include <sys/un.h>
 #include <sys/stat.h>
 #include <sys/ioctl.h>
-#include <poll.h>
 #include <vector>
+#ifndef _WIN32
+#include <poll.h>
 #include <dev/hid/hidraw.h>
+#endif
 #include <grp.h>
 
 #include <cerrno>
@@ -2595,6 +2597,7 @@ if (std::strcmp(operation, "game-led") == 0) {
 // Unix socket server
 // ============================================================
 
+#ifndef _WIN32
 static std::atomic<bool> fn_listener_stop{false};
 
 static void fn_hotkey_listener()
@@ -2682,6 +2685,7 @@ static void fn_hotkey_listener()
     for (int fd : fds)
         close(fd);
 }
+#endif
 int main()
 {
     int lock_fd = open(
@@ -2712,7 +2716,9 @@ int main()
     if (!detect_ornata())
         return 1;
 
+#ifndef _WIN32
     std::thread fn_thread(fn_hotkey_listener);
+#endif
 
     int server_fd =
         socket(AF_UNIX, SOCK_STREAM, 0);
@@ -2829,9 +2835,11 @@ int main()
         break;
     }
 
+#ifndef _WIN32
     fn_listener_stop.store(true);
     if (fn_thread.joinable())
         fn_thread.join();
+#endif
 
     close(server_fd);
     unlink(SOCKET_PATH);
