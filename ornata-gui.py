@@ -646,6 +646,7 @@ lock_states = read_lock_states()
     distance_value_var,
     brightness_value_var,
     effect_value_var,
+    device_value_var,
     backlight_slider,
     game_led_slider,
     num_lock_slider,
