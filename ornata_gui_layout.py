@@ -271,7 +271,7 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x650")
+    root.geometry("480x675")
     root.resizable(False, False)
 
     title = tk.Label(
@@ -619,7 +619,7 @@ def build_gui(
     effect_value_var = tk.StringVar()
 
     effect_value_var.set(
-        effect_var.get()
+        f"Built-in: {effect_var.get()}"
     )
 
     # Razer Ornata V3 X status
@@ -627,7 +627,7 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        height=90,
+        height=115,
         bd=1,
         relief="ridge"
     )
@@ -686,10 +686,31 @@ def build_gui(
         padx=(5, 0)
     )
 
+    effect_pair = tk.Frame(status_container)
+
+    effect_pair.pack(
+        pady=(6, 0)
+    )
+
+    tk.Label(
+        effect_pair,
+        text="Effect:"
+    ).pack(
+        side="left"
+    )
+
+    tk.Label(
+        effect_pair,
+        textvariable=effect_value_var
+    ).pack(
+        side="left",
+        padx=(5, 0)
+    )
+
     output_pair = tk.Frame(status_container)
 
     output_pair.pack(
-        pady=(8, 0)
+        pady=(6, 0)
     )
 
     tk.Label(

@@ -659,7 +659,8 @@ lock_states = read_lock_states()
         root,
         lambda: current_color,
         lambda: bool(backlight_slider.get()),
-        lambda: int(brightness_var.get())
+        lambda: int(brightness_var.get()),
+        lambda label: effect_value_var.set(f"Custom: {label}")
     ),
     open_macros,
     set_backlight,

@@ -80,7 +80,7 @@ def set_effect(
         ):
             return
 
-        effect_value_var.set(effect)
+        effect_value_var.set(f"Built-in: {effect}")
         status_var.set(
             f"Effect set to {effect}"
         )
@@ -98,7 +98,7 @@ def set_effect(
     if not run_backend(program):
         return
 
-    effect_value_var.set(effect)
+    effect_value_var.set(f"Built-in: {effect}")
 
     status_var.set(
         f"Effect set to {effect}"

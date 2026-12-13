@@ -84,7 +84,8 @@ def open_custom_effects(
     root,
     get_main_color,
     get_backlight_state,
-    get_main_brightness
+    get_main_brightness,
+    on_effect_applied=None
 ):
     global custom_effects_window
     global typing_color_refresh
@@ -1452,6 +1453,9 @@ def open_custom_effects(
         )
 
         status_var.set(message)
+        if success and on_effect_applied is not None:
+            label = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            on_effect_applied(label)
 
     def apply_current_effect():
         print(
@@ -1489,6 +1493,9 @@ def open_custom_effects(
         )
 
         status_var.set(message)
+        if success and on_effect_applied is not None:
+            label = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            on_effect_applied(label)
 
     def speed_changed():
         build_generator_info()
