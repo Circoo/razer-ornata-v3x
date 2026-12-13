@@ -763,6 +763,19 @@ if sys.platform == "win32":
             root.focus_force()
 
         def _hide_to_tray():
+            for child in list(root.winfo_children()):
+                if isinstance(child, tk.Toplevel) and child.winfo_exists():
+                    try:
+                        handler = child.protocol("WM_DELETE_WINDOW")
+                        if callable(handler):
+                            handler()
+                        else:
+                            child.destroy()
+                    except Exception:
+                        try:
+                            child.destroy()
+                        except Exception:
+                            pass
             root.withdraw()
 
         def _exit_from_tray():
