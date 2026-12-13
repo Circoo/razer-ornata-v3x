@@ -447,7 +447,6 @@ def set_effect(event=None):
         effect,
         current_color,
         effect_value_var,
-    device_value_var,
         status_var,
         stop_palette
     )
