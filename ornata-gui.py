@@ -4,6 +4,12 @@ import os
 import re
 import subprocess
 import sys
+if sys.platform == "win32":
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Circoo.RazerOrnataV3X")
+    except Exception:
+        pass
 import time
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
@@ -769,6 +775,14 @@ if sys.platform == "win32":
         _ico_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ornata.ico")
         _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _exit_from_tray)
         _tray_icon.start()
+
+        def _sync_tray_tooltip(*_args):
+            eff = effect_value_var.get().strip()
+            tip = f"Razer Ornata V3 X ? {eff}" if eff else "Razer Ornata V3 X"
+            _tray_icon.update_tooltip(tip)
+
+        effect_value_var.trace_add("write", _sync_tray_tooltip)
+        root.after(200, _sync_tray_tooltip)
 
         root.protocol("WM_DELETE_WINDOW", _hide_to_tray)
 

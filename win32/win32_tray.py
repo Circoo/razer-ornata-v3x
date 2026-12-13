@@ -18,6 +18,7 @@ if sys.platform == "win32":
     WM_RBUTTONUP = 0x0205
 
     NIM_ADD = 0x00000000
+    NIM_MODIFY = 0x00000001
     NIM_DELETE = 0x00000002
     NIF_MESSAGE = 0x00000001
     NIF_ICON = 0x00000002
@@ -105,6 +106,15 @@ class WindowsTrayIcon:
             return
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
+
+    def update_tooltip(self, text):
+        if sys.platform != "win32" or not self._hwnd or not self._nid:
+            return
+        try:
+            self._nid.szTip = text[:127]
+            shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(self._nid))
+        except Exception:
+            pass
 
     def stop(self):
         if sys.platform != "win32" or not self._hwnd:
