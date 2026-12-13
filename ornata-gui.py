@@ -624,6 +624,7 @@ if not ensure_helper():
     raise SystemExit(1)
 
 def set_builtin_effect():
+    message_value_var.set("")
     set_effect()
 
 def exit_gui():
@@ -646,6 +647,7 @@ lock_states = read_lock_states()
     brightness_value_var,
     effect_value_var,
     device_value_var,
+    message_value_var,
     backlight_slider,
     game_led_slider,
     num_lock_slider,
@@ -666,7 +668,10 @@ lock_states = read_lock_states()
         lambda: current_color,
         lambda: bool(backlight_slider.get()),
         lambda: int(brightness_var.get()),
-        lambda label: effect_value_var.set(f"Custom: {label}")
+        lambda label: (
+            effect_value_var.set(f"Custom: {label.split('|', 1)[0]}"),
+            message_value_var.set(label.split('|', 1)[1] if '|' in label else "")
+        )
     ),
     open_macros,
     set_backlight,

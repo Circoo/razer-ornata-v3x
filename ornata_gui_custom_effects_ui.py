@@ -1460,7 +1460,7 @@ def open_custom_effects(
                 label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
             elif effect == "Morse Code":
                 msg = message_var.get().strip() or "SOS"
-                label = f"Morse Code ({selected_speed}, {msg})"
+                label = f"Morse Code ({selected_speed})|{msg}"
             else:
                 label = f"{effect} ({selected_speed})"
             on_effect_applied(label)
@@ -1508,7 +1508,7 @@ def open_custom_effects(
                 label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
             elif effect == "Morse Code":
                 msg = message_var.get().strip() or "SOS"
-                label = f"Morse Code ({selected_speed}, {msg})"
+                label = f"Morse Code ({selected_speed})|{msg}"
             else:
                 label = f"{effect} ({selected_speed})"
             on_effect_applied(label)

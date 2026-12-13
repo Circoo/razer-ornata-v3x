@@ -271,7 +271,7 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x695")
+    root.geometry("480x715")
     root.resizable(False, False)
 
     title = tk.Label(
@@ -618,6 +618,7 @@ def build_gui(
     brightness_value_var = tk.StringVar()
     effect_value_var = tk.StringVar()
     device_value_var = tk.StringVar(value="Checking...")
+    message_value_var = tk.StringVar(value="")
 
     effect_value_var.set(
         f"Built-in: {effect_var.get()}"
@@ -628,7 +629,7 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        height=135,
+        height=155,
         bd=1,
         relief="ridge"
     )
@@ -729,6 +730,35 @@ def build_gui(
         padx=(5, 0)
     )
 
+    message_pair = tk.Frame(status_container)
+
+    tk.Label(
+        message_pair,
+        text="Message:"
+    ).pack(
+        side="left"
+    )
+
+    tk.Label(
+        message_pair,
+        textvariable=message_value_var,
+        wraplength=330,
+        justify="left"
+    ).pack(
+        side="left",
+        padx=(5, 0)
+    )
+
+    def _toggle_message_row(*_args):
+        if message_value_var.get():
+            if not message_pair.winfo_ismapped():
+                message_pair.pack(before=output_pair, pady=(6, 0))
+        else:
+            if message_pair.winfo_ismapped():
+                message_pair.pack_forget()
+
+    message_value_var.trace_add("write", _toggle_message_row)
+
     output_pair = tk.Frame(status_container)
 
     output_pair.pack(
@@ -827,6 +857,7 @@ def build_gui(
         brightness_value_var,
         effect_value_var,
         device_value_var,
+        message_value_var,
         backlight_slider,
         game_led_slider,
         num_lock_slider,
