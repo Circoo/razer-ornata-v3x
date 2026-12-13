@@ -306,8 +306,12 @@ def set_backlight(enabled):
         if result:
             set_color()
 
+game_led_sync_after = 0
+
 def set_game_led(enabled):
     global game_led_state
+    global game_led_sync_after
+    game_led_sync_after = time.monotonic() + 1.2
 
     result = control_set_game_led(
         enabled,
@@ -701,6 +705,9 @@ if game_led is not None:
 def sync_game_led():
     global game_led_state
     global updating_controls
+    if time.monotonic() < game_led_sync_after:
+        root.after(400, sync_game_led)
+        return
     try:
         led = read_game_led()
         if led is not None and led != game_led_state:
