@@ -773,7 +773,7 @@ if sys.platform == "win32":
             exit_gui()
 
         _ico_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ornata.ico")
-        _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _exit_from_tray)
+        _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _hide_to_tray, _exit_from_tray, lambda: bool(root.winfo_viewable()))
         _tray_icon.start()
 
         def _apply_win32_taskbar_icon():

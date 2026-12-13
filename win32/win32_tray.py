@@ -92,11 +92,13 @@ if sys.platform == "win32":
 
 
 class WindowsTrayIcon:
-    def __init__(self, root, icon_path, on_show, on_exit):
+    def __init__(self, root, icon_path, on_show, on_hide, on_exit, is_visible_fn):
         self.root = root
         self.icon_path = icon_path
         self.on_show = on_show
+        self.on_hide = on_hide
         self.on_exit = on_exit
+        self.is_visible_fn = is_visible_fn
         self.status_text = "Effect: None"
         self._hwnd = None
         self._nid = None
@@ -142,7 +144,10 @@ class WindowsTrayIcon:
             elif msg == WM_COMMAND:
                 cmd = wparam & 0xFFFF
                 if cmd == ID_SHOW:
-                    self.root.after(0, self.on_show)
+                    if self.is_visible_fn():
+                        self.root.after(0, self.on_hide)
+                    else:
+                        self.root.after(0, self.on_show)
                 elif cmd == ID_EXIT:
                     self.root.after(0, self.on_exit)
                 return 0
@@ -190,10 +195,11 @@ class WindowsTrayIcon:
 
     def _show_menu(self, hwnd):
         menu = user32.CreatePopupMenu()
-        # MF_STRING (0x0000) | MF_GRAYED (0x0001) = 0x0001 for status header
-        user32.AppendMenuW(menu, 0x0001, 0, self.status_text)
+        # Full-contrast readable status header (ID 0 = no-op if clicked)
+        user32.AppendMenuW(menu, 0x0000, 0, self.status_text)
         user32.AppendMenuW(menu, 0x0800, 0, None)
-        user32.AppendMenuW(menu, 0, ID_SHOW, "Open Razer Ornata V3 X")
+        toggle_label = "Hide Razer Ornata V3 X" if self.is_visible_fn() else "Open Razer Ornata V3 X"
+        user32.AppendMenuW(menu, 0, ID_SHOW, toggle_label)
         user32.AppendMenuW(menu, 0x0800, 0, None)
         user32.AppendMenuW(menu, 0, ID_EXIT, "Exit")
 
