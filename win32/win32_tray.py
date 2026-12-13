@@ -97,6 +97,7 @@ class WindowsTrayIcon:
         self.icon_path = icon_path
         self.on_show = on_show
         self.on_exit = on_exit
+        self.status_text = "Effect: None"
         self._hwnd = None
         self._nid = None
         self._thread = None
@@ -107,11 +108,13 @@ class WindowsTrayIcon:
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
 
-    def update_tooltip(self, text):
+    def update_status(self, effect_label):
+        self.status_text = f"Effect: {effect_label}" if effect_label else "Effect: None"
+        tip = f"Razer Ornata V3 X ? {effect_label}" if effect_label else "Razer Ornata V3 X"
         if sys.platform != "win32" or not self._hwnd or not self._nid:
             return
         try:
-            self._nid.szTip = text[:127]
+            self._nid.szTip = tip[:127]
             shell32.Shell_NotifyIconW(NIM_MODIFY, ctypes.byref(self._nid))
         except Exception:
             pass
@@ -187,6 +190,9 @@ class WindowsTrayIcon:
 
     def _show_menu(self, hwnd):
         menu = user32.CreatePopupMenu()
+        # MF_STRING (0x0000) | MF_GRAYED (0x0001) = 0x0001 for status header
+        user32.AppendMenuW(menu, 0x0001, 0, self.status_text)
+        user32.AppendMenuW(menu, 0x0800, 0, None)
         user32.AppendMenuW(menu, 0, ID_SHOW, "Open Razer Ornata V3 X")
         user32.AppendMenuW(menu, 0x0800, 0, None)
         user32.AppendMenuW(menu, 0, ID_EXIT, "Exit")

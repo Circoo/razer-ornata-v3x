@@ -776,10 +776,26 @@ if sys.platform == "win32":
         _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _exit_from_tray)
         _tray_icon.start()
 
+        def _apply_win32_taskbar_icon():
+            try:
+                import ctypes
+                user32 = ctypes.windll.user32
+                root.update_idletasks()
+                hwnd = user32.GetParent(root.winfo_id()) or root.winfo_id()
+                hicon_big = user32.LoadImageW(None, _ico_path, 1, 32, 32, 0x0010)
+                hicon_small = user32.LoadImageW(None, _ico_path, 1, 16, 16, 0x0010)
+                if hicon_big:
+                    user32.SendMessageW(hwnd, 0x0080, 1, hicon_big)
+                if hicon_small:
+                    user32.SendMessageW(hwnd, 0x0080, 0, hicon_small)
+            except Exception:
+                pass
+
+        root.after(100, _apply_win32_taskbar_icon)
+
         def _sync_tray_tooltip(*_args):
             eff = effect_value_var.get().strip()
-            tip = f"Razer Ornata V3 X ? {eff}" if eff else "Razer Ornata V3 X"
-            _tray_icon.update_tooltip(tip)
+            _tray_icon.update_status(eff)
 
         effect_value_var.trace_add("write", _sync_tray_tooltip)
         root.after(200, _sync_tray_tooltip)
