@@ -729,9 +729,17 @@ def sync_game_led():
         pass
     root.after(400, sync_game_led)
 
+device_fail_count = 0
+
 def sync_device_status():
-    connected = check_device_connected()
-    device_value_var.set("Connected (Razer Ornata V3 X)" if connected else "Disconnected")
+    global device_fail_count
+    if check_device_connected():
+        device_fail_count = 0
+        device_value_var.set("Connected (Razer Ornata V3 X)")
+    else:
+        device_fail_count += 1
+        if device_fail_count >= 2:
+            device_value_var.set("Disconnected")
     root.after(2000, sync_device_status)
 
 update_lock_states()

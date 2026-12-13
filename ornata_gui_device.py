@@ -319,7 +319,7 @@ def check_device_connected():
             socket.AF_UNIX,
             socket.SOCK_STREAM
         ) as sock:
-            sock.settimeout(0.4)
+            sock.settimeout(1.5)
             sock.connect("/tmp/razer-ornata.sock")
             sock.sendall(b"get-brightness\n")
             reply = sock.recv(256).decode().strip()
