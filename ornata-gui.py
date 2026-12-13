@@ -747,4 +747,37 @@ sync_device_status()
 update_toggle_status("Ready")
 root.after(400, sync_game_led)
 
+if sys.platform == "win32":
+    try:
+        from win32.win32_tray import WindowsTrayIcon
+
+        def _restore_from_tray():
+            root.deiconify()
+            root.lift()
+            root.focus_force()
+
+        def _hide_to_tray():
+            root.withdraw()
+
+        def _exit_from_tray():
+            try:
+                _tray_icon.stop()
+            except Exception:
+                pass
+            exit_gui()
+
+        _ico_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ornata.ico")
+        _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _exit_from_tray)
+        _tray_icon.start()
+
+        root.protocol("WM_DELETE_WINDOW", _hide_to_tray)
+
+        def _on_unmap(event):
+            if event.widget is root and root.state() == "iconic":
+                root.after(10, _hide_to_tray)
+
+        root.bind("<Unmap>", _on_unmap)
+    except Exception:
+        pass
+
 root.mainloop()
