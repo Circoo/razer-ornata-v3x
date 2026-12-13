@@ -321,8 +321,8 @@ def check_device_connected():
         ) as sock:
             sock.settimeout(0.4)
             sock.connect("/tmp/razer-ornata.sock")
-            sock.sendall(b"get-serial\n")
+            sock.sendall(b"get-brightness\n")
             reply = sock.recv(256).decode().strip()
-            return reply.startswith("SERIAL ")
+            return reply.startswith("BRIGHTNESS ")
     except OSError:
         return False
