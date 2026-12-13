@@ -726,7 +726,7 @@ def sync_game_led():
 
 def sync_device_status():
     connected = check_device_connected()
-    device_value_var.set("Connected (1532:0294)" if connected else "Disconnected")
+    device_value_var.set("Connected (Razer Ornata V3 X)" if connected else "Disconnected")
     root.after(2000, sync_device_status)
 
 update_lock_states()
