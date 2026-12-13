@@ -1,0 +1,90 @@
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $root
+
+$stage = Join-Path $env:TEMP "razer-ornata-v3x-stage"
+$appDir = Join-Path $stage "app"
+$zipOut = Join-Path $env:USERPROFILE "Downloads\razer-ornata-v3x-v1.0.0-windows.zip"
+
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item $zipOut -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Path $appDir -Force | Out-Null
+
+Copy-Item *.py, *.exe, *.tsv, *.txt, *.ico -Destination $appDir -Force
+foreach ($sub in @("palettes", "wow-themes", "win32")) {
+    if (Test-Path $sub) {
+        Copy-Item $sub -Destination (Join-Path $appDir $sub) -Recurse -Force
+    }
+}
+Get-ChildItem $appDir -Filter "*.cpp" -Recurse | Remove-Item -Force
+Get-ChildItem $appDir -Filter "*.h" -Recurse | Remove-Item -Force
+Get-ChildItem $appDir -Filter "__pycache__" -Recurse | Remove-Item -Recurse -Force
+
+$startBat = @(
+    '@echo off',
+    'setlocal',
+    'cd /d "%~dp0app"',
+    'set PYTHONPATH=%CD%;%PYTHONPATH%',
+    '',
+    'set "PYTHONW_CMD="',
+    'for %%P in (',
+    '    "%LOCALAPPDATA%\Programs\Python\Python313\pythonw.exe"',
+    '    "%LOCALAPPDATA%\Programs\Python\Python312\pythonw.exe"',
+    '    "%LOCALAPPDATA%\Programs\Python\Python311\pythonw.exe"',
+    '    "%ProgramFiles%\Python313\pythonw.exe"',
+    '    "%ProgramFiles%\Python312\pythonw.exe"',
+    '    "%ProgramFiles%\Python311\pythonw.exe"',
+    ') do (',
+    '    if not defined PYTHONW_CMD if exist %%~P set "PYTHONW_CMD=%%~P"',
+    ')',
+    '',
+    'if not defined PYTHONW_CMD (',
+    '    where pyw >nul 2>&1 && set "PYTHONW_CMD=pyw"',
+    ')',
+    'if not defined PYTHONW_CMD (',
+    '    set "PYTHONW_CMD=pythonw"',
+    ')',
+    '',
+    'tasklist /FI "IMAGENAME eq ornata-helper.exe" 2>NUL | find /I "ornata-helper.exe" >NUL',
+    'if errorlevel 1 (',
+    '    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath ''.\ornata-helper.exe'' -WindowStyle Hidden"',
+    '    timeout /t 1 /nobreak >nul',
+    ')',
+    '',
+    'start "" "%PYTHONW_CMD%" ornata-gui.py'
+)
+Set-Content -Encoding ASCII -Path (Join-Path $stage "Start Razer Ornata V3 X.bat") -Value $startBat
+
+$shortcutBat = @(
+    '@echo off',
+    'setlocal',
+    'set "ROOT_DIR=%~dp0"',
+    'if "%ROOT_DIR:~-1%"=="\" set "ROOT_DIR=%ROOT_DIR:~0,-1%"',
+    '',
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command ^',
+    '  "$ws = New-Object -ComObject WScript.Shell; " ^',
+    '  "$startMenu = [Environment]::GetFolderPath(''Programs'') + ''\Razer Ornata V3 X.lnk''; " ^',
+    '  "$desktop = [Environment]::GetFolderPath(''Desktop'') + ''\Razer Ornata V3 X.lnk''; " ^',
+    '  "foreach ($lnkPath in @($startMenu, $desktop)) { " ^',
+    '  "  $s = $ws.CreateShortcut($lnkPath); " ^',
+    '  "  $s.TargetPath = ''%ROOT_DIR%\Start Razer Ornata V3 X.bat''; " ^',
+    '  "  $s.WorkingDirectory = ''%ROOT_DIR%\app''; " ^',
+    '  "  $s.IconLocation = ''%ROOT_DIR%\app\ornata.ico,0''; " ^',
+    '  "  $s.WindowStyle = 7; " ^',
+    '  "  $s.Description = ''Razer Ornata V3 X Control Panel''; " ^',
+    '  "  $s.Save(); " ^',
+    '  "}"',
+    '',
+    'echo [OK] Created Start Menu and Desktop shortcuts for Razer Ornata V3 X!',
+    'pause'
+)
+Set-Content -Encoding ASCII -Path (Join-Path $stage "Install Start Menu & Desktop Shortcuts.bat") -Value $shortcutBat
+
+Copy-Item README.md -Destination $stage -Force
+if (Test-Path "docs") {
+    Copy-Item "docs" -Destination (Join-Path $stage "docs") -Recurse -Force
+}
+
+Compress-Archive -Path "$stage\*" -DestinationPath $zipOut
+Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "[OK] Clean Windows release ZIP built at: $zipOut"
