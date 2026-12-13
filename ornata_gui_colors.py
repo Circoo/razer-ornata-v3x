@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 
-BASE = "/home/niclas/src/razer-ornata-v3x"
+BASE = os.path.dirname(os.path.abspath(__file__))
 COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
 
 
@@ -23,6 +23,8 @@ def load_colors():
                 hex_value, name = line.split("\t", 1)
                 hex_value = "#" + hex_value.strip().lower()
                 name = name.strip()
+                if not name.isascii():
+                    continue
 
                 colors[name.casefold()] = hex_value
                 color_names_by_hex.setdefault(hex_value, name)

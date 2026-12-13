@@ -474,7 +474,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
 
     tk.Label(
         frame,
-        text="? Photosensitivity Warning: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
+        text="WARNING: Photosensitivity: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
         fg="#b45309",
         wraplength=420,
         justify="left",

@@ -955,7 +955,7 @@ def open_custom_effects(
 
         tk.Label(
             speed_frame,
-            text="? Photosensitivity Warning: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
+            text="WARNING: Photosensitivity: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
             wraplength=420,
             justify="left",
@@ -1454,8 +1454,15 @@ def open_custom_effects(
 
         status_var.set(message)
         if success and on_effect_applied is not None:
-            base_name = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
-            label = f"{base_name} ({selected_speed})"
+            if effect == "Wow":
+                label = f"WoW ({generator_var.get()}, {selected_speed})"
+            elif effect == "Typing":
+                label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
+            elif effect == "Morse Code":
+                msg = message_var.get().strip() or "SOS"
+                label = f"Morse Code ({selected_speed}, {msg})"
+            else:
+                label = f"{effect} ({selected_speed})"
             on_effect_applied(label)
 
     def apply_current_effect():
@@ -1495,8 +1502,15 @@ def open_custom_effects(
 
         status_var.set(message)
         if success and on_effect_applied is not None:
-            base_name = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
-            label = f"{base_name} ({selected_speed})"
+            if effect == "Wow":
+                label = f"WoW ({generator_var.get()}, {selected_speed})"
+            elif effect == "Typing":
+                label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
+            elif effect == "Morse Code":
+                msg = message_var.get().strip() or "SOS"
+                label = f"Morse Code ({selected_speed}, {msg})"
+            else:
+                label = f"{effect} ({selected_speed})"
             on_effect_applied(label)
 
     def speed_changed():
@@ -1508,7 +1522,7 @@ def open_custom_effects(
             )
             status_var.set(message)
             if success and on_effect_applied is not None:
-                on_effect_applied(f"Typing ({speed_var.get()})")
+                on_effect_applied(f"Typing ({speed_var.get()}, {typing_mode_var.get()})")
             save_current_settings()
             return
 
