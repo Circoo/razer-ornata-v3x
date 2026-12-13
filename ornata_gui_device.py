@@ -311,3 +311,18 @@ def ensure_helper():
         "Make sure the Razer Ornata V3 X is connected."
     )
     return False
+
+
+def check_device_connected():
+    try:
+        with socket.socket(
+            socket.AF_UNIX,
+            socket.SOCK_STREAM
+        ) as sock:
+            sock.settimeout(0.4)
+            sock.connect("/tmp/razer-ornata.sock")
+            sock.sendall(b"get-serial\n")
+            reply = sock.recv(256).decode().strip()
+            return reply.startswith("SERIAL ")
+    except OSError:
+        return False

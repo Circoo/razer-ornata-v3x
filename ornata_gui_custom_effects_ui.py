@@ -1454,7 +1454,8 @@ def open_custom_effects(
 
         status_var.set(message)
         if success and on_effect_applied is not None:
-            label = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            base_name = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            label = f"{base_name} ({selected_speed})"
             on_effect_applied(label)
 
     def apply_current_effect():
@@ -1494,7 +1495,8 @@ def open_custom_effects(
 
         status_var.set(message)
         if success and on_effect_applied is not None:
-            label = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            base_name = f"WoW ({generator_var.get()})" if effect == "Wow" else effect
+            label = f"{base_name} ({selected_speed})"
             on_effect_applied(label)
 
     def speed_changed():
@@ -1505,6 +1507,8 @@ def open_custom_effects(
                 speed_var.get()
             )
             status_var.set(message)
+            if success and on_effect_applied is not None:
+                on_effect_applied(f"Typing ({speed_var.get()})")
             save_current_settings()
             return
 

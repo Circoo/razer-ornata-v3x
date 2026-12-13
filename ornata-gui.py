@@ -12,6 +12,7 @@ from ornata_gui_device import (
     ensure_helper,
     read_brightness,
     read_game_led,
+    check_device_connected,
 )
 from ornata_gui_controls import (
     set_backlight as control_set_backlight,
@@ -446,6 +447,7 @@ def set_effect(event=None):
         effect,
         current_color,
         effect_value_var,
+    device_value_var,
         status_var,
         stop_palette
     )
@@ -722,7 +724,13 @@ def sync_game_led():
         pass
     root.after(400, sync_game_led)
 
+def sync_device_status():
+    connected = check_device_connected()
+    device_value_var.set("Connected (1532:0294)" if connected else "Disconnected")
+    root.after(2000, sync_device_status)
+
 update_lock_states()
+sync_device_status()
 update_toggle_status("Ready")
 root.after(400, sync_game_led)
 

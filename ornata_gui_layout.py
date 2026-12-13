@@ -271,7 +271,7 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x675")
+    root.geometry("480x695")
     root.resizable(False, False)
 
     title = tk.Label(
@@ -617,6 +617,7 @@ def build_gui(
     distance_value_var = tk.StringVar()
     brightness_value_var = tk.StringVar()
     effect_value_var = tk.StringVar()
+    device_value_var = tk.StringVar(value="Checking...")
 
     effect_value_var.set(
         f"Built-in: {effect_var.get()}"
@@ -627,7 +628,7 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        height=115,
+        height=135,
         bd=1,
         relief="ridge"
     )
@@ -681,6 +682,27 @@ def build_gui(
     tk.Label(
         distance_pair,
         textvariable=distance_value_var
+    ).pack(
+        side="left",
+        padx=(5, 0)
+    )
+
+    device_pair = tk.Frame(status_container)
+
+    device_pair.pack(
+        pady=(6, 0)
+    )
+
+    tk.Label(
+        device_pair,
+        text="Device:"
+    ).pack(
+        side="left"
+    )
+
+    tk.Label(
+        device_pair,
+        textvariable=device_value_var
     ).pack(
         side="left",
         padx=(5, 0)
@@ -804,6 +826,7 @@ def build_gui(
         distance_value_var,
         brightness_value_var,
         effect_value_var,
+        device_value_var,
         backlight_slider,
         game_led_slider,
         num_lock_slider,

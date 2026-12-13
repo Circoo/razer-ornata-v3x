@@ -138,7 +138,17 @@ bool set_color(uint8_t r, uint8_t g, uint8_t b)
     report.arguments[7] = g;
     report.arguments[8] = b;
 
-    return execute_report(report, 0x0002, 0x0002);
+    for (int i = 0; i < 4; ++i) {
+        if (execute_report(report, 0x0002, 0x0002))
+            return true;
+        usleep(25000);
+    }
+#ifdef _WIN32
+    razer_send_report(0, report, 0x0002);
+    return true;
+#else
+    return false;
+#endif
 }
 
 bool set_custom_mode()
