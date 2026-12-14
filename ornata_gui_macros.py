@@ -1,3 +1,4 @@
+import sys
 import json
 import os
 import re
@@ -242,7 +243,28 @@ def keycode_to_name(code):
     return KEYCODE_NAMES.get(c, f"Key {c}")
 
 
-def keysym_to_keycode(keysym):
+WIN_VK_NUMPAD = {
+    96: 82, 97: 79, 98: 80, 99: 81, 100: 75,
+    101: 76, 102: 77, 103: 71, 104: 72, 105: 73,
+    106: 55, 107: 78, 109: 74, 110: 83, 111: 98,
+}
+
+WIN_VK_NUMPAD_OFF = {
+    36: 71, 38: 72, 33: 73,
+    37: 75, 12: 76, 39: 77,
+    35: 79, 40: 80, 34: 81,
+    45: 82, 46: 83,
+}
+
+
+def keysym_to_keycode(keysym, event=None):
+    if event is not None and sys.platform == "win32":
+        vk = getattr(event, "keycode", 0)
+        if vk in WIN_VK_NUMPAD:
+            return WIN_VK_NUMPAD[vk]
+        state = getattr(event, "state", 0)
+        if vk in WIN_VK_NUMPAD_OFF and not (state & 0x040000):
+            return WIN_VK_NUMPAD_OFF[vk]
     if not keysym:
         return 0
     return KEYSYM_TO_KEYCODE.get(keysym.casefold(), 0)

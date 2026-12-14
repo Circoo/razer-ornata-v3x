@@ -382,7 +382,7 @@ def open_macros_manager(root, status_callback=None):
     def _on_window_keypress(event):
         if not state["capturing_trigger"] or not state["draft"]:
             return
-        code = keysym_to_keycode(event.keysym)
+        code = keysym_to_keycode(event.keysym, event)
         if code == 67:
             messagebox.showwarning(
                 "Razer Ornata V3 X",
@@ -447,7 +447,7 @@ def open_macros_manager(root, status_callback=None):
         def _on_dlg_key(event):
             if dlg.focus_get() is del_spin:
                 return
-            c = keysym_to_keycode(event.keysym)
+            c = keysym_to_keycode(event.keysym, event)
             if c == 0:
                 messagebox.showwarning(
                     "Razer Ornata V3 X",

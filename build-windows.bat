@@ -1,26 +1,26 @@
 @echo off
 setlocal
-set ROOT=%~dp0
-cd /d "%ROOT%themes"
+set "ROOT=%~dp0"
+cd /d "%ROOT%\themes"
 python generate-themes.py
-cd /d "%ROOT%"
+cd /d "%ROOT%\"
 if exist generated-themes.cpp del generated-themes.cpp
 
 set "THEME_SRCS="
-for %%f in ("%ROOT%themes\*.cpp") do (
+for %%f in ("%ROOT%\themes\*.cpp") do (
   if /I not "%%~nxf"=="test-theme.cpp" call set "THEME_SRCS=%%THEME_SRCS%% "%%f""
 )
 
 echo Compiling ornata-helper.exe...
 g++ -std=c++17 -O2 -static -Wall -Wextra ^
-  -I"%ROOT%" ^
-  -I"%ROOT%themes" ^
-  -I"%ROOT%razer-common" ^
-  -I"%ROOT%win32" ^
-  -include "%ROOT%win32\win32_compat.h" ^
+  -I"%ROOT%\" ^
+  -I"%ROOT%\themes" ^
+  -I"%ROOT%\razer-common" ^
+  -I"%ROOT%\win32" ^
+  -include "%ROOT%\win32\win32_compat.h" ^
   ornata-helper.cpp ^
-  "%ROOT%win32\win32_razer_hid.cpp" ^
-  "%ROOT%win32\win32_evdev.cpp" ^
+  "%ROOT%\win32\win32_razer_hid.cpp" ^
+  "%ROOT%\win32\win32_evdev.cpp" ^
   helper\device.cpp ^
   helper\macro.cpp ^
   %THEME_SRCS% ^
@@ -31,3 +31,5 @@ if errorlevel 1 ( echo Build failed! & pause & exit /b 1 )
 
 echo Build succeeded!
 pause
+
+
