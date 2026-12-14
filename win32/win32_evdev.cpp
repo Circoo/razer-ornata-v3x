@@ -197,6 +197,11 @@ bool inject_key_event(uint16_t code, bool pressed)
     INPUT input{};
     input.type = INPUT_KEYBOARD;
     evdev_to_win_scan(code, input.ki.wScan, input.ki.dwFlags);
+    UINT ext_scan = input.ki.wScan;
+    if (input.ki.dwFlags & KEYEVENTF_EXTENDEDKEY) {
+        ext_scan |= 0xE000;
+    }
+    input.ki.wVk = static_cast<WORD>(MapVirtualKeyW(ext_scan, MAPVK_VSC_TO_VK_EX));
     if (!pressed) {
         input.ki.dwFlags |= KEYEVENTF_KEYUP;
     }
