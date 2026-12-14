@@ -89,6 +89,12 @@ static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
             return CallNextHookEx(nullptr, code, wp, lp);
         }
 
+        if (ev.code == 0 || ev.code == 67) {
+            return CallNextHookEx(nullptr, code, wp, lp);
+        }
+        if (ev.code == 0 || ev.code == 67) {
+            return CallNextHookEx(nullptr, code, wp, lp);
+        }
         {
             std::lock_guard<std::mutex> lk(g_mu);
             if (g_q.size() < 256) {

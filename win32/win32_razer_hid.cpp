@@ -1,3 +1,4 @@
+﻿#include "helper/macro.h"
 #include "usb.h"
 #include "razer_report.h"
 #include <setupapi.h>
@@ -190,8 +191,7 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
             bool next_num = !((GetKeyState(VK_NUMLOCK) & 1) != 0);
             set_razer_led_direct(0x01, next_num);
         } else if (g_fn_down.load() && kb->vkCode == VK_F9) {
-            g_macro_led_on = !g_macro_led_on;
-            set_razer_led_direct(0x07, g_macro_led_on);
+            macro_toggle_recording();
             return 1;
         } else if (g_fn_down.load() && kb->vkCode == VK_F10) {
             g_game_led_on = !g_game_led_on;
@@ -677,6 +677,7 @@ pid_t win32_waitpid(pid_t pid, int*, int) {
     CloseHandle(h);
     return pid;
 }
+
 
 
 
