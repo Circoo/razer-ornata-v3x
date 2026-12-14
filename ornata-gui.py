@@ -734,7 +734,7 @@ def sync_game_led():
     global game_led_state
     global updating_controls
     if time.monotonic() < game_led_sync_after:
-        root.after(400, sync_game_led)
+        root.after(1500, sync_game_led)
         return
     try:
         led = read_game_led()
@@ -748,7 +748,7 @@ def sync_game_led():
             )
     except Exception:
         pass
-    root.after(400, sync_game_led)
+    root.after(1500, sync_game_led)
 
 device_fail_count = 0
 
@@ -842,12 +842,14 @@ def refresh_macro_status():
     try:
         st = read_macro_status()
         macro_value_var.set(format_macro_status_label(st))
+        return st
     except Exception:
-        pass
+        return None
 
 def sync_macro_status():
-    refresh_macro_status()
-    root.after(500, sync_macro_status)
+    st = refresh_macro_status()
+    active = isinstance(st, dict) and (st.get("recording") or st.get("playing"))
+    root.after(300 if active else 2000, sync_macro_status)
 
 sync_macro_status()
 
