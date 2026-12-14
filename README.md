@@ -25,6 +25,8 @@ The project currently has:
 - Automatic Ornata V3 X USB device detection by VID:PID `1532:0294`
 - Automatic device re-detection after USB replug
 - Multiple matching Ornata keyboards are rejected rather than selected arbitrarily
+- Hardware Fn + F9 macro recording with blinking M LED (0x07) and GUI Macro Editor
+- Cross-platform macro playback via uinput (GhostBSD/FreeBSD) and SendInput (Windows)
 
 The procedural themes share the native theme engine and support the common
 animation speed settings. Individual themes should be tested when their
@@ -177,6 +179,15 @@ The physical keyboard responds correctly when the report is sent through
 the working USB interface.
 
 See `docs/SPECTRUM.md` for the investigation and verified packet details.
+
+## Macros
+
+The project includes a native macro recorder, editor, and playback engine:
+
+- Press **`Fn + F9`** on the keyboard (or click **Record** in **Macros...**) to capture live keystrokes and millisecond delays while the hardware **M** LED (`0x07`) blinks.
+- Press **`Fn + F9`** again (or **Stop**) to save the recording as a JSON profile in `macros/`.
+- Use **Macros...** in the GUI to create or edit steps (`+ Step`, `Edit`, `Remove`, `Up`, `Down`), configure **Repeat Count**, **Start (ms)** settle delay, and **Fixed (ms)** timing, and assign a global **Trigger Key**.
+- Macro playback injects key events natively via `/dev/uinput` on GhostBSD/FreeBSD and `SendInput` on Windows.
 
 ## GUI
 

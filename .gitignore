@@ -40,3 +40,6 @@ archive/
 # Windows compiled executables
 *.exe
 
+
+# User-recorded macro profiles
+macros/*.json

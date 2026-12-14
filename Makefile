@@ -40,6 +40,7 @@ HELPER_SOURCES = \
 	../razer-common/usb.cpp \
 	../razer-common/razer_report.cpp \
 	helper/device.cpp \
+	helper/macro.cpp \
 	themes/lifecycle.cpp \
 	themes/engine.cpp \
 	themes/palette.cpp \

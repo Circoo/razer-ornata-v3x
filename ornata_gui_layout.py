@@ -619,6 +619,7 @@ def build_gui(
     effect_value_var = tk.StringVar()
     device_value_var = tk.StringVar(value="Checking...")
     message_value_var = tk.StringVar(value="")
+    macro_value_var = tk.StringVar(value="Idle")
 
     effect_value_var.set(
         f"Built-in: {effect_var.get()}"
@@ -629,7 +630,7 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        height=155,
+        height=180,
         bd=1,
         relief="ridge"
     )
@@ -759,6 +760,27 @@ def build_gui(
 
     message_value_var.trace_add("write", _toggle_message_row)
 
+    macro_pair = tk.Frame(status_container)
+
+    macro_pair.pack(
+        pady=(6, 0)
+    )
+
+    tk.Label(
+        macro_pair,
+        text="Macro:"
+    ).pack(
+        side="left"
+    )
+
+    tk.Label(
+        macro_pair,
+        textvariable=macro_value_var
+    ).pack(
+        side="left",
+        padx=(5, 0)
+    )
+
     output_pair = tk.Frame(status_container)
 
     output_pair.pack(
@@ -858,6 +880,7 @@ def build_gui(
         effect_value_var,
         device_value_var,
         message_value_var,
+        macro_value_var,
         backlight_slider,
         game_led_slider,
         num_lock_slider,

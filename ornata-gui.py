@@ -38,6 +38,11 @@ from ornata_gui_custom_effects_ui import (
     open_custom_effects,
     refresh_typing_color
 )
+from ornata_gui_macros import (
+    format_macro_status_label,
+    read_macro_status,
+)
+from ornata_gui_macros_ui import open_macros_manager
 
 backlight_state = True
 game_led_state = False
@@ -557,9 +562,8 @@ def filter_colors(event=None):
 
     color_entry["values"] = matches
 
-macros_window = None
 def open_macros():
-    global macros_window
+    open_macros_manager(root, sync_macro_status)
 
     if (
         macros_window is not None
@@ -626,6 +630,9 @@ def close_macros():
         command=close_macros
     ).pack()
 
+def open_macros():
+    open_macros_manager(root, refresh_macro_status)
+
 if not ensure_helper():
     raise SystemExit(1)
 
@@ -654,6 +661,7 @@ lock_states = read_lock_states()
     effect_value_var,
     device_value_var,
     message_value_var,
+    macro_value_var,
     backlight_slider,
     game_led_slider,
     num_lock_slider,
@@ -822,5 +830,18 @@ if sys.platform == "win32":
         root.bind("<Unmap>", _on_unmap)
     except Exception:
         pass
+
+def refresh_macro_status():
+    try:
+        st = read_macro_status()
+        macro_value_var.set(format_macro_status_label(st))
+    except Exception:
+        pass
+
+def sync_macro_status():
+    refresh_macro_status()
+    root.after(500, sync_macro_status)
+
+sync_macro_status()
 
 root.mainloop()

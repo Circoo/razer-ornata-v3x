@@ -8,6 +8,11 @@
 #include <sys/sysctl.h>
 #include <unistd.h>
 
+#include <cstring>
+#include <dev/evdev/input.h>
+#include <dev/evdev/uinput.h>
+#include <sys/ioctl.h>
+
 std::vector<std::string>
 find_evdev_devices_by_name(
     const std::string& name
@@ -180,4 +185,96 @@ void close_evdev_devices(
     }
 
     devices.clear();
+}
+
+static int g_uinput_fd = -1;
+
+bool init_key_injector() {
+    if (g_uinput_fd >= 0)
+        return true;
+
+    g_uinput_fd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
+    if (g_uinput_fd < 0) {
+        std::perror("open /dev/uinput");
+        return false;
+    }
+
+    ioctl(g_uinput_fd, UI_SET_EVBIT, EV_KEY);
+    ioctl(g_uinput_fd, UI_SET_EVBIT, EV_SYN);
+
+    // Enable standard keyboard keys (codes 1 to 248)
+    for (int key = 1; key < 249; ++key) {
+        ioctl(g_uinput_fd, UI_SET_KEYBIT, key);
+    }
+
+    struct uinput_setup usetup{};
+    usetup.id.bustype = BUS_USB;
+    usetup.id.vendor  = 0x1532; // Razer
+    usetup.id.product = 0x02a2; // Ornata V3 X Virtual Macro
+    std::strncpy(usetup.name, "Razer Ornata V3 X Macro", UINPUT_MAX_NAME_SIZE - 1);
+
+    if (ioctl(g_uinput_fd, UI_DEV_SETUP, &usetup) < 0 ||
+        ioctl(g_uinput_fd, UI_DEV_CREATE) < 0) {
+        std::perror("uinput setup failed");
+        close(g_uinput_fd);
+        g_uinput_fd = -1;
+        return false;
+    }
+
+    // Give the OS a brief moment to register the virtual keyboard
+    usleep(50000);
+    return true;
+}
+
+bool inject_key_event(uint16_t code, bool pressed) {
+    if (g_uinput_fd < 0 && !init_key_injector())
+        return false;
+
+    struct input_event ev{};
+    gettimeofday(&ev.time, nullptr);
+    ev.type = EV_KEY;
+    ev.code = code;
+    ev.value = pressed ? 1 : 0;
+
+    if (write(g_uinput_fd, &ev, sizeof(ev)) != sizeof(ev))
+        return false;
+
+    // Send a sync event so the OS processes the keystroke immediately
+    struct input_event syn{};
+    syn.time = ev.time;
+    syn.type = EV_SYN;
+    syn.code = SYN_REPORT;
+    syn.value = 0;
+
+    return write(g_uinput_fd, &syn, sizeof(syn)) == sizeof(syn);
+}
+
+bool inject_raw_evdev_event(uint16_t type, uint16_t code, int32_t value) {
+    if (g_uinput_fd < 0 && !init_key_injector())
+        return false;
+
+    struct input_event ev{};
+    gettimeofday(&ev.time, nullptr);
+    ev.type = type;
+    ev.code = code;
+    ev.value = value;
+
+    if (write(g_uinput_fd, &ev, sizeof(ev)) != sizeof(ev))
+        return false;
+
+    struct input_event syn{};
+    syn.time = ev.time;
+    syn.type = EV_SYN;
+    syn.code = SYN_REPORT;
+    syn.value = 0;
+
+    return write(g_uinput_fd, &syn, sizeof(syn)) == sizeof(syn);
+}
+
+void close_key_injector() {
+    if (g_uinput_fd >= 0) {
+        ioctl(g_uinput_fd, UI_DEV_DESTROY);
+        close(g_uinput_fd);
+        g_uinput_fd = -1;
+    }
 }

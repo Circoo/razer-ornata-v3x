@@ -42,4 +42,10 @@ void close_evdev_devices(
     std::vector<EvdevDevice>& devices
 );
 
+// Virtual keyboard playback (uinput on FreeBSD, SendInput on Windows)
+bool init_key_injector();
+bool inject_key_event(uint16_t code, bool pressed);
+bool inject_raw_evdev_event(uint16_t type, uint16_t code, int32_t value);
+void close_key_injector();
+
 #endif

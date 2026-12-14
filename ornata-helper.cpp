@@ -6,6 +6,7 @@
 #include "themes/lifecycle.h"
 #include "helper/device.h"
 #include "evdev.h"
+#include "helper/macro.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -32,6 +33,7 @@
 #include <thread>
 #include <atomic>
 #include <cmath>
+#include <filesystem>
 
 static constexpr const char* SOCKET_PATH =
     "/tmp/razer-ornata.sock";
@@ -2590,6 +2592,48 @@ if (std::strcmp(operation, "game-led") == 0) {
         return;
     }
 
+    if (std::strcmp(operation, "macro-record-start") == 0) {
+        macro_start_recording();
+        send_reply(client_fd, "MACRO_RECORD_START_OK\n");
+        return;
+    }
+
+    if (std::strcmp(operation, "macro-record-stop") == 0) {
+        macro_stop_recording();
+        send_reply(client_fd, "MACRO_RECORD_STOP_OK\n");
+        return;
+    }
+
+    if (std::strcmp(operation, "macro-stop") == 0) {
+        macro_stop_playback();
+        send_reply(client_fd, "MACRO_STOP_OK\n");
+        return;
+    }
+
+    if (std::strcmp(operation, "macro-reload") == 0) {
+        macro_reload_all();
+        send_reply(client_fd, "MACRO_RELOAD_OK\n");
+        return;
+    }
+
+    if (std::strcmp(operation, "macro-status") == 0) {
+        send_reply(client_fd, macro_get_status_line().c_str());
+        return;
+    }
+
+    if (std::strcmp(operation, "macro-play") == 0) {
+        char* macro_name = strtok_r(nullptr, "\r\n", &saveptr);
+        if (macro_name == nullptr || *macro_name == '\0') {
+            send_reply(client_fd, "ERROR missing macro name\n");
+            return;
+        }
+        if (macro_play_by_name(macro_name))
+            send_reply(client_fd, "MACRO_PLAY_OK\n");
+        else
+            send_reply(client_fd, "ERROR macro not found\n");
+        return;
+    }
+
     send_reply(client_fd, "ERROR unknown command\n");
 }
 
@@ -2659,13 +2703,7 @@ static void fn_hotkey_listener()
                     if (buf[k] == 0x43) f10_now = true;
                 }
                 if (fn_down && f9_now && !prev_f9) {
-                    bool cur = false;
-                    get_macro_led(cur);
-                    bool next = !cur;
-                    if (set_macro_led(next)) {
-                        std::printf("Fn+F9: Macro LED %s\n", next ? "ON" : "OFF");
-                        std::fflush(stdout);
-                    }
+                    macro_toggle_recording();
                 }
                 if (fn_down && f10_now && !prev_f10) {
                     bool cur = false;
@@ -2686,7 +2724,7 @@ static void fn_hotkey_listener()
         close(fd);
 }
 #endif
-int main()
+int main(int argc, char** argv)
 {
     int lock_fd = open(
         "/var/run/razer-ornata-helper.lock",
@@ -2715,6 +2753,18 @@ int main()
 
     if (!detect_ornata())
         return 1;
+
+    std::string macros_dir = "macros";
+    if (argc > 0 && argv[0] != nullptr) {
+        std::error_code ec;
+        std::filesystem::path exe_path =
+            std::filesystem::weakly_canonical(argv[0], ec);
+        if (!ec && exe_path.has_parent_path()) {
+            macros_dir = (exe_path.parent_path() / "macros").string();
+        }
+    }
+
+    macro_init(set_macro_led, macros_dir);
 
 #ifndef _WIN32
     std::thread fn_thread(fn_hotkey_listener);
@@ -2840,6 +2890,8 @@ int main()
     if (fn_thread.joinable())
         fn_thread.join();
 #endif
+
+    macro_shutdown();
 
     close(server_fd);
     unlink(SOCKET_PATH);
