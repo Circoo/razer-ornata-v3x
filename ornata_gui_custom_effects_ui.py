@@ -99,7 +99,7 @@ def open_custom_effects(
         custom_effects_window.lift()
         custom_effects_window.focus_force()
         if custom_effects_reapply is not None:
-            custom_effects_reapply()
+            custom_effects_window.after(120, custom_effects_reapply)
         return
 
     window = tk.Toplevel(root)
@@ -1627,9 +1627,15 @@ def open_custom_effects(
         padx=(5, 0)
     )
 
+    def _on_window_focus_in(event):
+        if event.widget is window and auto_apply_var.get():
+            apply_current_effect()
+
+    window.bind("<FocusIn>", _on_window_focus_in)
+
     update_effect_list()
     build_settings()
-    window.after(10, apply_current_effect)
+    window.after(120, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):
     editing = name is not None
