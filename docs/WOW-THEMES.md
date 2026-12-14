@@ -279,9 +279,10 @@ The repository ships with seven ready-to-use class and specialization presets in
 - `rogue-classic.json` (**Rogue Classic**)
 - `rogue-modern.json` (**Rogue Modern**)
 
-Switching from an active `wow-combat` theme back to a static color via
-**Set Color** automatically stops the running `wow-combat` animation before
-entering `custom-mode`.
+Selecting a built-in effect (such as **Static**) on the main window or clicking
+**Stop** in **Custom Effects** automatically stops the running `wow-combat`
+animation; changing the main **Color** updates `current_color` without
+interrupting an active `wow-combat` theme.
 
 ## Photosensitivity Warning
 
