@@ -27,6 +27,7 @@ from ornata_gui_custom_effects import (
 
 custom_effects_window = None
 typing_color_refresh = None
+custom_effects_reapply = None
 
 CUSTOM_EFFECTS_STATE_FILE = os.path.expanduser(
     "~/.config/razer-ornata-v3x/custom-effects.json"
@@ -89,6 +90,7 @@ def open_custom_effects(
 ):
     global custom_effects_window
     global typing_color_refresh
+    global custom_effects_reapply
 
     if (
         custom_effects_window is not None
@@ -96,6 +98,8 @@ def open_custom_effects(
     ):
         custom_effects_window.lift()
         custom_effects_window.focus_force()
+        if custom_effects_reapply is not None:
+            custom_effects_reapply()
         return
 
     window = tk.Toplevel(root)
@@ -625,6 +629,7 @@ def open_custom_effects(
             return
 
         saved_custom_effects["generator"] = generator
+        saved_custom_effects["auto_apply"] = bool(auto_apply_var.get())
 
         saved_custom_effects.setdefault(
             "effects",
@@ -1424,6 +1429,10 @@ def open_custom_effects(
 
         update_wow_theme_buttons()
 
+    auto_apply_var = tk.BooleanVar(
+        value=bool(saved_custom_effects.get("auto_apply", False))
+    )
+
     def apply_selected_effect():
         effect = effect_var.get()
 
@@ -1453,9 +1462,10 @@ def open_custom_effects(
         )
 
         status_var.set(message)
+
         if success and on_effect_applied is not None:
-            if effect == "Wow":
-                label = f"WoW ({generator_var.get()}, {selected_speed})"
+            if generator_var.get() == "Wow":
+                label = f"{effect} ({selected_speed})"
             elif effect == "Typing":
                 label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
             elif effect == "Morse Code":
@@ -1466,52 +1476,13 @@ def open_custom_effects(
             on_effect_applied(label)
 
     def apply_current_effect():
-        print(
-            "AUTO APPLY:",
-            "effect=", effect_var.get(),
-            "generator=", generator_var.get(),
-            "speed=", speed_var.get()
-        )
+        if not auto_apply_var.get():
+            status_var.set("Ready — click Start")
+            return
 
-        effect = effect_var.get()
+        apply_selected_effect()
 
-        if effect == "Morse Code":
-            stop_effect()
-
-        color = (
-            get_main_color()
-            if effect in ("Morse Code", "Typing")
-            else color_var.get()
-        )
-
-        selected_speed = (
-            morse_speed_var.get()
-            if effect == "Morse Code"
-            else speed_var.get()
-        )
-
-        success, message = apply_effect(
-            effect,
-            color,
-            selected_speed,
-            message_var.get(),
-            get_backlight_state(),
-            typing_mode_var.get(),
-            generator_var.get()
-        )
-
-        status_var.set(message)
-        if success and on_effect_applied is not None:
-            if effect == "Wow":
-                label = f"WoW ({generator_var.get()}, {selected_speed})"
-            elif effect == "Typing":
-                label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
-            elif effect == "Morse Code":
-                msg = message_var.get().strip() or "SOS"
-                label = f"Morse Code ({selected_speed})|{msg}"
-            else:
-                label = f"{effect} ({selected_speed})"
-            on_effect_applied(label)
+    custom_effects_reapply = apply_current_effect
 
     def speed_changed():
         build_generator_info()
@@ -1529,7 +1500,6 @@ def open_custom_effects(
         apply_current_effect()
         save_current_settings()
 
-    global typing_color_refresh
     def _refresh_typing_or_morse_color():
         if effect_var.get() in ("Typing", "Morse Code"):
             apply_current_effect()
@@ -1539,6 +1509,13 @@ def open_custom_effects(
     def stop_selected_effect():
         success, message = stop_effect()
         status_var.set(message)
+        if on_effect_applied is not None:
+            on_effect_applied("")
+
+    def on_auto_apply_toggled():
+        if auto_apply_var.get():
+            apply_selected_effect()
+        save_current_settings()
 
     def effect_changed():
         generator = generator_var.get()
@@ -1554,10 +1531,6 @@ def open_custom_effects(
         "<<ComboboxSelected>>",
         lambda event: effect_changed()
     )
-
-    update_effect_list()
-    build_settings()
-    apply_current_effect()
 
     tk.Label(
         frame,
@@ -1576,32 +1549,43 @@ def open_custom_effects(
         fill="x"
     )
 
+    auto_apply_check = tk.Checkbutton(
+        frame,
+        text="Auto-Apply",
+        variable=auto_apply_var,
+        command=on_auto_apply_toggled,
+        anchor="w"
+    )
+    auto_apply_check.pack(
+        anchor="w",
+        pady=(10, 0)
+    )
+
     button_frame = tk.Frame(
         frame
     )
 
     button_frame.pack(
         fill="x",
-        pady=(20, 0)
+        pady=(12, 0)
     )
 
-    apply_button = tk.Button(
+    start_button = tk.Button(
         button_frame,
-        text="Apply",
+        text="Start",
         padx=10,
         pady=4,
         command=apply_selected_effect
     )
 
-    style_push_button(apply_button)
+    style_push_button(start_button)
 
-    apply_button.pack(
+    start_button.pack(
         side="left",
         expand=True,
         fill="x",
         padx=(0, 5)
     )
-
 
     stop_button = tk.Button(
         button_frame,
@@ -1643,6 +1627,9 @@ def open_custom_effects(
         padx=(5, 0)
     )
 
+    update_effect_list()
+    build_settings()
+    window.after(10, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):
     editing = name is not None

@@ -385,25 +385,26 @@ def set_color():
     g = hex_color[3:5]
     b = hex_color[5:7]
 
-    status_var.set(
-        f"Setting color to {hex_color}..."
-    )
-    stop_palette()
-    root.update_idletasks()
+    if effect_var.get() == "Static":
+        status_var.set(
+            f"Setting color to {hex_color}..."
+        )
+        stop_palette()
+        root.update_idletasks()
 
-    if not run_backend("ornata-custom-mode"):
-        return
+        if not run_backend("ornata-custom-mode"):
+            return
 
-    if not run_backend(
-        "ornata-custom-frame",
-        r,
-        g,
-        b
-    ):
-        return
+        if not run_backend(
+            "ornata-custom-frame",
+            r,
+            g,
+            b
+        ):
+            return
 
-    if not run_backend("ornata-set-custom"):
-        return
+        if not run_backend("ornata-set-custom"):
+            return
 
     current_color = hex_color
     save_color(current_color)
@@ -644,6 +645,15 @@ def exit_gui():
     run_backend("ornata-shutdown")
     root.destroy()
 
+def on_custom_effect_applied(label):
+    if label:
+        effect_var.set("")
+        effect_value_var.set(f"Custom: {label.split('|', 1)[0]}")
+        message_value_var.set(label.split('|', 1)[1] if '|' in label else "")
+    else:
+        effect_value_var.set("None")
+        message_value_var.set("")
+
 root = tk.Tk()
 root.protocol("WM_DELETE_WINDOW", exit_gui)
 
@@ -682,10 +692,7 @@ lock_states = read_lock_states()
         lambda: current_color,
         lambda: bool(backlight_slider.get()),
         lambda: int(brightness_var.get()),
-        lambda label: (
-            effect_value_var.set(f"Custom: {label.split('|', 1)[0]}"),
-            message_value_var.set(label.split('|', 1)[1] if '|' in label else "")
-        )
+        on_custom_effect_applied,
     ),
     open_macros,
     set_backlight,

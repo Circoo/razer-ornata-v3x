@@ -131,7 +131,7 @@ class SegmentedSelector:
         if self.variable is not None:
             self.variable.trace_add(
                 "write",
-                self._variable_changed
+                lambda *_: self.set(self.variable.get())
             )
 
         self.canvas = tk.Canvas(

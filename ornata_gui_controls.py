@@ -1,5 +1,5 @@
+from ornata_gui_custom_effects import stop_effect
 from ornata_gui_device import run_backend
-
 
 def set_backlight(enabled, backlight_slider):
     if enabled:
@@ -64,7 +64,7 @@ def set_effect(
     status_var,
     stop_palette
 ):
-    stop_palette()
+    stop_effect()
 
     if effect == "Static":
         r = current_color[1:3]
