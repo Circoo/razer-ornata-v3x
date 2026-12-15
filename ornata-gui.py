@@ -795,7 +795,7 @@ def sync_game_led():
         root.after(1500, sync_game_led)
         return
     try:
-        led = read_game_led()
+        led = read_game_led(silent=True)
         if led is not None and led != game_led_state:
             game_led_state = led
             updating_controls = True

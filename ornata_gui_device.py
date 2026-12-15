@@ -87,22 +87,28 @@ def run_backend(program, *args):
         )
         return False
 
-    try:
-        with socket.socket(
-            socket.AF_UNIX,
-            socket.SOCK_STREAM
-        ) as sock:
-            sock.settimeout(5)
-            sock.connect("/tmp/razer-ornata.sock")
-            sock.sendall((command + "\n").encode())
-            reply = sock.recv(256).decode().strip()
-
-    except OSError as e:
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            f"Could not contact Ornata helper:\n{e}"
-        )
-        return False
+    reply = None
+    last_err = None
+    for attempt in range(2):
+        try:
+            with socket.socket(
+                socket.AF_UNIX,
+                socket.SOCK_STREAM
+            ) as sock:
+                sock.settimeout(5)
+                sock.connect("/tmp/razer-ornata.sock")
+                sock.sendall((command + "\n").encode())
+                reply = sock.recv(256).decode().strip()
+                break
+        except OSError as e:
+            last_err = e
+            if attempt == 0 and ensure_helper():
+                continue
+            messagebox.showerror(
+                "Razer Ornata V3 X",
+                f"Could not contact Ornata helper:\n{last_err}"
+            )
+            return False
 
     if reply.startswith("ERROR") or not reply.endswith("_OK"):
         messagebox.showerror(
@@ -114,7 +120,7 @@ def run_backend(program, *args):
     return True
 
 
-def read_brightness():
+def read_brightness(silent=False):
     try:
         with socket.socket(
             socket.AF_UNIX,
@@ -126,17 +132,19 @@ def read_brightness():
             reply = sock.recv(256).decode().strip()
 
     except OSError as e:
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            f"Could not contact Ornata helper:\n{e}"
-        )
+        if not silent:
+            messagebox.showerror(
+                "Razer Ornata V3 X",
+                f"Could not contact Ornata helper:\n{e}"
+            )
         return None
 
     if reply.startswith("ERROR"):
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            reply
-        )
+        if not silent:
+            messagebox.showerror(
+                "Razer Ornata V3 X",
+                reply
+            )
         return None
 
     parts = reply.split()
@@ -166,7 +174,7 @@ def read_brightness():
 
     return value
 
-def read_game_led():
+def read_game_led(silent=False):
     try:
         with socket.socket(
             socket.AF_UNIX,
@@ -178,17 +186,19 @@ def read_game_led():
             reply = sock.recv(256).decode().strip()
 
     except OSError as e:
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            f"Could not contact Ornata helper:\n{e}"
-        )
+        if not silent:
+            messagebox.showerror(
+                "Razer Ornata V3 X",
+                f"Could not contact Ornata helper:\n{e}"
+            )
         return None
 
     if reply.startswith("ERROR"):
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            reply
-        )
+        if not silent:
+            messagebox.showerror(
+                "Razer Ornata V3 X",
+                reply
+            )
         return None
 
     parts = reply.split()
