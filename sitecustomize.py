@@ -27,6 +27,8 @@ if os.name == "nt":
                     m = sys.modules.get("ornata_gui_custom_effects")
                     if m and hasattr(m, "MORSE_STOP"):
                         m.MORSE_STOP.set()
+                    if m and hasattr(m, "AUDIO_STOP") and not getattr(sys.modules.get("ornata_gui_audio"), "INTERNAL_SWITCH", False):
+                        m.AUDIO_STOP.set()
             return self._s.sendall(data, *a)
         def connect(self, a):
             return self._s.connect(("127.0.0.1", 15320) if self._u and isinstance(a, str) else a)

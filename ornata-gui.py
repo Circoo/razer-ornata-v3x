@@ -42,6 +42,7 @@ from ornata_gui_macros import (
     format_macro_status_label,
     read_macro_status,
 )
+from ornata_gui_macros import load_macros_disabled, set_macros_disabled
 from ornata_gui_macros_ui import open_macros_manager
 
 backlight_state = True
@@ -659,6 +660,8 @@ if not ensure_helper():
 def set_builtin_effect():
     message_value_var.set("")
     set_effect()
+if load_macros_disabled():
+    set_macros_disabled(True)
 
 def _hide_window_to_tray():
     for child in list(root.winfo_children()):
@@ -751,6 +754,12 @@ lock_states = read_lock_states()
     set_scroll_lock,
     lock_states,
     exit_gui,
+)
+
+minimize_to_tray_var.set(load_minimize_to_tray())
+minimize_to_tray_var.trace_add(
+    "write",
+    lambda *_: save_minimize_to_tray(bool(minimize_to_tray_var.get())),
 )
 
 effect_var.set(saved_effect)
@@ -872,6 +881,21 @@ if sys.platform == "win32":
 
         def _sync_tray_tooltip(*_args):
             eff = effect_value_var.get().strip()
+            if "Audio Reactive" in eff and "(" in eff and ")" in eff:
+                inner = eff.split("(", 1)[1].rsplit(")", 1)[0]
+                parts = [x.strip() for x in inner.split(",")]
+                mode_or_theme = parts[-1] if parts else ""
+                if mode_or_theme == "Effect Pulse":
+                    try:
+                        from ornata_gui_audio import get_last_target_effect
+                        _, mode_or_theme = get_last_target_effect()
+                    except Exception:
+                        pass
+                eff = f"Custom: Audio Reactive ({mode_or_theme})" if mode_or_theme else "Custom: Audio Reactive"
+            else:
+                for sp_tag in ("Very Slow", "Slow", "Normal", "Fast", "Very Fast"):
+                    eff = eff.replace(f" ({sp_tag})", "").replace(f"({sp_tag}, ", "(").replace(f", {sp_tag})", ")").replace(f"({sp_tag})", "")
+                eff = eff.strip()
             _tray_icon.update_status(eff)
 
         effect_value_var.trace_add("write", _sync_tray_tooltip)

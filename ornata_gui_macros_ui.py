@@ -6,6 +6,8 @@ from ornata_gui_utils import style_push_button
 from ornata_gui_macros import (
     KEYCODE_NAMES,
     delete_macro,
+    load_macros_disabled,
+    set_macros_disabled,
     keycode_to_name,
     keysym_to_keycode,
     list_macros,
@@ -272,6 +274,17 @@ def open_macros_manager(root, status_callback=None):
 
     bottom_row = tk.Frame(main_frame)
     bottom_row.pack(fill="x", pady=(10, 0))
+
+    disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
+    def _on_toggle_disable_macros():
+        set_macros_disabled(bool(disable_macros_var.get()))
+    disable_macros_chk = tk.Checkbutton(
+        bottom_row,
+        text="Disable Macro Triggers (use Numpad / keys normally)",
+        variable=disable_macros_var,
+        command=_on_toggle_disable_macros,
+    )
+    disable_macros_chk.pack(side="left")
 
     def _close_window():
         global _macros_window

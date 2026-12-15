@@ -271,7 +271,7 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x745")
+    root.geometry("480x770")
     root.resizable(False, False)
 
     title = tk.Label(
@@ -630,7 +630,6 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        height=180,
         bd=1,
         relief="ridge"
     )
@@ -641,167 +640,96 @@ def build_gui(
         pady=8
     )
 
-    status_container.pack_propagate(False)
-
-    status_content = tk.Frame(status_container)
-
-    status_content.pack()
-
-    color_pair = tk.Frame(status_content)
-
-    color_pair.pack(
-        side="left"
-    )
+    status_body = tk.Frame(status_container)
+    status_body.pack(fill="both", expand=True, padx=10, pady=8)
 
     tk.Label(
-        color_pair,
-        text="Color:"
-    ).pack(
-        side="left"
-    )
+        status_body,
+        text="Razer Ornata V3 X",
+        font=("TkDefaultFont", 10, "bold"),
+        anchor="w"
+    ).pack(fill="x", pady=(0, 4))
 
-    tk.Label(
-        color_pair,
-        textvariable=color_value_var
-    ).pack(
-        side="left",
-        padx=(5, 25)
-    )
+    color_row = tk.Frame(status_body)
+    color_row.pack(fill="x", pady=1)
+    tk.Label(color_row, text="Color:", anchor="w").pack(side="left")
+    tk.Label(color_row, textvariable=color_value_var, anchor="w").pack(side="left", padx=(5, 20))
+    tk.Label(color_row, text="Color Distance:", anchor="w").pack(side="left")
+    tk.Label(color_row, textvariable=distance_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    distance_pair = tk.Frame(status_content)
+    device_pair = tk.Frame(status_body)
+    device_pair.pack(fill="x", pady=1)
+    tk.Label(device_pair, text="Device:", anchor="w").pack(side="left")
+    tk.Label(device_pair, textvariable=device_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    distance_pair.pack(
-        side="left"
-    )
+    effect_display_var = tk.StringVar()
+    def _sync_effect_display(*_args):
+        txt = effect_value_var.get().strip()
+        for sp_name in ("Very Slow", "Very Fast", "Slow", "Normal", "Fast"):
+            txt = (
+                txt.replace(f" ({sp_name})", "")
+                .replace(f"({sp_name}, ", "(")
+                .replace(f", {sp_name})", ")")
+                .replace(f"({sp_name})", "")
+            )
+        effect_display_var.set(txt.strip())
+    effect_value_var.trace_add("write", _sync_effect_display)
+    _sync_effect_display()
 
-    tk.Label(
-        distance_pair,
-        text="Color Distance:"
-    ).pack(
-        side="left"
-    )
+    effect_pair = tk.Frame(status_body)
+    effect_pair.pack(fill="x", pady=1)
+    tk.Label(effect_pair, text="Effect:", anchor="w").pack(side="left")
+    tk.Label(effect_pair, textvariable=effect_display_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    tk.Label(
-        distance_pair,
-        textvariable=distance_value_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
+    speed_role_var = tk.StringVar(value="Normal Theme Speed")
+    def _sync_speed_role(*_args):
+        eff_txt = effect_value_var.get().strip()
+        if eff_txt.startswith("Built-in:") or eff_txt in ("", "None"):
+            speed_role_var.set("Built-in speed")
+            return
+        found = "Normal"
+        for sp_name in ("Very Slow", "Very Fast", "Slow", "Normal", "Fast"):
+            if sp_name in eff_txt:
+                found = sp_name
+                break
+        role = "Audio Sampling" if "Audio Reactive" in eff_txt else "Theme Speed"
+        speed_role_var.set(f"{found} {role}")
+    effect_value_var.trace_add("write", _sync_speed_role)
+    _sync_speed_role()
+    speed_role_pair = tk.Frame(status_body)
+    speed_role_pair.pack(fill="x", pady=1)
+    tk.Label(speed_role_pair, text="Speed:", anchor="w").pack(side="left")
+    tk.Label(speed_role_pair, textvariable=speed_role_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    device_pair = tk.Frame(status_container)
-
-    device_pair.pack(
-        pady=(6, 0)
-    )
-
-    tk.Label(
-        device_pair,
-        text="Device:"
-    ).pack(
-        side="left"
-    )
-
-    tk.Label(
-        device_pair,
-        textvariable=device_value_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
-
-    effect_pair = tk.Frame(status_container)
-
-    effect_pair.pack(
-        pady=(6, 0)
-    )
-
-    tk.Label(
-        effect_pair,
-        text="Effect:"
-    ).pack(
-        side="left"
-    )
-
-    tk.Label(
-        effect_pair,
-        textvariable=effect_value_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
-
-    message_pair = tk.Frame(status_container)
-
-    tk.Label(
-        message_pair,
-        text="Message:"
-    ).pack(
-        side="left"
-    )
-
+    message_pair = tk.Frame(status_body)
+    tk.Label(message_pair, text="Message:", anchor="w").pack(side="left")
     tk.Label(
         message_pair,
         textvariable=message_value_var,
-        wraplength=330,
-        justify="left"
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
+        wraplength=340,
+        justify="left",
+        anchor="w"
+    ).pack(side="left", padx=(5, 0))
 
     def _toggle_message_row(*_args):
         if message_value_var.get():
             if not message_pair.winfo_ismapped():
-                message_pair.pack(before=output_pair, pady=(6, 0))
+                message_pair.pack(before=output_pair, fill="x", pady=1)
         else:
             if message_pair.winfo_ismapped():
                 message_pair.pack_forget()
 
     message_value_var.trace_add("write", _toggle_message_row)
 
-    macro_pair = tk.Frame(status_container)
+    macro_pair = tk.Frame(status_body)
+    macro_pair.pack(fill="x", pady=1)
+    tk.Label(macro_pair, text="Macro:", anchor="w").pack(side="left")
+    tk.Label(macro_pair, textvariable=macro_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    macro_pair.pack(
-        pady=(6, 0)
-    )
-
-    tk.Label(
-        macro_pair,
-        text="Macro:"
-    ).pack(
-        side="left"
-    )
-
-    tk.Label(
-        macro_pair,
-        textvariable=macro_value_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
-
-    output_pair = tk.Frame(status_container)
-
-    output_pair.pack(
-        pady=(6, 0)
-    )
-
-    tk.Label(
-        output_pair,
-        text="Output:"
-    ).pack(
-        side="left"
-    )
-
-    tk.Label(
-        output_pair,
-        textvariable=status_var
-    ).pack(
-        side="left",
-        padx=(5, 0)
-    )
-
+    output_pair = tk.Frame(status_body)
+    output_pair.pack(fill="x", pady=1)
+    tk.Label(output_pair, text="Output:", anchor="w").pack(side="left")
+    tk.Label(output_pair, textvariable=status_var, anchor="w").pack(side="left", padx=(5, 0))
 
     bottom_frame = tk.Frame(root)
 

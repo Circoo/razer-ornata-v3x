@@ -99,7 +99,7 @@ class WindowsTrayIcon:
         self.on_hide = on_hide
         self.on_exit = on_exit
         self.is_visible_fn = is_visible_fn
-        self.status_text = "Effect: None"
+        self.status_text = "None"
         self._hwnd = None
         self._nid = None
         self._thread = None
@@ -111,8 +111,8 @@ class WindowsTrayIcon:
         self._thread.start()
 
     def update_status(self, effect_label):
-        self.status_text = f"Effect: {effect_label}" if effect_label else "Effect: None"
-        tip = f"Razer Ornata V3 X ? {effect_label}" if effect_label else "Razer Ornata V3 X"
+        self.status_text = effect_label if effect_label else "None"
+        tip = f"Razer Ornata V3 X - {effect_label}" if effect_label else "Razer Ornata V3 X"
         if sys.platform != "win32" or not self._hwnd or not self._nid:
             return
         try:

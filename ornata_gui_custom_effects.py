@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ornata_gui_device import run_backend
 from ornata_gui_typing import apply_typing
+from ornata_gui_audio import AUDIO_STOP, apply_audio_reactive, stop_audio_reactive
 from ornata_gui_wow_themes import get_wow_theme
 
 PALETTE_DIR = Path(__file__).parent / "palettes"
@@ -420,6 +421,11 @@ EFFECTS = {
         "controls": ["typing-mode", "speed"],
         "status": "active",
     },
+    "Audio Reactive": {
+        "type": "signal",
+        "controls": ["audio-mode", "speed", "audio-sensitivity"],
+        "status": "active",
+    },
 }
 
 def get_effects():
@@ -690,10 +696,15 @@ def apply_effect(
     message="",
     previous_backlight=True,
     typing_mode="Hue Shift +60°",
-    generator="Procedural"
+    generator="Procedural",
+    audio_mode="Chroma Wave",
+    audio_sensitivity=100,
+    audio_turbo=False
 ):
     if effect != "Morse Code":
         MORSE_STOP.set()
+    if effect != "Audio Reactive":
+        stop_audio_reactive()
 
     if not run_backend("ornata-stop"):
         return False, "Failed to stop current effect"
@@ -777,6 +788,9 @@ def apply_effect(
             previous_backlight
         )
 
+    if effect == "Audio Reactive":
+        return apply_audio_reactive(color, speed, audio_mode, previous_backlight, audio_sensitivity, audio_turbo)
+
 
     definition = EFFECTS.get(effect) if generator == "Procedural" else None
 
@@ -812,6 +826,7 @@ def apply_effect(
 
 def stop_effect():
     MORSE_STOP.set()
+    AUDIO_STOP.set()
 
     if run_backend("ornata-stop"):
         return True, "Effect stopped"

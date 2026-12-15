@@ -341,6 +341,58 @@ def format_macro_status_label(status_tuple):
     return "Unavailable"
 
 
+MACROS_DISABLED_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/macros_disabled"
+)
+
+def load_macros_disabled():
+    try:
+        with open(MACROS_DISABLED_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip() == "1"
+    except OSError:
+        return False
+
+def set_macros_disabled(disabled):
+    disabled = bool(disabled)
+    try:
+        os.makedirs(os.path.dirname(MACROS_DISABLED_FILE), exist_ok=True)
+        with open(MACROS_DISABLED_FILE, "w", encoding="utf-8") as f:
+            f.write("1\n" if disabled else "0\n")
+    except OSError:
+        pass
+    ensure_macros_dir()
+    for entry in sorted(os.listdir(MACROS_DIR)):
+        if not entry.endswith(".json"):
+            continue
+        full_path = os.path.join(MACROS_DIR, entry)
+        if not os.path.isfile(full_path):
+            continue
+        try:
+            with open(full_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            changed = False
+            if disabled:
+                tc = int(data.get("trigger_code", 0))
+                if tc != 0:
+                    data["saved_trigger_code"] = tc
+                    data["trigger_code"] = 0
+                    changed = True
+            else:
+                stc = int(data.get("saved_trigger_code", 0))
+                if stc != 0:
+                    data["trigger_code"] = stc
+                    data.pop("saved_trigger_code", None)
+                    changed = True
+            if changed:
+                with open(full_path, "w", encoding="utf-8") as f:
+                    json.dump(data, f, indent=2)
+                    f.write("\n")
+        except (OSError, ValueError, TypeError):
+            continue
+    if disabled:
+        macro_stop_playback()
+    macro_reload()
+
 def ensure_macros_dir():
     os.makedirs(MACROS_DIR, exist_ok=True)
 
@@ -371,7 +423,7 @@ def list_macros():
                     "filename": entry,
                     "path": full_path,
                     "name": str(data.get("name") or os.path.splitext(entry)[0]),
-                    "trigger_code": int(data.get("trigger_code", 0)),
+                    "trigger_code": int(data.get("saved_trigger_code") or data.get("trigger_code", 0)),
                     "repeat": max(1, int(data.get("repeat", 1))),
                     "delay_mode": (
                         "fixed"
@@ -428,7 +480,10 @@ def save_macro(profile):
 
     profile["filename"] = filename
     profile["path"] = full_path
-    macro_reload()
+    if load_macros_disabled():
+        set_macros_disabled(True)
+    else:
+        macro_reload()
     return profile
 
 

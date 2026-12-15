@@ -6,6 +6,7 @@ from tkinter import colorchooser, messagebox, ttk
 from ornata_gui_utils import style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
+from ornata_gui_audio import get_last_target_effect, set_target_effect, update_audio_color, update_audio_mode, update_audio_sensitivity, update_audio_speed, update_audio_turbo
 
 from ornata_gui_wow_themes_ui import (
     open_add_theme_dialog,
@@ -181,6 +182,16 @@ def open_custom_effects(
         fill="x"
     )
 
+
+    _init_effs = saved_custom_effects.get("effects", {})
+    _init_tgen = saved_custom_effects.get("last_target_generator")
+    if _init_tgen in ("Procedural", "Palette", "Wow") and _init_effs.get(_init_tgen):
+        set_target_effect(_init_tgen, _init_effs[_init_tgen])
+    else:
+        for _g in ("Procedural", "Palette", "Wow"):
+            if _init_effs.get(_g):
+                set_target_effect(_g, _init_effs[_g])
+                break
 
     last_effect_by_generator = {
         "Procedural": saved_custom_effects.get(
@@ -366,12 +377,13 @@ def open_custom_effects(
         elif index >= len(generator_modes):
             index = len(generator_modes) - 1
 
-        generator_var.set(
-            generator_modes[index]
-        )
+        _chosen_gen = generator_modes[index]
+        generator_var.set(_chosen_gen)
 
         draw_generator_toggle()
         update_effect_list()
+        if _chosen_gen in ("Procedural", "Palette", "Wow") and effect_var.get():
+            set_target_effect(_chosen_gen, effect_var.get())
         build_settings()
         apply_current_effect()
         save_current_settings()
@@ -599,6 +611,15 @@ def open_custom_effects(
         )
     )
 
+    audio_mode_var = tk.StringVar(
+        value=saved_effect_settings.get(
+            "audio_mode",
+            "Chroma Wave"
+        )
+    )
+    audio_sens_var = tk.IntVar(value=int(saved_effect_settings.get("audio_sensitivity", 100)))
+    audio_turbo_var = tk.BooleanVar(value=bool(saved_effect_settings.get("audio_turbo", False)))
+
     morse_speed_var = tk.StringVar(
         value=saved_effect_settings.get(
             "morse_speed",
@@ -629,6 +650,8 @@ def open_custom_effects(
             return
 
         saved_custom_effects["generator"] = generator
+        if generator in ("Procedural", "Palette", "Wow"):
+            saved_custom_effects["last_target_generator"] = generator
         saved_custom_effects["auto_apply"] = bool(auto_apply_var.get())
 
         saved_custom_effects.setdefault(
@@ -643,6 +666,9 @@ def open_custom_effects(
             "color": color_var.get(),
             "speed": speed_var.get(),
             "typing_mode": typing_mode_var.get(),
+            "audio_mode": audio_mode_var.get(),
+            "audio_sensitivity": int(audio_sens_var.get()),
+            "audio_turbo": bool(audio_turbo_var.get()),
             "morse_speed": morse_speed_var.get(),
             "message": message_var.get(),
         }
@@ -1142,6 +1168,48 @@ def open_custom_effects(
         )
 
 
+    def build_audio_mode_control():
+        mf = tk.LabelFrame(settings_frame, text="Audio Mode", font=("TkDefaultFont", 11), bd=1, relief="ridge")
+        mf.pack(fill="x", pady=(0, 8))
+        mc = tk.Canvas(mf, height=24, highlightthickness=0, bd=0)
+        mc.pack(fill="x")
+        opts = ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash")
+        def draw():
+            mc.delete("all")
+            w = mc.winfo_width() or 300
+            sw = w / len(opts)
+            for i, op in enumerate(opts):
+                sel = (audio_mode_var.get() == op)
+                mc.create_rectangle(i*sw, 0, (i+1)*sw, 24, fill="#444444" if sel else "#d3d3d3", outline="#888888")
+                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=("TkDefaultFont", 9))
+        def click(ev):
+            w = mc.winfo_width()
+            if w <= 1: return
+            idx = int(ev.x / (w / len(opts)))
+            if 0 <= idx < len(opts):
+                audio_mode_var.set(opts[idx])
+                update_audio_mode(opts[idx])
+                build_generator_info(); draw(); apply_current_effect(); save_current_settings()
+        mc.bind("<Button-1>", click)
+        mc.bind("<Configure>", lambda e: draw())
+        mc.after(1, draw)
+
+    def build_audio_sensitivity_control():
+        sf = tk.LabelFrame(settings_frame, text="Sensitivity", font=("TkDefaultFont", 11), bd=1, relief="ridge")
+        sf.pack(fill="x", pady=(0, 8))
+        row = tk.Frame(sf)
+        row.pack(fill="x", padx=8, pady=4)
+        val_lbl = tk.Label(row, text=f"{int(audio_sens_var.get())}%", width=5, anchor="e")
+        val_lbl.pack(side="right")
+        def on_slide(val):
+            v = int(float(val))
+            audio_sens_var.set(v)
+            val_lbl.config(text=f"{v}%")
+            update_audio_sensitivity(v)
+            save_current_settings()
+        sc = tk.Scale(row, from_=30, to=250, orient="horizontal", showvalue=False, variable=audio_sens_var, command=on_slide)
+        sc.pack(side="left", fill="x", expand=True)
+
     def build_settings():
         nonlocal loading_saved_settings
 
@@ -1177,6 +1245,12 @@ def open_custom_effects(
                 "Hue Shift +60°"
              )
         )
+
+        _m = saved_effect_settings.get("audio_mode", "Chroma Wave")
+        _m = {"Color Pulse": "Chroma Wave", "Spectrum Meter": "VU Meter"}.get(_m, _m)
+        audio_mode_var.set(_m)
+        audio_sens_var.set(int(saved_effect_settings.get("audio_sensitivity", 100)))
+        audio_turbo_var.set(bool(saved_effect_settings.get("audio_turbo", False)))
 
         morse_speed_var.set(
             saved_effect_settings.get(
@@ -1219,6 +1293,10 @@ def open_custom_effects(
         if not definition:
             return
 
+        if definition["type"] in ("procedural", "palette", "wow-theme") and effect:
+            _g_map = {"procedural": "Procedural", "palette": "Palette", "wow-theme": "Wow"}
+            set_target_effect(_g_map[definition["type"]], effect)
+
         if definition["type"] == "procedural":
             generator_var.set("Procedural")
         elif definition["type"] == "palette":
@@ -1238,6 +1316,11 @@ def open_custom_effects(
 
         if "typing-mode" in controls:
             build_typing_mode_control()
+
+        if "audio-mode" in controls:
+            build_audio_mode_control()
+        if "audio-sensitivity" in controls:
+            build_audio_sensitivity_control()
 
         if "speed" in controls:
             build_speed_control()
@@ -1357,13 +1440,32 @@ def open_custom_effects(
 
         generator = definition["type"].replace("procedural", "Procedural")
         generator = generator.replace("palette", "Palette")
-        generator = generator.replace("wow-theme", "Wow")
+        generator = generator.replace("wow-theme", "Wow").replace("signal", "Signal")
 
         tk.Label(
             info_frame,
             text=f"Generator: {generator}",
             anchor="w"
         ).pack(fill="x")
+
+        if effect == "Audio Reactive":
+            tk.Label(info_frame, text=f"Mode: {audio_mode_var.get()}", anchor="w").pack(fill="x")
+            if audio_mode_var.get() == "Effect Pulse":
+                t_gen, t_eff = get_last_target_effect()
+                tk.Label(info_frame, text=f"Target Effect: {t_eff} ({t_gen})", anchor="w").pack(fill="x")
+            _audio_ms = {"Very Slow": "65ms", "Slow": "50ms", "Normal": "38ms", "Fast": "28ms", "Very Fast": "20ms"}.get(speed_var.get(), "38ms")
+            tk.Label(info_frame, text=f"Speed: {speed_var.get()} ({_audio_ms})", anchor="w").pack(fill="x")
+            tk.Label(info_frame, text="Speed Role: Sampling rate & attack/decay responsiveness", anchor="w").pack(fill="x")
+            tk.Label(info_frame, text="Source: Windows Core Audio Output", anchor="w").pack(fill="x")
+            return
+        if definition.get("type") == "signal":
+            _sig_ms = (
+                {"Very Slow": "500ms", "Slow": "320ms", "Normal": "180ms", "Fast": "100ms", "Very Fast": "50ms"}
+                if effect == "Typing"
+                else {"Very Slow": "320ms", "Slow": "220ms", "Normal": "140ms", "Fast": "90ms", "Very Fast": "55ms"}
+            ).get(speed_var.get(), "")
+            _sp_txt = f"{speed_var.get()} ({_sig_ms})" if _sig_ms else speed_var.get()
+            tk.Label(info_frame, text=f"Speed: {_sp_txt}", anchor="w").pack(fill="x")
 
         if effect == "Typing":
             tk.Label(
@@ -1441,7 +1543,7 @@ def open_custom_effects(
 
         color = (
             get_main_color()
-            if effect in ("Morse Code", "Typing")
+            if effect in ("Morse Code", "Typing", "Audio Reactive")
             else color_var.get()
         )
 
@@ -1458,7 +1560,10 @@ def open_custom_effects(
             message_var.get(),
             get_backlight_state(),
             typing_mode_var.get(),
-            generator_var.get()
+            generator_var.get(),
+            audio_mode=audio_mode_var.get(),
+            audio_sensitivity=int(audio_sens_var.get()),
+            audio_turbo=bool(audio_turbo_var.get())
         )
 
         status_var.set(message)
@@ -1468,6 +1573,8 @@ def open_custom_effects(
                 label = f"{effect} ({selected_speed})"
             elif effect == "Typing":
                 label = f"Typing ({selected_speed}, {typing_mode_var.get()})"
+            elif effect == "Audio Reactive":
+                label = f"Audio Reactive ({selected_speed}, {audio_mode_var.get()})"
             elif effect == "Morse Code":
                 msg = message_var.get().strip() or "SOS"
                 label = f"Morse Code ({selected_speed})|{msg}"
@@ -1497,11 +1604,21 @@ def open_custom_effects(
             save_current_settings()
             return
 
+        if effect_var.get() == "Audio Reactive":
+            update_audio_speed(speed_var.get())
+            status_var.set(f"Audio Reactive - {audio_mode_var.get()}")
+            if on_effect_applied is not None:
+                on_effect_applied(f"Audio Reactive ({speed_var.get()}, {audio_mode_var.get()})")
+            save_current_settings()
+            return
+
         apply_current_effect()
         save_current_settings()
 
     def _refresh_typing_or_morse_color():
-        if effect_var.get() in ("Typing", "Morse Code"):
+        if effect_var.get() == "Audio Reactive":
+            update_audio_color(get_main_color())
+        elif effect_var.get() in ("Typing", "Morse Code"):
             apply_current_effect()
 
     typing_color_refresh = _refresh_typing_or_morse_color
@@ -1522,6 +1639,8 @@ def open_custom_effects(
         effect = effect_var.get()
 
         last_effect_by_generator[generator] = effect
+        if generator in ("Procedural", "Palette", "Wow") and effect:
+            set_target_effect(generator, effect)
 
         build_settings()
         apply_current_effect()
