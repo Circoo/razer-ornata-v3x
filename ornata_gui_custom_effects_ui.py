@@ -1465,7 +1465,8 @@ def open_custom_effects(
             _audio_ms = {"Very Slow": "65ms", "Slow": "50ms", "Normal": "38ms", "Fast": "28ms", "Very Fast": "20ms"}.get(speed_var.get(), "38ms")
             tk.Label(info_frame, text=f"Speed: {speed_var.get()} ({_audio_ms})", anchor="w").pack(fill="x")
             tk.Label(info_frame, text="Speed Role: Sampling rate & attack/decay responsiveness", anchor="w").pack(fill="x")
-            tk.Label(info_frame, text="Source: Windows Core Audio Output", anchor="w").pack(fill="x")
+            _audio_src = "Windows Core Audio Output" if os.name == "nt" else "GhostBSD / FreeBSD Audio Output (parec)"
+            tk.Label(info_frame, text=f"Source: {_audio_src}", anchor="w").pack(fill="x")
             return
         if definition.get("type") == "signal":
             _sig_ms = (

@@ -1,7 +1,7 @@
 # Razer Ornata V3 X Native Tools
 
 > [!WARNING]
-> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects -- including **Very Fast** theme speeds, **Morse Code** signaling, and rapid **WoW theme accents/flashes** -- may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
+> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects -- including **Very Fast** theme speeds, **Audio Reactive** lighting, **Morse Code** signaling, and rapid **WoW theme accents/flashes** -- may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
 
 Native GhostBSD/FreeBSD tools for controlling the Razer Ornata V3 X
 keyboard directly through the FreeBSD USB interface.
@@ -361,7 +361,7 @@ itself communicates directly with the FreeBSD USB device.
 
 ## Safety
 
-> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects -- including **Very Fast** theme speeds, **Morse Code** signaling, and rapid **WoW theme accents/flashes**?may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
+> **Photosensitivity / Epilepsy Warning:** Rapidly flashing, pulsing, or high-contrast lighting effects -- including **Very Fast** theme speeds, **Audio Reactive** lighting, **Morse Code** signaling, and rapid **WoW theme accents/flashes** -- may trigger seizures in people with photosensitive epilepsy. Discontinue use immediately if you experience dizziness, visual disturbances, or discomfort.
 
 The project directly accesses the physical keyboard through the FreeBSD USB
 interface detected for the Ornata V3 X.
@@ -407,3 +407,9 @@ Implemented and verified in `v1.1.0`:
 - GUI Macro Manager & Step Editor with global trigger keys, repeat counts, and fixed/recorded delays
 - Cross-platform macro playback via `/dev/uinput` (GhostBSD/FreeBSD) and `SendInput` (Windows)
 - Persistent **Auto-Apply**, **Start / Stop**, and Windows **"Minimize to tray on Exit"** GUI controls
+Implemented in `v1.2.0`:
+
+- Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
+- Configurable **Sensitivity** (30%–250%), sampling **Speed** presets (20ms–65ms), and **Effect Pulse** target theme/effect linking
+- Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio/OSS (`parec`)
+- In-app photosensitivity warnings across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors
