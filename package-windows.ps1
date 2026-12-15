@@ -10,7 +10,8 @@ Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $zipOut -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $appDir -Force | Out-Null
 
-Copy-Item *.py, *.exe, *.tsv, *.txt, *.ico -Destination $appDir -Force
+Copy-Item *.exe, *.tsv, *.txt, *.ico -Destination $appDir -Force
+git ls-files "*.py" | ForEach-Object { Copy-Item $_ -Destination $appDir -Force }
 foreach ($sub in @("palettes", "wow-themes", "win32")) {
     if (Test-Path $sub) {
         Copy-Item $sub -Destination (Join-Path $appDir $sub) -Recurse -Force
