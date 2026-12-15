@@ -1210,6 +1210,15 @@ def open_custom_effects(
         sc = tk.Scale(row, from_=30, to=250, orient="horizontal", showvalue=False, variable=audio_sens_var, command=on_slide)
         sc.pack(side="left", fill="x", expand=True)
 
+        tk.Label(
+            sf,
+            text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
+            fg="#b45309",
+            wraplength=420,
+            justify="left",
+            font=("TkDefaultFont", 8)
+        ).pack(anchor="w", padx=10, pady=(0, 8))
+
     def build_settings():
         nonlocal loading_saved_settings
 
@@ -1519,6 +1528,9 @@ def open_custom_effects(
             text=f"Speed: {speed_var.get()}",
             anchor="w"
         ).pack(fill="x")
+
+        if definition.get("type") in ("procedural", "palette", "wow-theme"):
+            tk.Label(info_frame, text="Speed Role: Theme speed", anchor="w").pack(fill="x")
 
         if definition["status"] == "investigation":
             status_var.set(

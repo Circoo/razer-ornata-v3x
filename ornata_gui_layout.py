@@ -665,13 +665,25 @@ def build_gui(
     effect_display_var = tk.StringVar()
     def _sync_effect_display(*_args):
         txt = effect_value_var.get().strip()
-        for sp_name in ("Very Slow", "Very Fast", "Slow", "Normal", "Fast"):
-            txt = (
-                txt.replace(f" ({sp_name})", "")
-                .replace(f"({sp_name}, ", "(")
-                .replace(f", {sp_name})", ")")
-                .replace(f"({sp_name})", "")
-            )
+        if "Audio Reactive" in txt and "(" in txt and ")" in txt:
+            inner = txt.split("(", 1)[1].rsplit(")", 1)[0]
+            parts = [x.strip() for x in inner.split(",")]
+            mode_or_theme = parts[-1] if parts else ""
+            if mode_or_theme == "Effect Pulse":
+                try:
+                    from ornata_gui_audio import get_last_target_effect
+                    _, mode_or_theme = get_last_target_effect()
+                except Exception:
+                    pass
+            txt = f"Custom: Audio Reactive ({mode_or_theme})" if mode_or_theme else "Custom: Audio Reactive"
+        else:
+            for sp_name in ("Very Slow", "Very Fast", "Slow", "Normal", "Fast"):
+                txt = (
+                    txt.replace(f" ({sp_name})", "")
+                    .replace(f"({sp_name}, ", "(")
+                    .replace(f", {sp_name})", ")")
+                    .replace(f"({sp_name})", "")
+                )
         effect_display_var.set(txt.strip())
     effect_value_var.trace_add("write", _sync_effect_display)
     _sync_effect_display()
