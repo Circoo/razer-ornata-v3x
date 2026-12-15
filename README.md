@@ -401,6 +401,9 @@ Implemented and verified in `v1.0.0`:
 - Event-driven **Typing** reactive hue-shift effect and **Morse Code** signal effect
 - Hardware `Fn + F9` (Macro LED) and `Fn + F10` (Game Mode LED) hotkey support
 
-Planned for a future release (`v1.1.0`):
+Implemented and verified in `v1.1.0`:
 
-- On-the-fly macro recording and playback UI/backend
+- Hardware (`Fn + F9`) and GUI macro recorder with blinking **M** LED (`0x07`) and JSON profile storage in `macros/`
+- GUI Macro Manager & Step Editor with global trigger keys, repeat counts, and fixed/recorded delays
+- Cross-platform macro playback via `/dev/uinput` (GhostBSD/FreeBSD) and `SendInput` (Windows)
+- Persistent **Auto-Apply**, **Start / Stop**, and Windows **"Minimize to tray on Exit"** GUI controls
