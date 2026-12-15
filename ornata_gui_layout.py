@@ -271,7 +271,7 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x715")
+    root.geometry("480x745")
     root.resizable(False, False)
 
     title = tk.Label(
@@ -812,6 +812,18 @@ def build_gui(
         pady=15
     )
 
+    minimize_to_tray_var = tk.BooleanVar(value=True)
+
+    tray_option_frame = tk.Frame(bottom_frame)
+    tray_option_frame.pack(anchor="e", pady=(0, 6))
+
+    minimize_to_tray_check = tk.Checkbutton(
+        tray_option_frame,
+        text="Minimize to tray on Exit",
+        variable=minimize_to_tray_var
+    )
+    minimize_to_tray_check.pack(side="right")
+
     bottom_button_frame = tk.Frame(bottom_frame)
 
     bottom_button_frame.pack(
@@ -886,4 +898,5 @@ def build_gui(
         num_lock_slider,
         caps_lock_slider,
         scroll_lock_slider,
+        minimize_to_tray_var,
     )

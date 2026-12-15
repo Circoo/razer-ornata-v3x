@@ -146,6 +146,25 @@ def save_effect(effect):
 
 
 saved_effect = load_saved_effect()
+
+TRAY_EXIT_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/minimize_to_tray"
+)
+
+def load_minimize_to_tray():
+    try:
+        with open(TRAY_EXIT_STATE_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip() != "0"
+    except OSError:
+        return True
+
+def save_minimize_to_tray(enabled):
+    try:
+        os.makedirs(os.path.dirname(TRAY_EXIT_STATE_FILE), exist_ok=True)
+        with open(TRAY_EXIT_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write("1\n" if enabled else "0\n")
+    except OSError:
+        pass
 updating_controls = False
 
 brightness_after_id = None
@@ -641,7 +660,36 @@ def set_builtin_effect():
     message_value_var.set("")
     set_effect()
 
+def _hide_window_to_tray():
+    for child in list(root.winfo_children()):
+        if isinstance(child, tk.Toplevel) and child.winfo_exists():
+            try:
+                handler = child.protocol("WM_DELETE_WINDOW")
+                if callable(handler):
+                    handler()
+                else:
+                    child.destroy()
+            except Exception:
+                try:
+                    child.destroy()
+                except Exception:
+                    pass
+    try:
+        import socket
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+            s.settimeout(0.5)
+            s.connect("/tmp/razer-ornata.sock")
+            s.sendall(b"win32-tray 1\n")
+            s.recv(32)
+    except Exception:
+        pass
+    root.withdraw()
+
 def exit_gui():
+    if sys.platform == "win32" and minimize_to_tray_var.get():
+        _hide_window_to_tray()
+        return
+
     run_backend("ornata-shutdown")
     root.destroy()
 
@@ -677,6 +725,7 @@ lock_states = read_lock_states()
     num_lock_slider,
     caps_lock_slider,
     scroll_lock_slider,
+    minimize_to_tray_var,
 ) = build_gui(
     root,
     current_color,
