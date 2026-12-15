@@ -407,9 +407,10 @@ Implemented and verified in `v1.1.0`:
 - GUI Macro Manager & Step Editor with global trigger keys, repeat counts, and fixed/recorded delays
 - Cross-platform macro playback via `/dev/uinput` (GhostBSD/FreeBSD) and `SendInput` (Windows)
 - Persistent **Auto-Apply**, **Start / Stop**, and Windows **"Minimize to tray on Exit"** GUI controls
+
 Implemented in `v1.2.0`:
 
 - Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
-- Configurable **Sensitivity** (30%–250%), sampling **Speed** presets (20ms–65ms), and **Effect Pulse** target theme/effect linking
+- Configurable **Sensitivity** (30%-250%), sampling **Speed** presets (20ms-65ms), and **Effect Pulse** target theme/effect linking
 - Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio/OSS (`parec`)
 - In-app photosensitivity warnings across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors
