@@ -26,6 +26,27 @@ def style_push_button(button):
         )
     )
 
+
+def _win_outer_inset(w):
+    try:
+        import os, ctypes
+        from ctypes import wintypes
+        if os.name != "nt":
+            return 0, 0
+        hwnd = int(w.winfo_id())
+        ga_root = ctypes.windll.user32.GetAncestor(hwnd, 2)
+        if ga_root:
+            hwnd = ga_root
+        rect = wintypes.RECT()
+        if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            left_pad = w.winfo_x() - rect.left
+            right_pad = rect.right - (w.winfo_x() + w.winfo_width())
+            return max(0, left_pad), max(0, right_pad)
+    except Exception:
+        pass
+    return 0, 0
+
+
 def attach_dockable_window(root, child, match_height=True, slot=1):
     if not hasattr(root, "_docked_children"):
         root._docked_children = []
@@ -37,26 +58,24 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
 
     def _is_normal_onscreen(w):
         try:
-            return w.winfo_exists() and w.state() == "normal" and w.winfo_x() > -10000 and w.winfo_y() > -10000
+            if not w.winfo_exists():
+                return False
+            w.update_idletasks()
+            return w.state() == "normal" and w.winfo_x() > -10000 and w.winfo_y() > -10000
         except Exception:
             return False
 
-    def _w_width(w):
+    def _w_size(w):
         w.update_idletasks()
-        cw = w.winfo_width()
-        rw = w.winfo_reqwidth()
-        return max(cw, rw) if cw > 1 else rw
-
-    def _frame_gap(w):
-        # Compensate for invisible Windows 10/11 DWM drop-shadow border (~7px each side)
-        try:
-            b = w.winfo_rootx() - w.winfo_x()
-            return max(0, (b * 2) - 2) if b > 2 else 0
-        except Exception:
-            return 0
+        cw = max(w.winfo_width(), w.winfo_reqwidth())
+        ch = max(w.winfo_height(), w.winfo_reqheight())
+        return cw, ch
 
     def _step_x(w):
-        return _w_width(w) + _frame_gap(w)
+        cw, _ = _w_size(w)
+        lp, rp = _win_outer_inset(w)
+        vis_pad = max(0, (lp + rp) - 14) if (lp + rp) >= 14 else (lp + rp)
+        return cw + vis_pad
 
     def _side_docked(side):
         valid = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
@@ -86,32 +105,54 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         if not _is_normal_onscreen(root):
             return
         root.update_idletasks()
+        rw, rh = _w_size(root)
         y = root.winfo_y()
-        rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
+        sw = root.winfo_screenwidth()
 
-        cur_r = root.winfo_x() + _step_x(root)
-        for w in _side_docked("right"):
-            if not _is_normal_onscreen(w):
-                continue
+        r_wins = [w for w in _side_docked("right") if w.winfo_exists() and w.state() == "normal"]
+        l_wins = [w for w in _side_docked("left") if w.winfo_exists() and w.state() == "normal"]
+
+        # If all right-side windows won't fit together on screen even at x=0, move overflow panel to left side
+        total_r = sum(_step_x(w) for w in r_wins)
+        if len(r_wins) > 1 and (_step_x(root) + total_r) > sw:
+            overflow = r_wins.pop()
+            overflow._dock_state["side"] = "left"
+            l_wins.append(overflow)
+            total_r = sum(_step_x(w) for w in r_wins)
+
+        total_l = sum(_step_x(w) for w in l_wins)
+        rx = root.winfo_x()
+        if total_l > 0 and rx < total_l:
+            rx = total_l
+            root.geometry(f"{rw}x{rh}+{rx}+{y}")
+            root.update_idletasks()
+            rx = root.winfo_x()
+        if total_r > 0 and (rx + _step_x(root) + total_r) > sw:
+            new_rx = max(total_l, sw - _step_x(root) - total_r)
+            if new_rx != rx:
+                root.geometry(f"{rw}x{rh}+{new_rx}+{y}")
+                root.update_idletasks()
+                rx = root.winfo_x()
+
+        cur_r = rx + _step_x(root)
+        for w in r_wins:
             st = w._dock_state
             st["syncing"] = True
             try:
-                cw = _w_width(w)
-                ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
+                cw, ch0 = _w_size(w)
+                ch = rh if match_height else ch0
                 w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
                 cur_r += _step_x(w)
             finally:
                 st["syncing"] = False
 
-        cur_l = root.winfo_x()
-        for w in _side_docked("left"):
-            if not _is_normal_onscreen(w):
-                continue
+        cur_l = rx
+        for w in l_wins:
             st = w._dock_state
             st["syncing"] = True
             try:
-                cw = _w_width(w)
-                ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
+                cw, ch0 = _w_size(w)
+                ch = rh if match_height else ch0
                 cur_l -= _step_x(w)
                 w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
             finally:
@@ -194,6 +235,6 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     child.bind("<ButtonRelease-1>", lambda _e: child.after(30, _check_snap), add="+")
     child.bind("<Destroy>", _cleanup, add="+")
 
-    child.after(10, _reflow_all)
-    child.after(90, _reflow_all)
+    child.after(20, _reflow_all)
+    child.after(180, _reflow_all)
     return _reflow_all
