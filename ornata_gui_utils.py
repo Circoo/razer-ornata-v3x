@@ -77,6 +77,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
                     st["side"] = "left"
                     tx = rx - _step_x(w)
 
+            tx = max(0, min(tx, max(0, sw - cw)))
             w.geometry(f"{cw}x{ch}+{tx}+{ry}")
         finally:
             st["syncing"] = False
