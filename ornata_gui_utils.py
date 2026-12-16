@@ -27,26 +27,6 @@ def style_push_button(button):
     )
 
 
-def _win_outer_inset(w):
-    try:
-        import os, ctypes
-        from ctypes import wintypes
-        if os.name != "nt":
-            return 0, 0
-        hwnd = int(w.winfo_id())
-        ga_root = ctypes.windll.user32.GetAncestor(hwnd, 2)
-        if ga_root:
-            hwnd = ga_root
-        rect = wintypes.RECT()
-        if ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect)):
-            left_pad = w.winfo_x() - rect.left
-            right_pad = rect.right - (w.winfo_x() + w.winfo_width())
-            return max(0, left_pad), max(0, right_pad)
-    except Exception:
-        pass
-    return 0, 0
-
-
 def attach_dockable_window(root, child, match_height=True, slot=1):
     if not hasattr(root, "_docked_children"):
         root._docked_children = []
@@ -70,9 +50,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
 
     def _step_x(w):
         cw, _ = _w_size(w)
-        lp, rp = _win_outer_inset(w)
-        vis_pad = -(lp + rp) + 14 if (lp + rp) >= 14 else 2
-        return cw + vis_pad
+        return cw + 2
 
     def _place_child(w):
         if not _is_normal_onscreen(root) or not w.winfo_exists():
