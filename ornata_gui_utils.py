@@ -123,7 +123,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         if total_r > 0 and (rx + _step_x(root) + total_r) > sw:
             new_rx = max(total_l, sw - _step_x(root) - total_r)
             if new_rx < rx:
-                root.geometry(f"{rw}x{rh}+{new_rx}+{y}")
+                import time; root._dock_last_root_move = time.monotonic(); root.geometry(f"{rw}x{rh}+{new_rx}+{y}")
                 root.update_idletasks()
                 rx = root.winfo_x()
 
@@ -186,7 +186,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     def _on_root_cfg(event):
         if event.widget is root and _is_normal_onscreen(root):
             import time
-            state["last_root_move"] = time.monotonic()
+            root._dock_last_root_move = time.monotonic()
             _reflow_all()
 
     def _on_root_map(event):
@@ -197,7 +197,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         import time
         if event.widget is not child or state["syncing"] or not _is_normal_onscreen(root) or not _is_normal_onscreen(child):
             return
-        if (time.monotonic() - state["last_root_move"]) < 0.35:
+        if (time.monotonic() - getattr(root, "_dock_last_root_move", 0.0)) < 0.55:
             return
         if state["side"] is not None:
             exp_x, exp_y = _expected_pos(state["side"])
