@@ -53,15 +53,12 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     root._docked_children = [w for w in root._docked_children if w.winfo_exists() and w is not child]
     root._docked_children.append(child)
 
-    state = {"syncing": False, "side": "right", "order": float(slot), "snap_job": None, "last_root_move": 0.0}
+    state = {"syncing": False, "side": "right", "user_moved": False}
     child._dock_state = state
 
     def _is_normal_onscreen(w):
         try:
-            if not w.winfo_exists():
-                return False
-            w.update_idletasks()
-            return w.state() == "normal" and w.winfo_x() > -10000 and w.winfo_y() > -10000
+            return w.winfo_exists() and w.state() == "normal" and w.winfo_x() > -10000 and w.winfo_y() > -10000
         except Exception:
             return False
 
@@ -77,116 +74,44 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         vis_pad = max(0, (lp + rp) - 14) if (lp + rp) >= 14 else (lp + rp)
         return cw + vis_pad
 
-    def _side_docked(side):
-        valid = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
-        root._docked_children = valid
-        return sorted(
-            [w for w in valid if getattr(w, "_dock_state", {}).get("side") == side],
-            key=lambda w: getattr(w, "_dock_state", {}).get("order", 1.0)
-        )
+    def _place_child(w):
+        if not _is_normal_onscreen(root) or not w.winfo_exists():
+            return
+        st = getattr(w, "_dock_state", None)
+        if not st or st["side"] is None or st["syncing"]:
+            return
+        st["syncing"] = True
+        try:
+            rw, rh = _w_size(root)
+            cw, ch0 = _w_size(w)
+            ch = rh if match_height else ch0
+            rx, ry = root.winfo_x(), root.winfo_y()
+            sw = root.winfo_screenwidth()
 
-    def _expected_pos(side):
-        y = root.winfo_y()
-        if side == "left":
-            exp_x = root.winfo_x()
-            for prev in _side_docked("left"):
-                exp_x -= _step_x(prev)
-                if prev is child:
-                    break
-            return exp_x, y
-        exp_x = root.winfo_x() + _step_x(root)
-        for prev in _side_docked("right"):
-            if prev is child:
-                break
-            exp_x += _step_x(prev)
-        return exp_x, y
+            if st["side"] == "left":
+                tx = rx - _step_x(w)
+                if tx < 0 and (rx + _step_x(root) + _step_x(w)) <= sw:
+                    st["side"] = "right"
+                    tx = rx + _step_x(root)
+            else:
+                tx = rx + _step_x(root)
+                if (tx + _step_x(w)) > sw and (rx - _step_x(w)) >= 0:
+                    st["side"] = "left"
+                    tx = rx - _step_x(w)
+
+            w.geometry(f"{cw}x{ch}+{tx}+{ry}")
+        finally:
+            st["syncing"] = False
 
     def _reflow_all():
-        if not _is_normal_onscreen(root):
-            return
-        root.update_idletasks()
-        rw, rh = _w_size(root)
-        y = root.winfo_y()
-        sw = root.winfo_screenwidth()
-
-        r_wins = [w for w in _side_docked("right") if w.winfo_exists() and w.state() == "normal"]
-        l_wins = [w for w in _side_docked("left") if w.winfo_exists() and w.state() == "normal"]
-
-        total_r = sum(_step_x(w) for w in r_wins)
-        total_l = sum(_step_x(w) for w in l_wins)
-        rx = root.winfo_x()
-        if total_l > 0 and rx < total_l:
-            rx = total_l
-            root.geometry(f"{rw}x{rh}+{rx}+{y}")
-            root.update_idletasks()
-            rx = root.winfo_x()
-        if total_r > 0 and (rx + _step_x(root) + total_r) > sw:
-            new_rx = max(total_l, sw - _step_x(root) - total_r)
-            if new_rx < rx:
-                import time; root._dock_last_root_move = time.monotonic(); root.geometry(f"{rw}x{rh}+{new_rx}+{y}")
-                root.update_idletasks()
-                rx = root.winfo_x()
-
-        cur_r = rx + _step_x(root)
-        for w in r_wins:
-            st = w._dock_state
-            st["syncing"] = True
-            try:
-                cw, ch0 = _w_size(w)
-                ch = rh if match_height else ch0
-                w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
-                cur_r += _step_x(w)
-            finally:
-                st["syncing"] = False
-
-        cur_l = rx
-        for w in l_wins:
-            st = w._dock_state
-            st["syncing"] = True
-            try:
-                cw, ch0 = _w_size(w)
-                ch = rh if match_height else ch0
-                cur_l -= _step_x(w)
-                w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
-            finally:
-                st["syncing"] = False
-
-    def _check_snap():
-        state["snap_job"] = None
-        if state["syncing"] or not _is_normal_onscreen(child) or not _is_normal_onscreen(root):
-            return
-        y = root.winfo_y()
-        if abs(child.winfo_y() - y) > 90:
-            return
-        cx = child.winfo_x()
-
-        targets = []
-        r_list = [w for w in _side_docked("right") if _is_normal_onscreen(w) and w is not child]
-        l_list = [w for w in _side_docked("left") if _is_normal_onscreen(w) and w is not child]
-
-        targets.append((root.winfo_x() + _step_x(root), "right", (r_list[0]._dock_state["order"] - 1.0) if r_list else 0.0))
-        targets.append((root.winfo_x() - _step_x(child), "left", (l_list[0]._dock_state["order"] - 1.0) if l_list else 0.0))
-
-        cur_r = root.winfo_x() + _step_x(root)
-        for w in r_list:
-            cur_r += _step_x(w)
-            targets.append((cur_r, "right", w._dock_state["order"] + 1.0))
-
-        cur_l = root.winfo_x()
-        for w in l_list:
-            cur_l -= _step_x(w)
-            targets.append((cur_l - _step_x(child), "left", w._dock_state["order"] + 1.0))
-
-        best = min(targets, key=lambda t: abs(cx - t[0]))
-        if abs(cx - best[0]) <= 50:
-            state["side"] = best[1]
-            state["order"] = best[2]
-            _reflow_all()
+        for w in list(getattr(root, "_docked_children", [])):
+            if not w.winfo_exists():
+                root._docked_children.remove(w)
+                continue
+            _place_child(w)
 
     def _on_root_cfg(event):
         if event.widget is root and _is_normal_onscreen(root):
-            import time
-            root._dock_last_root_move = time.monotonic()
             _reflow_all()
 
     def _on_root_map(event):
@@ -194,22 +119,29 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             root.after(60, _reflow_all)
 
     def _on_child_cfg(event):
-        import time
-        if event.widget is not child or state["syncing"] or not _is_normal_onscreen(root) or not _is_normal_onscreen(child):
-            return
-        if (time.monotonic() - getattr(root, "_dock_last_root_move", 0.0)) < 0.55:
+        if event.widget is not child or state["syncing"] or not _is_normal_onscreen(root):
             return
         if state["side"] is not None:
-            exp_x, exp_y = _expected_pos(state["side"])
-            if abs(child.winfo_x() - exp_x) > 45 or abs(child.winfo_y() - exp_y) > 45:
+            rx, ry = root.winfo_x(), root.winfo_y()
+            exp_x = (rx - _step_x(child)) if state["side"] == "left" else (rx + _step_x(root))
+            if abs(child.winfo_x() - exp_x) > 35 or abs(child.winfo_y() - ry) > 35:
                 state["side"] = None
-                _reflow_all()
-        if state["snap_job"] is not None:
-            try:
-                child.after_cancel(state["snap_job"])
-            except Exception:
-                pass
-        state["snap_job"] = child.after(120, _check_snap)
+
+    def _check_snap(_event=None):
+        if state["syncing"] or not _is_normal_onscreen(child) or not _is_normal_onscreen(root):
+            return
+        rx, ry = root.winfo_x(), root.winfo_y()
+        if abs(child.winfo_y() - ry) > 85:
+            return
+        cx = child.winfo_x()
+        right_x = rx + _step_x(root)
+        left_x = rx - _step_x(child)
+        if abs(cx - right_x) <= 55:
+            state["side"] = "right"
+            _place_child(child)
+        elif abs(cx - left_x) <= 55:
+            state["side"] = "left"
+            _place_child(child)
 
     def _cleanup(_event=None):
         if hasattr(root, "_docked_children") and child in root._docked_children:
@@ -219,8 +151,6 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             root.unbind("<Map>", bind_m)
         except Exception:
             pass
-        if root.winfo_exists():
-            root.after(10, _reflow_all)
 
     bind_r = root.bind("<Configure>", _on_root_cfg, add="+")
     bind_m = root.bind("<Map>", _on_root_map, add="+")
@@ -228,6 +158,6 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     child.bind("<ButtonRelease-1>", lambda _e: child.after(30, _check_snap), add="+")
     child.bind("<Destroy>", _cleanup, add="+")
 
-    child.after(20, _reflow_all)
-    child.after(180, _reflow_all)
+    child.after(15, lambda: (_place_child(child), child.lift()))
+    child.after(120, lambda: (_place_child(child), child.lift()))
     return _reflow_all
