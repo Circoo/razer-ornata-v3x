@@ -148,6 +148,24 @@ def save_effect(effect):
 
 saved_effect = load_saved_effect()
 
+FN_HOTKEYS_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/fn_hotkeys"
+)
+
+def load_fn_hotkeys():
+    try:
+        with open(FN_HOTKEYS_STATE_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip() == "1"
+    except OSError:
+        return False
+
+def save_fn_hotkeys(enabled):
+    try:
+        os.makedirs(os.path.dirname(FN_HOTKEYS_STATE_FILE), exist_ok=True)
+        with open(FN_HOTKEYS_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write("1\n" if enabled else "0\n")
+    except OSError:
+        pass
 TRAY_EXIT_STATE_FILE = os.path.expanduser(
     "~/.config/razer-ornata-v3x/minimize_to_tray"
 )
@@ -729,6 +747,7 @@ lock_states = read_lock_states()
     caps_lock_slider,
     scroll_lock_slider,
     minimize_to_tray_var,
+    fn_hotkeys_var,
 ) = build_gui(
     root,
     current_color,
@@ -756,6 +775,17 @@ lock_states = read_lock_states()
     exit_gui,
 )
 
+def _apply_fn_hotkeys_setting(enabled, persist=True):
+    if persist:
+        save_fn_hotkeys(enabled)
+    run_backend("ornata-fn-hotkeys-on" if enabled else "ornata-fn-hotkeys-off")
+
+fn_hotkeys_var.set(load_fn_hotkeys())
+_apply_fn_hotkeys_setting(bool(fn_hotkeys_var.get()), persist=False)
+fn_hotkeys_var.trace_add(
+    "write",
+    lambda *_: _apply_fn_hotkeys_setting(bool(fn_hotkeys_var.get()), persist=True),
+)
 minimize_to_tray_var.set(load_minimize_to_tray())
 minimize_to_tray_var.trace_add(
     "write",

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import sys
 import tkinter as tk
 from tkinter import ttk
 from ornata_gui_utils import style_push_button
@@ -752,17 +753,26 @@ def build_gui(
         pady=15
     )
 
+    fn_hotkeys_var = tk.BooleanVar(value=False)
     minimize_to_tray_var = tk.BooleanVar(value=True)
 
     tray_option_frame = tk.Frame(bottom_frame)
-    tray_option_frame.pack(anchor="e", pady=(0, 6))
+    tray_option_frame.pack(fill="x", pady=(0, 6))
 
-    minimize_to_tray_check = tk.Checkbutton(
+    fn_hotkeys_check = tk.Checkbutton(
         tray_option_frame,
-        text="Minimize to tray on Exit",
-        variable=minimize_to_tray_var
+        text="Fn+F9/F10 hotkeys (Off recommended)",
+        variable=fn_hotkeys_var
     )
-    minimize_to_tray_check.pack(side="right")
+    fn_hotkeys_check.pack(side="left")
+
+    if sys.platform == "win32":
+        minimize_to_tray_check = tk.Checkbutton(
+            tray_option_frame,
+            text="Minimize to tray on Exit",
+            variable=minimize_to_tray_var
+        )
+        minimize_to_tray_check.pack(side="right")
 
     bottom_button_frame = tk.Frame(bottom_frame)
 
@@ -839,4 +849,5 @@ def build_gui(
         caps_lock_slider,
         scroll_lock_slider,
         minimize_to_tray_var,
+        fn_hotkeys_var,
     )

@@ -1,4 +1,4 @@
-﻿#include "helper/macro.h"
+#include "helper/macro.h"
 #include "usb.h"
 #include "razer_report.h"
 #include <setupapi.h>
@@ -202,53 +202,38 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
     return CallNextHookEx(nullptr, code, wp, lp);
 }
 
+static std::atomic<bool> g_fn_hotkeys_enabled{false};
+void win32_set_fn_hotkeys_enabled(bool en) {
+    if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
+}
 static void start_fn_hotkey_listener() {
-    set_driver_mode_on();
-    static bool started = false;
-    if (started || g_is_worker) return;
-    started = true;
+    static bool started = false; if (started || g_is_worker) return; started = true;
     std::thread([]() {
-        HHOOK hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
-        WNDCLASSA wc{};
-        wc.lpfnWndProc = tray_wnd_proc;
-        wc.hInstance = GetModuleHandleA(nullptr);
-        wc.lpszClassName = "RazerOrnataNativeTray";
-        RegisterClassA(&wc);
+        WNDCLASSA wc{}; wc.lpfnWndProc = tray_wnd_proc; wc.hInstance = GetModuleHandleA(nullptr); wc.lpszClassName = "RazerOrnataNativeTray"; RegisterClassA(&wc);
         g_tray_hwnd = CreateWindowExA(0, wc.lpszClassName, "", 0, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
-        std::vector<HANDLE> handles;
-        for (const auto& p : g_mi01_paths) {
-            HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr);
-            if (h != INVALID_HANDLE_VALUE) handles.push_back(h);
-        }
-        std::vector<OVERLAPPED> ovs(handles.size());
-        std::vector<std::vector<uint8_t>> bufs(handles.size(), std::vector<uint8_t>(64, 0));
-        std::vector<HANDLE> events(handles.size());
-        for (size_t i = 0; i < handles.size(); ++i) {
-            events[i] = CreateEventA(nullptr, TRUE, FALSE, nullptr);
-            ovs[i].hEvent = events[i];
-            ReadFile(handles[i], bufs[i].data(), (DWORD)bufs[i].size(), nullptr, &ovs[i]);
-        }
+        HHOOK hk = nullptr; std::vector<HANDLE> hs; std::vector<OVERLAPPED> ovs; std::vector<std::vector<uint8_t>> bs; std::vector<HANDLE> evs; bool act = false;
         while (true) {
-            DWORD w = MsgWaitForMultipleObjects((DWORD)events.size(), events.data(), FALSE, 500, QS_ALLINPUT);
-            if (!events.empty() && w >= WAIT_OBJECT_0 && w < WAIT_OBJECT_0 + events.size()) {
-                size_t idx = w - WAIT_OBJECT_0;
-                DWORD n = 0;
-                if (GetOverlappedResult(handles[idx], &ovs[idx], &n, FALSE) && n >= 2) {
-                    if (bufs[idx][0] == 0x04) {
-                        g_fn_down.store(bufs[idx][1] == 0x01);
-                    }
-                }
-                ResetEvent(events[idx]);
-                std::fill(bufs[idx].begin(), bufs[idx].end(), 0);
-                ReadFile(handles[idx], bufs[idx].data(), (DWORD)bufs[idx].size(), nullptr, &ovs[idx]);
+            bool want = g_fn_hotkeys_enabled.load();
+            if (want && !act) {
+                set_driver_mode_on(); hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
+                for (const auto& p : g_mi01_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
+                ovs.assign(hs.size(), OVERLAPPED{}); bs.assign(hs.size(), std::vector<uint8_t>(64, 0)); evs.resize(hs.size());
+                for (size_t i = 0; i < hs.size(); ++i) { evs[i] = CreateEventA(nullptr, TRUE, FALSE, nullptr); ovs[i].hEvent = evs[i]; ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]); }
+                act = true; std::printf("Fn hotkey listener active on %zu HID interface(s)\n", hs.size()); std::fflush(stdout);
+            } else if (!want && act) {
+                if (hk) { UnhookWindowsHookEx(hk); hk = nullptr; }
+                for (size_t i = 0; i < hs.size(); ++i) { CancelIo(hs[i]); CloseHandle(hs[i]); if (evs[i]) CloseHandle(evs[i]); }
+                hs.clear(); ovs.clear(); bs.clear(); evs.clear(); g_fn_down.store(false); act = false;
+                std::printf("Fn hotkey listener stopped\n"); std::fflush(stdout);
             }
-            MSG msg{};
-            while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
-                TranslateMessage(&msg);
-                DispatchMessageW(&msg);
+            DWORD w = MsgWaitForMultipleObjects((DWORD)evs.size(), evs.empty() ? nullptr : evs.data(), FALSE, act ? 500 : 1000, QS_ALLINPUT);
+            if (act && !evs.empty() && w >= WAIT_OBJECT_0 && w < WAIT_OBJECT_0 + evs.size()) {
+                size_t i = w - WAIT_OBJECT_0; DWORD n = 0;
+                if (GetOverlappedResult(hs[i], &ovs[i], &n, FALSE) && n >= 2 && bs[i][0] == 0x04) g_fn_down.store(bs[i][1] == 0x01);
+                ResetEvent(evs[i]); std::fill(bs[i].begin(), bs[i].end(), 0); ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]);
             }
+            MSG msg{}; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
         }
-        if (hk) UnhookWindowsHookEx(hk);
     }).detach();
 }
 static std::string g_last_cmd;

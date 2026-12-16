@@ -30,6 +30,7 @@ int win32_kill(pid_t, int);
 pid_t win32_waitpid(pid_t, int*, int);
 int win32_execl(const char*, const char*, ...);
 pid_t win32_fork(const char* file, int line);
+void win32_set_fn_hotkeys_enabled(bool enabled);
 
 #define fork() win32_fork(__FILE__, __LINE__)
 #define execl win32_execl

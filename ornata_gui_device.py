@@ -50,6 +50,12 @@ def run_backend(program, *args):
     elif program == "ornata-game-led-on":
         command = "game-led on"
 
+    elif program == "ornata-fn-hotkeys-off":
+        command = "fn-hotkeys off"
+
+    elif program == "ornata-fn-hotkeys-on":
+        command = "fn-hotkeys on"
+
     elif program == "ornata-win32-led":
         command = f"win32-led {args[0]} {args[1]}"
 

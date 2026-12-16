@@ -1422,6 +1422,8 @@ static bool parse_decimal(
 // Command dispatch
 // ============================================================
 
+static void set_fn_hotkeys_enabled(bool en);
+
 static void handle_command(
     int client_fd,
     char* command)
@@ -1991,6 +1993,8 @@ static void handle_command(
         send_reply(client_fd, "TYPING_STOP_OK\n");
         return;
     }
+
+    if (std::strcmp(operation, "fn-hotkeys") == 0) { char* st = strtok_r(nullptr, " \t\r\n", &saveptr); if (!st || (std::strcmp(st, "on") != 0 && std::strcmp(st, "off") != 0)) { send_reply(client_fd, "ERROR invalid fn-hotkeys state\n"); return; } set_fn_hotkeys_enabled(std::strcmp(st, "on") == 0); send_reply(client_fd, "FN_HOTKEYS_OK\n"); return; }
 
     if (std::strcmp(operation, "shutdown") == 0) {
         stop_all_effects();
@@ -2643,6 +2647,9 @@ if (std::strcmp(operation, "game-led") == 0) {
 
 #ifndef _WIN32
 static std::atomic<bool> fn_listener_stop{false};
+static std::atomic<bool> fn_hotkeys_enabled{false};
+static std::thread fn_thread;
+static std::mutex fn_thread_mtx;
 
 static void fn_hotkey_listener()
 {
@@ -2723,6 +2730,9 @@ static void fn_hotkey_listener()
     for (int fd : fds)
         close(fd);
 }
+static void set_fn_hotkeys_enabled(bool en) { std::lock_guard<std::mutex> lk(fn_thread_mtx); if (en && !fn_hotkeys_enabled.exchange(true)) { fn_listener_stop.store(false); fn_thread = std::thread(fn_hotkey_listener); } else if (!en && fn_hotkeys_enabled.exchange(false)) { fn_listener_stop.store(true); if (fn_thread.joinable()) fn_thread.join(); std::printf("Fn hotkey listener stopped\n"); std::fflush(stdout); } }
+#else
+static void set_fn_hotkeys_enabled(bool en) { win32_set_fn_hotkeys_enabled(en); }
 #endif
 int main(int argc, char** argv)
 {
@@ -2766,9 +2776,7 @@ int main(int argc, char** argv)
 
     macro_init(set_macro_led, macros_dir);
 
-#ifndef _WIN32
-    std::thread fn_thread(fn_hotkey_listener);
-#endif
+    std::printf("Fn hotkey listener: OFF by default (recommended)\n"); std::fflush(stdout);
 
     int server_fd =
         socket(AF_UNIX, SOCK_STREAM, 0);
@@ -2885,11 +2893,7 @@ int main(int argc, char** argv)
         break;
     }
 
-#ifndef _WIN32
-    fn_listener_stop.store(true);
-    if (fn_thread.joinable())
-        fn_thread.join();
-#endif
+    set_fn_hotkeys_enabled(false);
 
     macro_shutdown();
 
