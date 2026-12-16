@@ -47,6 +47,17 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         rw = w.winfo_reqwidth()
         return max(cw, rw) if cw > 1 else rw
 
+    def _frame_gap(w):
+        # Compensate for invisible Windows 10/11 DWM drop-shadow border (~7px each side)
+        try:
+            b = w.winfo_rootx() - w.winfo_x()
+            return max(0, (b * 2) - 2) if b > 2 else 0
+        except Exception:
+            return 0
+
+    def _step_x(w):
+        return _w_width(w) + _frame_gap(w)
+
     def _side_docked(side):
         valid = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
         root._docked_children = valid
@@ -60,15 +71,15 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         if side == "left":
             exp_x = root.winfo_x()
             for prev in _side_docked("left"):
-                exp_x -= _w_width(prev) + 2
+                exp_x -= _step_x(prev)
                 if prev is child:
                     break
             return exp_x, y
-        exp_x = root.winfo_x() + _w_width(root) + 2
+        exp_x = root.winfo_x() + _step_x(root)
         for prev in _side_docked("right"):
             if prev is child:
                 break
-            exp_x += _w_width(prev) + 2
+            exp_x += _step_x(prev)
         return exp_x, y
 
     def _reflow_all():
@@ -77,11 +88,8 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         root.update_idletasks()
         y = root.winfo_y()
         rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
-        sw = root.winfo_screenwidth()
 
-        cur_r = root.winfo_x() + _w_width(root) + 2
-        cur_l = root.winfo_x()
-
+        cur_r = root.winfo_x() + _step_x(root)
         for w in _side_docked("right"):
             if not _is_normal_onscreen(w):
                 continue
@@ -90,16 +98,12 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             try:
                 cw = _w_width(w)
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
-                # If right side would overflow screen edge, place cleanly on left side instead
-                if cur_r + cw > sw and (cur_l - cw - 2) >= 0:
-                    cur_l -= cw + 2
-                    w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
-                else:
-                    w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
-                    cur_r += cw + 2
+                w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
+                cur_r += _step_x(w)
             finally:
                 st["syncing"] = False
 
+        cur_l = root.winfo_x()
         for w in _side_docked("left"):
             if not _is_normal_onscreen(w):
                 continue
@@ -108,7 +112,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             try:
                 cw = _w_width(w)
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
-                cur_l -= cw + 2
+                cur_l -= _step_x(w)
                 w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
             finally:
                 st["syncing"] = False
@@ -120,25 +124,24 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         y = root.winfo_y()
         if abs(child.winfo_y() - y) > 90:
             return
-        cw = _w_width(child)
         cx = child.winfo_x()
 
         targets = []
         r_list = [w for w in _side_docked("right") if _is_normal_onscreen(w) and w is not child]
         l_list = [w for w in _side_docked("left") if _is_normal_onscreen(w) and w is not child]
 
-        targets.append((root.winfo_x() + _w_width(root) + 2, "right", (r_list[0]._dock_state["order"] - 1.0) if r_list else 0.0))
-        targets.append((root.winfo_x() - cw - 2, "left", (l_list[0]._dock_state["order"] - 1.0) if l_list else 0.0))
+        targets.append((root.winfo_x() + _step_x(root), "right", (r_list[0]._dock_state["order"] - 1.0) if r_list else 0.0))
+        targets.append((root.winfo_x() - _step_x(child), "left", (l_list[0]._dock_state["order"] - 1.0) if l_list else 0.0))
 
-        cur_r = root.winfo_x() + _w_width(root) + 2
+        cur_r = root.winfo_x() + _step_x(root)
         for w in r_list:
-            cur_r += _w_width(w) + 2
+            cur_r += _step_x(w)
             targets.append((cur_r, "right", w._dock_state["order"] + 1.0))
 
         cur_l = root.winfo_x()
         for w in l_list:
-            cur_l -= _w_width(w) + 2
-            targets.append((cur_l - cw - 2, "left", w._dock_state["order"] + 1.0))
+            cur_l -= _step_x(w)
+            targets.append((cur_l - _step_x(child), "left", w._dock_state["order"] + 1.0))
 
         best = min(targets, key=lambda t: abs(cx - t[0]))
         if abs(cx - best[0]) <= 50:
