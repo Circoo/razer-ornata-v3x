@@ -32,7 +32,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     root._docked_children = [w for w in root._docked_children if w.winfo_exists() and w is not child]
     root._docked_children.append(child)
 
-    state = {"syncing": False, "side": "right", "order": float(slot), "ready": False, "snap_job": None}
+    state = {"syncing": False, "side": "right", "order": float(slot), "ready": False, "snap_job": None, "last_root_move": 0.0}
     child._dock_state = state
 
     def _is_normal_onscreen(w):
@@ -108,17 +108,17 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
 
     def _check_snap():
         state["snap_job"] = None
-        if state["syncing"] or state["side"] is not None or not _is_normal_onscreen(child) or not _is_normal_onscreen(root):
+        if state["syncing"] or not _is_normal_onscreen(child) or not _is_normal_onscreen(root):
             return
         y = root.winfo_y()
-        if abs(child.winfo_y() - y) > 55:
+        if abs(child.winfo_y() - y) > 90:
             return
         cw = _w_width(child)
         cx = child.winfo_x()
 
         targets = []
-        r_list = [w for w in _side_docked("right") if _is_normal_onscreen(w)]
-        l_list = [w for w in _side_docked("left") if _is_normal_onscreen(w)]
+        r_list = [w for w in _side_docked("right") if _is_normal_onscreen(w) and w is not child]
+        l_list = [w for w in _side_docked("left") if _is_normal_onscreen(w) and w is not child]
 
         targets.append((root.winfo_x() + _w_width(root) + 2, "right", (r_list[0]._dock_state["order"] - 1.0) if r_list else 0.0))
         targets.append((root.winfo_x() - cw - 2, "left", (l_list[0]._dock_state["order"] - 1.0) if l_list else 0.0))
@@ -134,34 +134,39 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             targets.append((cur_l - cw - 2, "left", w._dock_state["order"] + 1.0))
 
         best = min(targets, key=lambda t: abs(cx - t[0]))
-        if abs(cx - best[0]) <= 36:
+        if abs(cx - best[0]) <= 48:
             state["side"] = best[1]
             state["order"] = best[2]
             _reflow_all()
 
     def _on_root_cfg(event):
         if event.widget is root and _is_normal_onscreen(root):
+            import time
+            state["last_root_move"] = time.monotonic()
             _reflow_all()
 
     def _on_root_map(event):
         if event.widget is root:
-            root.after(40, _reflow_all)
+            root.after(60, _reflow_all)
+            root.after(120, _check_snap)
 
     def _on_child_cfg(event):
+        import time
         if event.widget is not child or state["syncing"] or not state["ready"] or not _is_normal_onscreen(root) or not _is_normal_onscreen(child):
+            return
+        if (time.monotonic() - state["last_root_move"]) < 0.25:
             return
         if state["side"] is not None:
             exp_x, exp_y = _expected_pos(state["side"])
-            if abs(child.winfo_x() - exp_x) > 22 or abs(child.winfo_y() - exp_y) > 22:
+            if abs(child.winfo_x() - exp_x) > 26 or abs(child.winfo_y() - exp_y) > 26:
                 state["side"] = None
                 _reflow_all()
-        else:
-            if state["snap_job"] is not None:
-                try:
-                    child.after_cancel(state["snap_job"])
-                except Exception:
-                    pass
-            state["snap_job"] = child.after(120, _check_snap)
+        if state["snap_job"] is not None:
+            try:
+                child.after_cancel(state["snap_job"])
+            except Exception:
+                pass
+        state["snap_job"] = child.after(100, _check_snap)
 
     def _cleanup(_event=None):
         if hasattr(root, "_docked_children") and child in root._docked_children:
@@ -177,6 +182,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     bind_r = root.bind("<Configure>", _on_root_cfg, add="+")
     bind_m = root.bind("<Map>", _on_root_map, add="+")
     child.bind("<Configure>", _on_child_cfg, add="+")
+    child.bind("<ButtonRelease-1>", lambda _e: child.after(30, _check_snap), add="+")
     child.bind("<Destroy>", _cleanup, add="+")
 
     def _init_dock():
