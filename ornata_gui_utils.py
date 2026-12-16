@@ -71,7 +71,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     def _step_x(w):
         cw, _ = _w_size(w)
         lp, rp = _win_outer_inset(w)
-        vis_pad = max(0, (lp + rp) - 14) if (lp + rp) >= 14 else (lp + rp)
+        vis_pad = -(lp + rp) + 14 if (lp + rp) >= 14 else 2
         return cw + vis_pad
 
     def _place_child(w):
@@ -118,6 +118,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         if event.widget is root:
             root.after(60, _reflow_all)
 
+    state["snap_job"] = None
     def _on_child_cfg(event):
         if event.widget is not child or state["syncing"] or not _is_normal_onscreen(root):
             return
@@ -126,6 +127,13 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             exp_x = (rx - _step_x(child)) if state["side"] == "left" else (rx + _step_x(root))
             if abs(child.winfo_x() - exp_x) > 35 or abs(child.winfo_y() - ry) > 35:
                 state["side"] = None
+        if state["side"] is None:
+            if state["snap_job"] is not None:
+                try:
+                    child.after_cancel(state["snap_job"])
+                except Exception:
+                    pass
+            state["snap_job"] = child.after(140, _check_snap)
 
     def _check_snap(_event=None):
         if state["syncing"] or not _is_normal_onscreen(child) or not _is_normal_onscreen(root):
