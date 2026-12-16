@@ -32,7 +32,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     root._docked_children = [w for w in root._docked_children if w.winfo_exists() and w is not child]
     root._docked_children.append(child)
 
-    state = {"syncing": False, "side": "right", "order": float(slot), "ready": False, "snap_job": None, "last_root_move": 0.0}
+    state = {"syncing": False, "side": "right", "order": float(slot), "snap_job": None, "last_root_move": 0.0}
     child._dock_state = state
 
     def _is_normal_onscreen(w):
@@ -42,8 +42,10 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             return False
 
     def _w_width(w):
+        w.update_idletasks()
         cw = w.winfo_width()
-        return cw if cw > 1 else w.winfo_reqwidth()
+        rw = w.winfo_reqwidth()
+        return max(cw, rw) if cw > 1 else rw
 
     def _side_docked(side):
         valid = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
@@ -75,30 +77,35 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         root.update_idletasks()
         y = root.winfo_y()
         rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
+        sw = root.winfo_screenwidth()
 
         cur_r = root.winfo_x() + _w_width(root) + 2
+        cur_l = root.winfo_x()
+
         for w in _side_docked("right"):
             if not _is_normal_onscreen(w):
                 continue
             st = w._dock_state
             st["syncing"] = True
             try:
-                w.update_idletasks()
                 cw = _w_width(w)
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
-                w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
-                cur_r += cw + 2
+                # If right side would overflow screen edge, place cleanly on left side instead
+                if cur_r + cw > sw and (cur_l - cw - 2) >= 0:
+                    cur_l -= cw + 2
+                    w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
+                else:
+                    w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
+                    cur_r += cw + 2
             finally:
                 st["syncing"] = False
 
-        cur_l = root.winfo_x()
         for w in _side_docked("left"):
             if not _is_normal_onscreen(w):
                 continue
             st = w._dock_state
             st["syncing"] = True
             try:
-                w.update_idletasks()
                 cw = _w_width(w)
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
                 cur_l -= cw + 2
@@ -134,7 +141,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             targets.append((cur_l - cw - 2, "left", w._dock_state["order"] + 1.0))
 
         best = min(targets, key=lambda t: abs(cx - t[0]))
-        if abs(cx - best[0]) <= 48:
+        if abs(cx - best[0]) <= 50:
             state["side"] = best[1]
             state["order"] = best[2]
             _reflow_all()
@@ -148,17 +155,16 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     def _on_root_map(event):
         if event.widget is root:
             root.after(60, _reflow_all)
-            root.after(120, _check_snap)
 
     def _on_child_cfg(event):
         import time
-        if event.widget is not child or state["syncing"] or not state["ready"] or not _is_normal_onscreen(root) or not _is_normal_onscreen(child):
+        if event.widget is not child or state["syncing"] or not _is_normal_onscreen(root) or not _is_normal_onscreen(child):
             return
-        if (time.monotonic() - state["last_root_move"]) < 0.25:
+        if (time.monotonic() - state["last_root_move"]) < 0.35:
             return
         if state["side"] is not None:
             exp_x, exp_y = _expected_pos(state["side"])
-            if abs(child.winfo_x() - exp_x) > 26 or abs(child.winfo_y() - exp_y) > 26:
+            if abs(child.winfo_x() - exp_x) > 45 or abs(child.winfo_y() - exp_y) > 45:
                 state["side"] = None
                 _reflow_all()
         if state["snap_job"] is not None:
@@ -166,7 +172,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
                 child.after_cancel(state["snap_job"])
             except Exception:
                 pass
-        state["snap_job"] = child.after(100, _check_snap)
+        state["snap_job"] = child.after(120, _check_snap)
 
     def _cleanup(_event=None):
         if hasattr(root, "_docked_children") and child in root._docked_children:
@@ -185,9 +191,6 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
     child.bind("<ButtonRelease-1>", lambda _e: child.after(30, _check_snap), add="+")
     child.bind("<Destroy>", _cleanup, add="+")
 
-    def _init_dock():
-        _reflow_all()
-        child.after(150, lambda: state.update({"ready": True}))
-
-    child.after(20, _init_dock)
+    child.after(10, _reflow_all)
+    child.after(90, _reflow_all)
     return _reflow_all
