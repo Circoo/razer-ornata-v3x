@@ -2,7 +2,7 @@ import copy
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from ornata_gui_utils import style_push_button
+from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_macros import (
     KEYCODE_NAMES,
     delete_macro,
@@ -779,5 +779,6 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
+    attach_dockable_window(root, window, match_height=True)
     _reload_macro_list()
     _poll_status()

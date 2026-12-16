@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_utils import style_push_button
+from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
 from ornata_gui_audio import get_last_target_effect, set_target_effect, update_audio_color, update_audio_mode, update_audio_sensitivity, update_audio_speed, update_audio_turbo
@@ -1681,17 +1681,26 @@ def open_custom_effects(
         fill="x"
     )
 
+    options_row = tk.Frame(frame)
+    options_row.pack(fill="x", pady=(10, 0))
+
     auto_apply_check = tk.Checkbutton(
-        frame,
+        options_row,
         text="Auto-Apply",
         variable=auto_apply_var,
         command=on_auto_apply_toggled,
         anchor="w"
     )
-    auto_apply_check.pack(
-        anchor="w",
-        pady=(10, 0)
+    auto_apply_check.pack(side="left")
+
+    dock_var = tk.BooleanVar(value=True)
+    dock_check = tk.Checkbutton(
+        options_row,
+        text="Dock to main window",
+        variable=dock_var,
+        anchor="e"
     )
+    dock_check.pack(side="right")
 
     button_frame = tk.Frame(
         frame
@@ -1767,6 +1776,7 @@ def open_custom_effects(
 
     update_effect_list()
     build_settings()
+    attach_dockable_window(root, window, dock_var=dock_var, match_height=True)
     window.after(120, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):
