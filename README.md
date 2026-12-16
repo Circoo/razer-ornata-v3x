@@ -414,3 +414,4 @@ Implemented in `v1.2.0`:
 - Configurable **Sensitivity** (30%-250%), sampling **Speed** presets (20ms-65ms), and **Effect Pulse** target theme/effect linking
 - Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio/OSS (`parec`)
 - In-app photosensitivity warnings across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors
+- Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead) and Windows-only **Minimize to tray on Exit** option
