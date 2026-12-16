@@ -112,14 +112,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
         r_wins = [w for w in _side_docked("right") if w.winfo_exists() and w.state() == "normal"]
         l_wins = [w for w in _side_docked("left") if w.winfo_exists() and w.state() == "normal"]
 
-        # If all right-side windows won't fit together on screen even at x=0, move overflow panel to left side
         total_r = sum(_step_x(w) for w in r_wins)
-        if len(r_wins) > 1 and (_step_x(root) + total_r) > sw:
-            overflow = r_wins.pop()
-            overflow._dock_state["side"] = "left"
-            l_wins.append(overflow)
-            total_r = sum(_step_x(w) for w in r_wins)
-
         total_l = sum(_step_x(w) for w in l_wins)
         rx = root.winfo_x()
         if total_l > 0 and rx < total_l:
@@ -129,7 +122,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1):
             rx = root.winfo_x()
         if total_r > 0 and (rx + _step_x(root) + total_r) > sw:
             new_rx = max(total_l, sw - _step_x(root) - total_r)
-            if new_rx != rx:
+            if new_rx < rx:
                 root.geometry(f"{rw}x{rh}+{new_rx}+{y}")
                 root.update_idletasks()
                 rx = root.winfo_x()
