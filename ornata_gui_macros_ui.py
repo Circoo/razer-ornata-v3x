@@ -779,6 +779,6 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
-    attach_dockable_window(root, window, match_height=True)
+    attach_dockable_window(root, window, match_height=True, slot=1)
     _reload_macro_list()
     _poll_status()

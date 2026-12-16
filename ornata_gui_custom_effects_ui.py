@@ -1681,26 +1681,17 @@ def open_custom_effects(
         fill="x"
     )
 
-    options_row = tk.Frame(frame)
-    options_row.pack(fill="x", pady=(10, 0))
-
     auto_apply_check = tk.Checkbutton(
-        options_row,
+        frame,
         text="Auto-Apply",
         variable=auto_apply_var,
         command=on_auto_apply_toggled,
         anchor="w"
     )
-    auto_apply_check.pack(side="left")
-
-    dock_var = tk.BooleanVar(value=True)
-    dock_check = tk.Checkbutton(
-        options_row,
-        text="Dock to main window",
-        variable=dock_var,
-        anchor="e"
+    auto_apply_check.pack(
+        anchor="w",
+        pady=(10, 0)
     )
-    dock_check.pack(side="right")
 
     button_frame = tk.Frame(
         frame
@@ -1776,7 +1767,7 @@ def open_custom_effects(
 
     update_effect_list()
     build_settings()
-    attach_dockable_window(root, window, dock_var=dock_var, match_height=True)
+    attach_dockable_window(root, window, match_height=True, slot=0)
     window.after(120, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):

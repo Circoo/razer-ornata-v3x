@@ -26,58 +26,151 @@ def style_push_button(button):
         )
     )
 
-def attach_dockable_window(root, child, dock_var=None, match_height=True):
-    import tkinter as tk
-    if dock_var is None:
-        dock_var = tk.BooleanVar(value=True)
-    state = {"syncing": False}
+def attach_dockable_window(root, child, match_height=True, slot=1):
+    if not hasattr(root, "_docked_children"):
+        root._docked_children = []
+    root._docked_children = [w for w in root._docked_children if w.winfo_exists() and w is not child]
+    root._docked_children.append(child)
 
-    def _sync(*_args):
-        if state["syncing"] or not child.winfo_exists() or not root.winfo_exists():
+    state = {"syncing": False, "side": "right", "order": float(slot), "ready": False, "snap_job": None}
+    child._dock_state = state
+
+    def _w_width(w):
+        cw = w.winfo_width()
+        return cw if cw > 1 else w.winfo_reqwidth()
+
+    def _side_docked(side):
+        valid = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
+        root._docked_children = valid
+        return sorted(
+            [w for w in valid if getattr(w, "_dock_state", {}).get("side") == side],
+            key=lambda w: getattr(w, "_dock_state", {}).get("order", 1.0)
+        )
+
+    def _expected_pos(side):
+        y = root.winfo_y()
+        if side == "left":
+            exp_x = root.winfo_x()
+            for prev in _side_docked("left"):
+                exp_x -= _w_width(prev) + 2
+                if prev is child:
+                    break
+            return exp_x, y
+        exp_x = root.winfo_x() + _w_width(root) + 2
+        for prev in _side_docked("right"):
+            if prev is child:
+                break
+            exp_x += _w_width(prev) + 2
+        return exp_x, y
+
+    def _reflow_all():
+        if not root.winfo_exists():
             return
-        state["syncing"] = True
-        try:
-            root.update_idletasks()
-            child.update_idletasks()
-            cw = child.winfo_width()
-            if cw <= 1:
-                cw = child.winfo_reqwidth()
-            rh = root.winfo_height()
-            if rh <= 1:
-                rh = root.winfo_reqheight()
-            ch = rh if match_height else (child.winfo_height() if child.winfo_height() > 1 else child.winfo_reqheight())
-            if dock_var.get():
-                x = root.winfo_x() + root.winfo_width() + 2
-                y = root.winfo_y()
-                child.geometry(f"{cw}x{ch}+{x}+{y}")
-            elif match_height:
-                child.geometry(f"{cw}x{ch}")
-        finally:
-            state["syncing"] = False
+        root.update_idletasks()
+        y = root.winfo_y()
+        rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
+
+        cur_r = root.winfo_x() + _w_width(root) + 2
+        for w in _side_docked("right"):
+            st = w._dock_state
+            st["syncing"] = True
+            try:
+                w.update_idletasks()
+                cw = _w_width(w)
+                ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
+                w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
+                cur_r += cw + 2
+            finally:
+                st["syncing"] = False
+
+        cur_l = root.winfo_x()
+        for w in _side_docked("left"):
+            st = w._dock_state
+            st["syncing"] = True
+            try:
+                w.update_idletasks()
+                cw = _w_width(w)
+                ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
+                cur_l -= cw + 2
+                w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
+            finally:
+                st["syncing"] = False
+
+    def _check_snap():
+        state["snap_job"] = None
+        if state["syncing"] or state["side"] is not None or not child.winfo_exists() or not root.winfo_exists():
+            return
+        y = root.winfo_y()
+        if abs(child.winfo_y() - y) > 36:
+            return
+        cw = _w_width(child)
+        cx = child.winfo_x()
+
+        # Build candidate snap targets from all currently docked windows + root
+        targets = []
+        r_list = _side_docked("right")
+        l_list = _side_docked("left")
+
+        # Right of root (innermost right)
+        targets.append((root.winfo_x() + _w_width(root) + 2, "right", (r_list[0]._dock_state["order"] - 1.0) if r_list else 0.0))
+        # Left of root (innermost left)
+        targets.append((root.winfo_x() - cw - 2, "left", (l_list[0]._dock_state["order"] - 1.0) if l_list else 0.0))
+
+        # Outer edges of any already-docked right panels
+        cur_r = root.winfo_x() + _w_width(root) + 2
+        for w in r_list:
+            cur_r += _w_width(w) + 2
+            targets.append((cur_r, "right", w._dock_state["order"] + 1.0))
+
+        # Outer edges of any already-docked left panels
+        cur_l = root.winfo_x()
+        for w in l_list:
+            cur_l -= _w_width(w) + 2
+            targets.append((cur_l - cw - 2, "left", w._dock_state["order"] + 1.0))
+
+        best = min(targets, key=lambda t: abs(cx - t[0]))
+        if abs(cx - best[0]) <= 34:
+            state["side"] = best[1]
+            state["order"] = best[2]
+            _reflow_all()
 
     def _on_root_cfg(event):
-        if event.widget is root and dock_var.get():
-            _sync()
+        if event.widget is root:
+            _reflow_all()
 
     def _on_child_cfg(event):
-        if event.widget is not child or state["syncing"] or not root.winfo_exists():
+        if event.widget is not child or state["syncing"] or not state["ready"] or not root.winfo_exists():
             return
-        if not dock_var.get():
-            target_x = root.winfo_x() + root.winfo_width() + 2
-            target_y = root.winfo_y()
-            if abs(child.winfo_x() - target_x) <= 24 and abs(child.winfo_y() - target_y) <= 24:
-                dock_var.set(True)
-
-    bind_r = root.bind("<Configure>", _on_root_cfg, add="+")
-    bind_c = child.bind("<Configure>", _on_child_cfg, add="+")
-    dock_var.trace_add("write", lambda *_: _sync() if dock_var.get() else None)
+        if state["side"] is not None:
+            exp_x, exp_y = _expected_pos(state["side"])
+            if abs(child.winfo_x() - exp_x) > 20 or abs(child.winfo_y() - exp_y) > 20:
+                state["side"] = None
+                _reflow_all()
+        else:
+            if state["snap_job"] is not None:
+                try:
+                    child.after_cancel(state["snap_job"])
+                except Exception:
+                    pass
+            state["snap_job"] = child.after(120, _check_snap)
 
     def _cleanup(_event=None):
+        if hasattr(root, "_docked_children") and child in root._docked_children:
+            root._docked_children.remove(child)
         try:
             root.unbind("<Configure>", bind_r)
         except Exception:
             pass
+        if root.winfo_exists():
+            root.after(10, _reflow_all)
 
+    bind_r = root.bind("<Configure>", _on_root_cfg, add="+")
+    child.bind("<Configure>", _on_child_cfg, add="+")
     child.bind("<Destroy>", _cleanup, add="+")
-    child.after(10, _sync)
-    return dock_var, _sync
+
+    def _init_dock():
+        _reflow_all()
+        child.after(150, lambda: state.update({"ready": True}))
+
+    child.after(20, _init_dock)
+    return _reflow_all
