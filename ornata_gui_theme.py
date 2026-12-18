@@ -20,6 +20,53 @@ COMPACT_HEIGHT = 615
 FRAME_BORDER = 2
 FRAME_RELIEF = "groove"
 
+UI_PADDING = {
+    "Normal": {
+        "window_x": 18,
+        "window_y": 14,
+        "frame_x": 10,
+        "frame_y": 5,
+        "frame_gap": 8,
+        "button_x": 8,
+        "button_y": 4,
+        "control_y": 2,
+    },
+    "Very Small": {
+        "window_x": 8,
+        "window_y": 6,
+        "frame_x": 8,
+        "frame_y": 2,
+        "frame_gap": 4,
+        "button_x": 5,
+        "button_y": 2,
+        "control_y": 1,
+    },
+}
+
+def get_ui_padding(tier=None):
+    t = tier or load_ui_scale_name()
+    return UI_PADDING[COMPACT_TIER if is_compact_mode(t) else "Normal"]
+
+def apply_even_padding(root, tier=None):
+    pad = get_ui_padding(tier)
+    def _walk(w):
+        cls = w.winfo_class()
+        if cls == "LabelFrame":
+            try:
+                w.configure(
+                    bd=FRAME_BORDER,
+                    relief=FRAME_RELIEF,
+                    padx=pad["frame_x"],
+                    pady=pad["frame_y"],
+                )
+                if w.winfo_manager() == "pack":
+                    w.pack_configure(pady=(0, pad["frame_gap"]))
+            except Exception:
+                pass
+        for ch in w.winfo_children():
+            _walk(ch)
+    _walk(root)
+
 
 def load_ui_scale_name():
     try:
@@ -89,27 +136,27 @@ def get_scaled_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tie
 
 
 def style_labelframe(frame, tier=None):
-    is_c = is_compact_mode(tier)
+    pad = get_ui_padding(tier)
     sizes = get_ui_font_sizes(frame, tier)
     try:
         frame.configure(
             font=(sizes["family"], sizes["frame"]),
             bd=FRAME_BORDER,
             relief=FRAME_RELIEF,
-            padx=(8 if is_c else 10),
-            pady=(2 if is_c else 5),
+            padx=pad["frame_x"],
+            pady=pad["frame_y"],
         )
     except Exception:
         pass
 
 
 def style_push_button(button, tier=None):
-    is_c = is_compact_mode(tier)
+    pad = get_ui_padding(tier)
     sizes = get_ui_font_sizes(button, tier)
     try:
         button.configure(
             font=(sizes["family"], sizes["button"], "normal"),
-            pady=(2 if is_c else 4),
+            pady=pad["button_y"],
         )
     except Exception:
         pass
@@ -235,6 +282,7 @@ def apply_ui_scale_fonts(root, name=None):
         root.option_add("*Checkbutton.pady", pad)
         root.option_add("*Label.pady", pad)
         _scale_widget_tree_fonts(root, mult, fam)
+        apply_even_padding(root, tier)
         _apply_uniform_white_inputs(root)
     except Exception:
         pass
