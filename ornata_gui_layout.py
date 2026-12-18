@@ -711,7 +711,7 @@ def build_gui(
 
     fn_hotkeys_var = tk.BooleanVar(value=False)
     fn_hotkeys_frame = tk.Frame(root)
-    fn_hotkeys_frame.pack(before=status_container, fill="x", padx=14, pady=(2, 0))
+    fn_hotkeys_frame.pack(after=status_container, fill="x", padx=14, pady=(2, 0))
     fn_hotkeys_check = tk.Checkbutton(
         fn_hotkeys_frame,
         text="Fn+F9/F10 hotkeys (Off recommended)",
