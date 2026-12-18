@@ -62,6 +62,29 @@ def get_ui_padding(tier=None):
         for k, v in BASE_PADDING.items()
     }
 
+def normalize_section_heights(root, tier=None):
+    ch = get_control_height(tier)
+    is_c = is_compact_mode(tier)
+    def _walk(w):
+        cls = w.winfo_class()
+        if cls == "Canvas":
+            try:
+                cur_h = int(w.cget("height") or 0)
+                if 16 <= cur_h <= 28:
+                    w.configure(height=ch)
+            except Exception:
+                pass
+        elif cls in ("Entry", "TCombobox") and w.master is not None and w.master.winfo_class() in ("LabelFrame", "Frame"):
+            try:
+                if w.winfo_manager() == "pack":
+                    w.pack_configure(ipady=(0 if is_c else 2))
+            except Exception:
+                pass
+        for child in w.winfo_children():
+            _walk(child)
+    _walk(root)
+    normalize_section_heights(root, tier)
+
 def apply_even_padding(root, tier=None):
     pad = get_ui_padding(tier)
     sizes = get_ui_font_sizes(root, tier)
