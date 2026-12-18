@@ -711,7 +711,7 @@ def build_gui(
 
     fn_hotkeys_var = tk.BooleanVar(value=False)
     fn_hotkeys_frame = tk.Frame(root)
-    fn_hotkeys_frame.pack(fill="x", padx=30, pady=(2, 0))
+    fn_hotkeys_frame.pack(fill="x", padx=14, pady=(2, 0))
     fn_hotkeys_check = tk.Checkbutton(
         fn_hotkeys_frame,
         text="Fn+F9/F10 hotkeys (Off recommended)",
@@ -722,9 +722,10 @@ def build_gui(
     bottom_frame = tk.Frame(root)
 
     bottom_frame.pack(
+        side="bottom",
         fill="x",
-        padx=30,
-        pady=(4 if _tier == "Very Small" else 10)
+        padx=14,
+        pady=(4 if _tier == "Very Small" else 8, 6 if _tier == "Very Small" else 12)
     )
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
