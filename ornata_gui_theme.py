@@ -135,21 +135,23 @@ def apply_window_layout(win, tier=None):
                     opx = lay["outer_padx"] if w.master is win else 0
                     w.pack_configure(padx=opx, pady=(0, lay["frame_gap"]))
                 if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
+                    target_h = 36 if is_compact_mode(tier) else 44
+                    ctrl_h = 18 if is_compact_mode(tier) else 22
                     w.pack_propagate(False)
-                    w.configure(height=lay["single_row_height"])
+                    w.configure(height=target_h)
                     for inner in w.winfo_children():
                         icls = inner.winfo_class()
                         if inner.winfo_manager() == "pack":
                             inner.pack_configure(
                                 expand=True,
                                 pady=0,
-                                ipady=(1 if icls == "TCombobox" else 0)
+                                ipady=(2 if icls == "TCombobox" else (1 if icls == "Entry" else 0))
                             )
                         if icls == "Canvas":
-                            inner.configure(height=lay["control_height"])
+                            inner.configure(height=ctrl_h)
                         for sub in inner.winfo_children():
                             if sub.winfo_class() == "Canvas":
-                                sub.configure(height=lay["control_height"])
+                                sub.configure(height=ctrl_h)
             except Exception:
                 pass
         for child in w.winfo_children():
