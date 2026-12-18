@@ -314,7 +314,7 @@ def open_custom_effects(
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode,
-                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=get_toggle_bar_font(window),
                 fill=(
                     "white"
                     if index == selected
@@ -747,7 +747,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=get_toggle_bar_font(window),
                     fill=(
                         "white"
                         if index == selected
@@ -855,7 +855,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=get_toggle_bar_font(window),
                     fill=(
                         "white"
                         if index == selected
@@ -990,7 +990,7 @@ def open_custom_effects(
                         if selected
                         else "black"
                     ),
-                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9)
+                    font=get_toggle_bar_font(window)
                 )
 
 
@@ -1096,7 +1096,7 @@ def open_custom_effects(
             for i, op in enumerate(opts):
                 sel = (audio_mode_var.get() == op)
                 mc.create_rectangle(i*sw, 0, (i+1)*sw, 24, fill="#444444" if sel else "#d3d3d3", outline="#888888")
-                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9))
+                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=get_toggle_bar_font(window))
         def click(ev):
             w = mc.winfo_width()
             if w <= 1: return
@@ -2021,7 +2021,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode.upper(),
-                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=get_toggle_bar_font(window),
                 fill=(
                     "white"
                     if index == selected

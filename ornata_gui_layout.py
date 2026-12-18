@@ -84,7 +84,7 @@ class SegmentedToggle:
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=text,
-                font=("DejaVu Sans", 6 if load_ui_scale_name() == "Very Small" else (7 if True else 9)),
+                font=get_toggle_bar_font(self.canvas),
                 fill=(
                     "white"
                     if index == selected
@@ -201,7 +201,7 @@ class SegmentedSelector:
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=text,
-                font=("DejaVu Sans", 6 if load_ui_scale_name() == "Very Small" else (7 if True else 9)),
+                font=get_toggle_bar_font(self.canvas),
                 fill=(
                     "white"
                     if index == selected
@@ -390,14 +390,8 @@ def build_gui(
         3: "Spectrum"
     }
 
-    effect_buttons = tk.Frame(effect_frame)
-
-    effect_buttons.pack(
-        fill="x"
-    )
-
     effect_selector = SegmentedSelector(
-        effect_buttons,
+        effect_frame,
         effect_positions.values(),
         variable=effect_var,
         command=set_builtin_effect
