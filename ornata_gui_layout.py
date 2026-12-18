@@ -269,23 +269,12 @@ def build_gui(
     apply_ui_scale_fonts(root, _tier)
     mw, mh = setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
 
-    top_bar = tk.Frame(root)
-    top_bar.pack(fill="x", padx=14, pady=(6 if _tier == "Very Small" else 10, 0))
-
-    compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
-    compact_scale_check = tk.Checkbutton(
-        top_bar,
-        text="Compact",
-        variable=compact_scale_var,
-    )
-    compact_scale_check.pack(side="right")
-
     title = tk.Label(
         root,
         text="Razer Ornata V3 X",
         font=("DejaVu Sans", 16 if _tier == "Very Small" else 20, "bold")
     )
-    title.pack(pady=(2 if _tier == "Very Small" else 4, 4 if _tier == "Very Small" else 8))
+    title.pack(pady=(6 if _tier == "Very Small" else 12, 4 if _tier == "Very Small" else 10))
 
     color_frame = create_section_frame(root, "Color", outer_padx=14)
 
@@ -688,11 +677,6 @@ def build_gui(
     tk.Label(macro_pair, text="Macro:", anchor="w").pack(side="left")
     tk.Label(macro_pair, textvariable=macro_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
-    output_pair = tk.Frame(status_body)
-    output_pair.pack(fill="x", pady=1)
-    tk.Label(output_pair, text="Output:", anchor="w").pack(side="left")
-    tk.Label(output_pair, textvariable=status_var, anchor="w").pack(side="left", padx=(5, 0))
-
     fn_hotkeys_var = tk.BooleanVar(value=False)
     fn_hotkeys_frame = tk.Frame(root)
     fn_hotkeys_frame.pack(after=status_container, fill="x", padx=14, pady=(2, 0))
@@ -702,6 +686,32 @@ def build_gui(
         variable=fn_hotkeys_var
     )
     fn_hotkeys_check.pack(side="left")
+
+    status_row = tk.Frame(root)
+    status_row.pack(after=fn_hotkeys_frame, fill="x", padx=14, pady=(4 if _tier == "Very Small" else 8, 0))
+
+    status_left = tk.Frame(status_row)
+    status_left.pack(side="left", fill="x", expand=True)
+
+    tk.Label(
+        status_left,
+        text="Status",
+        font=("TkDefaultFont", 8 if _tier == "Very Small" else 10, "bold")
+    ).pack(anchor="w", pady=(0, 1))
+
+    tk.Label(
+        status_left,
+        textvariable=status_var,
+        anchor="w"
+    ).pack(fill="x")
+
+    compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
+    compact_scale_check = tk.Checkbutton(
+        status_row,
+        text="Compact",
+        variable=compact_scale_var,
+    )
+    compact_scale_check.pack(side="right", anchor="s")
 
     bottom_frame = tk.Frame(root)
 
@@ -743,10 +753,9 @@ def build_gui(
             _b.configure(width=0, padx=(4 if is_c else 10), pady=(2 if is_c else 4))
         root.update_idletasks()
         nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
-        top_bar.pack_configure(pady=(4 if is_c else 10, 0))
-        title.pack_configure(pady=(2 if is_c else 6, 4 if is_c else 14))
+        title.pack_configure(pady=(6 if is_c else 12, 4 if is_c else 10))
         _lay = get_uniform_layout(tier)
-        for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame):
+        for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame, status_row):
             _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
         bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(4 if is_c else 10, 6 if is_c else 12))
         for _eb in effect_frame.winfo_children():
