@@ -138,8 +138,7 @@ def open_custom_effects(
     )
 
     effect_frame.pack(
-        fill="x",
-        pady=(4 if _is_compact_ce else 15, 4 if _is_compact_ce else 8)
+        fill="x"
     )
 
     saved_custom_effects = load_custom_effects_state()
@@ -228,9 +227,7 @@ def open_custom_effects(
     )
 
     generator_frame.pack(
-        fill="x",
-        padx=0,
-        pady=8
+        fill="x"
     )
    # generator_frame.pack_propagate(False)
 
@@ -352,7 +349,7 @@ def open_custom_effects(
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode,
-                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected
@@ -410,13 +407,12 @@ def open_custom_effects(
     info_frame = tk.LabelFrame(
         frame,
         text="Generator information",
-        padx=10,
-        pady=8
+        bd=2,
+        relief="groove"
     )
 
     info_frame.pack(
-        fill="x",
-        pady=(15, 0)
+        fill="x"
     )
 
     wow_theme_button_frame = tk.Frame(frame)
@@ -815,7 +811,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -935,7 +931,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -1070,7 +1066,7 @@ def open_custom_effects(
                         if selected
                         else "black"
                     ),
-                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9)
+                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9)
                 )
 
 
@@ -1178,7 +1174,7 @@ def open_custom_effects(
             for i, op in enumerate(opts):
                 sel = (audio_mode_var.get() == op)
                 mc.create_rectangle(i*sw, 0, (i+1)*sw, 24, fill="#444444" if sel else "#d3d3d3", outline="#888888")
-                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9))
+                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9))
         def click(ev):
             w = mc.winfo_width()
             if w <= 1: return
@@ -2110,7 +2106,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode.upper(),
-                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected

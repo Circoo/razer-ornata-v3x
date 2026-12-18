@@ -48,6 +48,12 @@ def get_ui_padding(tier=None):
 def apply_even_padding(root, tier=None):
     pad = get_ui_padding(tier)
     sizes = get_ui_font_sizes(root, tier)
+    for ch in root.winfo_children():
+        if ch.winfo_class() == "Frame":
+            try:
+                ch.configure(padx=pad["window_x"], pady=pad["window_y"])
+            except Exception:
+                pass
     def _walk(w):
         cls = w.winfo_class()
         if cls == "LabelFrame":
