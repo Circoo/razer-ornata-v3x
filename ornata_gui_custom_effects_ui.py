@@ -2004,19 +2004,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
         pady=(10, 10)
     )
 
-    tk.Label(
-        main_frame,
-        text="Interpolation",
-    ).pack(
-        anchor="w"
-    )
-
-    interpolation_frame = tk.Frame(main_frame)
-
-    interpolation_frame.pack(
-        anchor="w",
-        pady=(4, 10)
-    )
+    interpolation_frame = create_section_frame(main_frame, "Interpolation")
 
     interpolation_width = 105
 
@@ -2102,7 +2090,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     button_frame = tk.Frame(main_frame)
     button_frame.pack(
-        fill="x"
+        fill="x",
+        pady=(4, 0)
     )
 
     save_button = tk.Button(

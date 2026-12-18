@@ -66,6 +66,7 @@ SINGLE_ROW_SECTIONS = (
     "Effect",
     "Built in effects",
     "Theme name",
+    "Palette Name",
     "Color",
     "Brightness",
     "Generator",
@@ -436,7 +437,7 @@ def apply_dynamic_scale_factor(win, mult):
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     win.resizable(True, True)
-    win.minsize(310, 510)
+    win.minsize(min(280, int(base_w * 0.85)), min(220, int(base_h * 0.85)))
     win.maxsize(9999, 9999)
     state = {"job": None, "last": (0, 0)}
 
@@ -535,7 +536,7 @@ def _style_and_scale_popup_editor(editor):
         top_master = editor.master.winfo_toplevel() if editor.master is not None else None
         pw = top_master.winfo_width() if top_master is not None else 0
         w = (COMPACT_MAIN_WIDTH if is_c else MAIN_BASE_WIDTH) if pw <= 120 else pw
-        h = max(295 if is_c else 350, editor.winfo_reqheight() + (24 if is_c else 28))
+        h = editor.winfo_reqheight() + (16 if is_c else 22)
         px = top_master.winfo_x() if top_master is not None else 100
         py = top_master.winfo_y() if top_master is not None else 80
         editor.resizable(True, True)
