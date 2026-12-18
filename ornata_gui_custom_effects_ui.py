@@ -1284,6 +1284,7 @@ def open_custom_effects(
             build_morse_speed_control()
 
         build_generator_info()
+        update_wow_theme_buttons()
 
     def update_wow_theme_buttons():
         add_wow_theme_button.pack_forget()
@@ -1292,8 +1293,15 @@ def open_custom_effects(
         add_palette_button.pack_forget()
         edit_palette_button.pack_forget()
         remove_palette_button.pack_forget()
+        wow_theme_button_frame.pack_forget()
+        palette_button_frame.pack_forget()
 
         if generator_var.get() == "Wow":
+            wow_theme_button_frame.pack(
+                fill="x",
+                after=info_frame,
+                pady=(3 if _is_compact_ce else 8, 0)
+            )
             add_wow_theme_button.pack(
                 side="left",
                 padx=(0, 5)
@@ -1322,6 +1330,11 @@ def open_custom_effects(
             )
 
         elif generator_var.get() == "Palette":
+            palette_button_frame.pack(
+                fill="x",
+                after=info_frame,
+                pady=(3 if _is_compact_ce else 8, 0)
+            )
             add_palette_button.pack(
                 side="left",
                 padx=(0, 5)
