@@ -86,6 +86,72 @@ def normalize_section_heights(root, tier=None):
             _walk(child)
     _walk(root)
     normalize_section_heights(root, tier)
+    apply_window_layout(root, tier)
+
+UNIFORM_LAYOUT = {
+    "outer_padx": 14,
+    "outer_pady": 10,
+    "frame_padx": 10,
+    "frame_pady": 6,
+    "frame_gap": 8,
+    "single_row_height": 46,
+    "control_height": 22,
+}
+
+def get_uniform_layout(tier=None):
+    is_c = is_compact_mode(tier)
+    f_w = COMPACT_FACTORS["window_w"] if is_c else 1.00
+    f_h = COMPACT_FACTORS["window_h"] if is_c else 1.00
+    f_p = COMPACT_FACTORS["padding"] if is_c else 1.00
+    return {
+        "outer_padx": max(8, int(round(UNIFORM_LAYOUT["outer_padx"] * f_w))),
+        "outer_pady": max(6, int(round(UNIFORM_LAYOUT["outer_pady"] * f_p))),
+        "frame_padx": max(6, int(round(UNIFORM_LAYOUT["frame_padx"] * f_p))),
+        "frame_pady": max(4, int(round(UNIFORM_LAYOUT["frame_pady"] * f_p))),
+        "frame_gap": max(5, int(round(UNIFORM_LAYOUT["frame_gap"] * f_p))),
+        "single_row_height": max(34, int(round(UNIFORM_LAYOUT["single_row_height"] * f_h))),
+        "control_height": max(18, int(round(UNIFORM_LAYOUT["control_height"] * f_h))),
+    }
+
+def apply_window_layout(win, tier=None):
+    lay = get_uniform_layout(tier)
+    sizes = get_ui_font_sizes(win, tier)
+    for ch in win.winfo_children():
+        if ch.winfo_class() == "Frame" and ch.winfo_manager() == "pack":
+            try:
+                ch.configure(padx=lay["outer_padx"], pady=lay["outer_pady"])
+            except Exception:
+                pass
+    def _walk(w):
+        cls = w.winfo_class()
+        if cls == "LabelFrame":
+            try:
+                w.configure(
+                    font=(sizes["family"], sizes["frame"]),
+                    bd=FRAME_BORDER,
+                    relief=FRAME_RELIEF,
+                    padx=lay["frame_padx"],
+                    pady=lay["frame_pady"],
+                )
+                if w.winfo_manager() == "pack":
+                    opx = lay["outer_padx"] if w.master is win else 0
+                    w.pack_configure(padx=opx, pady=(0, lay["frame_gap"]))
+                if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
+                    w.pack_propagate(False)
+                    w.configure(height=lay["single_row_height"])
+                    for inner in w.winfo_children():
+                        if inner.winfo_manager() == "pack":
+                            inner.pack_configure(expand=True, pady=0)
+                        if inner.winfo_class() == "Canvas":
+                            inner.configure(height=lay["control_height"])
+                        for sub in inner.winfo_children():
+                            if sub.winfo_class() == "Canvas":
+                                sub.configure(height=lay["control_height"])
+            except Exception:
+                pass
+        for child in w.winfo_children():
+            _walk(child)
+    _walk(win)
 
 def apply_even_padding(root, tier=None):
     pad = get_ui_padding(tier)
