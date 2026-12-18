@@ -401,7 +401,7 @@ def build_gui(
     effect_buttons = tk.Frame(effect_frame)
 
     effect_buttons.pack(
-        padx=10
+        fill="x"
     )
 
     effect_selector = SegmentedSelector(
