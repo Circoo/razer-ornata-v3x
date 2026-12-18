@@ -536,7 +536,7 @@ def _style_and_scale_popup_editor(editor):
         top_master = editor.master.winfo_toplevel() if editor.master is not None else None
         pw = top_master.winfo_width() if top_master is not None else 0
         w = (COMPACT_MAIN_WIDTH if is_c else MAIN_BASE_WIDTH) if pw <= 120 else pw
-        h = editor.winfo_reqheight() + (16 if is_c else 22)
+        h = editor.winfo_reqheight() + (38 if is_c else 48)
         px = top_master.winfo_x() if top_master is not None else 100
         py = top_master.winfo_y() if top_master is not None else 80
         editor.resizable(True, True)
@@ -762,3 +762,33 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
 
     child.after(20, _init_dock)
     return _reflow_all
+
+def create_action_button(parent, text, command, state="normal", width=None, padx=None):
+    import tkinter as tk
+    btn = tk.Button(parent, text=text, command=command, state=state)
+    style_push_button(btn)
+    if width is not None:
+        btn.configure(width=width)
+    if padx is not None:
+        btn.configure(padx=padx)
+    return btn
+
+
+def create_dialog_buttons(parent, on_save, on_cancel, on_apply=None, save_text="Save", cancel_text="Cancel", apply_text="Apply"):
+    import tkinter as tk
+    is_c = is_compact_mode()
+    bar = tk.Frame(parent)
+    bar.pack(fill="x", pady=(6 if is_c else 10, 0))
+    buttons = {}
+    items = []
+    if on_apply is not None:
+        items.append(("apply", apply_text, on_apply))
+    items.append(("save", save_text, on_save))
+    items.append(("cancel", cancel_text, on_cancel))
+    for idx, (key, label, cmd) in enumerate(items):
+        btn = create_action_button(bar, label, cmd)
+        left_pad = 0 if idx == 0 else (3 if is_c else 5)
+        right_pad = 0 if idx == len(items) - 1 else (3 if is_c else 5)
+        btn.pack(side="left", expand=True, fill="x", padx=(left_pad, right_pad))
+        buttons[key] = btn
+    return bar, buttons

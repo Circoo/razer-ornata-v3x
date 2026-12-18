@@ -2082,41 +2082,9 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     draw_interpolation_toggle()
 
-    button_frame = tk.Frame(main_frame)
-    button_frame.pack(
-        fill="x",
-        pady=(4, 0)
-    )
-
-    save_button = tk.Button(
-        button_frame,
-        text="Save",
-        command=save_editor
-    )
-
-    style_push_button(save_button)
-
-    save_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(0, 5)
-    )
-
-
-    cancel_button = tk.Button(
-        button_frame,
-        text="Cancel",
-        command=editor.destroy
-    )
-
-    style_push_button(cancel_button)
-
-    cancel_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(5, 0)
-    )
+    from ornata_gui_widgets import create_dialog_buttons
+    button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
+    save_button = _pal_btns["save"]
+    cancel_button = _pal_btns["cancel"]
 
     name_entry.focus_set()
