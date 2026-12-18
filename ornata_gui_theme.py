@@ -20,32 +20,30 @@ COMPACT_HEIGHT = 615
 FRAME_BORDER = 2
 FRAME_RELIEF = "groove"
 
-UI_PADDING = {
-    "Normal": {
-        "window_x": 18,
-        "window_y": 14,
-        "frame_x": 10,
-        "frame_y": 5,
-        "frame_gap": 8,
-        "button_x": 8,
-        "button_y": 4,
-        "control_y": 2,
-    },
-    "Very Small": {
-        "window_x": 8,
-        "window_y": 6,
-        "frame_x": 8,
-        "frame_y": 2,
-        "frame_gap": 4,
-        "button_x": 5,
-        "button_y": 2,
-        "control_y": 1,
-    },
+BASE_PADDING = {
+    "window_x": 18,
+    "window_y": 14,
+    "frame_x": 10,
+    "frame_y": 5,
+    "frame_gap": 8,
+    "button_x": 8,
+    "button_y": 4,
+    "control_y": 2,
+}
+
+COMPACT_FACTORS = {
+    "window_w": 0.68,
+    "window_h": 0.80,
+    "font": 0.72,
+    "padding": 0.50,
 }
 
 def get_ui_padding(tier=None):
-    t = tier or load_ui_scale_name()
-    return UI_PADDING[COMPACT_TIER if is_compact_mode(t) else "Normal"]
+    factor = COMPACT_FACTORS["padding"] if is_compact_mode(tier) else 1.00
+    return {
+        k: max(1 if k in ("frame_x", "frame_y", "frame_gap", "button_y") else 0, int(round(v * factor)))
+        for k, v in BASE_PADDING.items()
+    }
 
 def apply_even_padding(root, tier=None):
     pad = get_ui_padding(tier)
@@ -130,9 +128,11 @@ def get_ui_font_sizes(root, tier=None):
 
 
 def get_scaled_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
+    w = MACROS_BASE_WIDTH if base_w >= 500 else MAIN_BASE_WIDTH
+    h = BASE_HEIGHT
     if is_compact_mode(tier):
-        return (COMPACT_MACROS_WIDTH if base_w >= 500 else COMPACT_MAIN_WIDTH), COMPACT_HEIGHT
-    return (MACROS_BASE_WIDTH if base_w >= 500 else MAIN_BASE_WIDTH), BASE_HEIGHT
+        return int(round(w * COMPACT_FACTORS["window_w"])), int(round(h * COMPACT_FACTORS["window_h"]))
+    return w, h
 
 
 def style_labelframe(frame, tier=None):
