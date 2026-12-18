@@ -3,6 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
+from ornata_gui_theme import apply_even_padding, create_section_frame
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -296,22 +297,7 @@ def build_gui(
     )
     title.pack(pady=(2 if _tier == "Very Small" else 6, 6 if _tier == "Very Small" else 14))
 
-    color_frame = tk.LabelFrame(
-        root,
-        text="Color",
-        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
-        height=60,
-        bd=2,
-        relief="groove"
-    )
-
-    color_frame.pack(
-        fill="x",
-        padx=30,
-        pady=(3 if _tier == "Very Small" else 8)
-    )
-
-    color_frame.pack_propagate(False)
+    color_frame = create_section_frame(root, "Color", outer_padx=30)
 
     with open(
         "/home/niclas/src/razer-ornata-v3x/ornata-english-colors.txt",
@@ -376,19 +362,7 @@ def build_gui(
         "<KeyRelease>",
         filter_colors
     )
-    brightness_frame = tk.LabelFrame(
-        root,
-        text="Brightness",
-        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
-        bd=2,
-        relief="groove"
-    )
-
-    brightness_frame.pack(
-        fill="x",
-        padx=30,
-        pady=(3 if _tier == "Very Small" else 8)
-    )
+    brightness_frame = create_section_frame(root, "Brightness", outer_padx=30)
 
     brightness_var = tk.StringVar(
         value="100"
@@ -411,19 +385,7 @@ def build_gui(
     )
 
 
-    effect_frame = tk.LabelFrame(
-        root,
-        text="Built in effects",
-        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
-        bd=2,
-        relief="groove"
-    )
-
-    effect_frame.pack(
-        fill="x",
-        padx=30,
-        pady=(3 if _tier == "Very Small" else 8)
-    )
+    effect_frame = create_section_frame(root, "Built in effects", outer_padx=30)
 
     effect_var = tk.StringVar(
         value="Static"
@@ -642,18 +604,7 @@ def build_gui(
 
     # Razer Ornata V3 X status
 
-    status_container = tk.LabelFrame(
-        root,
-        text="Status",
-        bd=2,
-        relief="groove"
-    )
-
-    status_container.pack(
-        fill="x",
-        padx=30,
-        pady=(3 if _tier == "Very Small" else 8)
-    )
+    status_container = create_section_frame(root, "Status", outer_padx=30)
 
     status_body = tk.Frame(status_container)
     status_body.pack(fill="both", expand=True, padx=10, pady=8)
@@ -789,6 +740,7 @@ def build_gui(
         save_ui_scale_name(tier)
         apply_ui_scale_fonts(root, tier)
         apply_dynamic_scale_factor(root, 0.68 if tier == "Very Small" else 1.00)
+        apply_even_padding(root, tier)
         is_c = (tier == "Very Small")
         color_entry.configure(width=(9 if is_c else 16))
         def _set_scales_len(w, ln):
@@ -845,6 +797,7 @@ def build_gui(
             if w.winfo_exists():
                 apply_ui_scale_fonts(w, tier)
                 apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
+                apply_even_padding(w, tier)
                 w.update_idletasks()
                 cw = get_scaled_window_size(root, 520 if "Macros" in w.title() else 480, 770, tier)[0]
                 w.minsize(310, 510); w.maxsize(9999, 9999); w.geometry(f"{cw}x{nh}")

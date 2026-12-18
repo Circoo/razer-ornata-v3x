@@ -65,7 +65,8 @@ def apply_even_padding(root, tier=None):
                     padx=pad["frame_x"],
                     pady=pad["frame_y"],
                 )
-                w.pack_configure(padx=0, pady=(0, pad["frame_gap"]))
+                opx = getattr(w, "_outer_padx", 0)
+                w.pack_configure(padx=opx, pady=(0, pad["frame_gap"]))
             except Exception:
                 pass
         for ch in w.winfo_children():
@@ -156,10 +157,17 @@ def style_labelframe(frame, tier=None):
     except Exception:
         pass
 
-def pack_section_frame(frame, tier=None):
+def create_section_frame(parent, text, outer_padx=0, tier=None):
+    import tkinter as tk
+    lf = tk.LabelFrame(parent, text=text, bd=FRAME_BORDER, relief=FRAME_RELIEF)
+    pack_section_frame(lf, outer_padx=outer_padx, tier=tier)
+    return lf
+
+def pack_section_frame(frame, outer_padx=0, tier=None):
     style_labelframe(frame, tier)
     pad = get_ui_padding(tier)
-    frame.pack(fill="x", padx=0, pady=(0, pad["frame_gap"]))
+    frame._outer_padx = outer_padx
+    frame.pack(fill="x", padx=outer_padx, pady=(0, pad["frame_gap"]))
 
 
 def style_push_button(button, tier=None):

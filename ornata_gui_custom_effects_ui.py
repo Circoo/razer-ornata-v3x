@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import pack_section_frame, style_labelframe
+from ornata_gui_theme import create_section_frame, pack_section_frame, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -130,15 +130,7 @@ def open_custom_effects(
     ce_top_bar = tk.Frame(frame)
     ce_top_bar.pack(fill="x", pady=(0, 2))
 
-    effect_frame = tk.LabelFrame(
-        frame,
-        text="Effect",
-        font=("TkDefaultFont", 11),
-        bd=2,
-        relief="groove"
-    )
-
-    pack_section_frame(effect_frame)
+    effect_frame = create_section_frame(frame, "Effect")
 
     saved_custom_effects = load_custom_effects_state()
 
@@ -217,15 +209,7 @@ def open_custom_effects(
         ),
     }
 
-    generator_frame = tk.LabelFrame(
-        frame,
-        text="Generator",
-        font=("TkDefaultFont", 11),
-        bd=2,
-        relief="groove"
-    )
-
-    pack_section_frame(generator_frame)
+    generator_frame = create_section_frame(frame, "Generator")
 
     def update_effect_list():
         print(
@@ -396,14 +380,7 @@ def open_custom_effects(
         pady=0
     )
 
-    info_frame = tk.LabelFrame(
-        frame,
-        text="Generator information",
-        bd=2,
-        relief="groove"
-    )
-
-    pack_section_frame(info_frame)
+    info_frame = create_section_frame(frame, "Generator information")
 
     wow_theme_button_frame = tk.Frame(frame)
 
@@ -725,15 +702,7 @@ def open_custom_effects(
         )
 
     def build_speed_control():
-        speed_frame = tk.LabelFrame(
-            settings_frame,
-            text="Speed",
-            font=("TkDefaultFont", 11),
-            bd=2,
-            relief="groove"
-        )
-
-        pack_section_frame(speed_frame)
+        speed_frame = create_section_frame(settings_frame, "Speed")
 
         speed_canvas = tk.Canvas(
             speed_frame,
