@@ -731,7 +731,8 @@ def build_gui(
     minimize_to_tray_var = tk.BooleanVar(value=True)
 
     tray_option_frame = tk.Frame(bottom_frame)
-    tray_option_frame.pack(fill="x", pady=(0, 6))
+    if sys.platform == "win32":
+        tray_option_frame.pack(fill="x", pady=(0, 6))
 
 
 

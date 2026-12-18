@@ -11,7 +11,7 @@ COMPACT_SCALE = 0.68
 
 MAIN_BASE_WIDTH = 480
 MACROS_BASE_WIDTH = 520
-BASE_HEIGHT = 790
+BASE_HEIGHT = 830
 
 COMPACT_MAIN_WIDTH = 326
 COMPACT_MACROS_WIDTH = 354
@@ -50,7 +50,7 @@ BASE_PADDING = {
 
 COMPACT_FACTORS = {
     "window_w": 0.68,
-    "window_h": 0.78,
+    "window_h": 0.74,
     "font": 0.72,
     "padding": 0.50,
 }
