@@ -62,7 +62,20 @@ def get_ui_padding(tier=None):
         for k, v in BASE_PADDING.items()
     }
 
-SINGLE_ROW_SECTIONS = ("Effect", "Built in effects", "Theme name")
+SINGLE_ROW_SECTIONS = (
+    "Effect",
+    "Built in effects",
+    "Theme name",
+    "Color",
+    "Brightness",
+    "Generator",
+    "Speed",
+    "Morse Speed",
+    "Mode",
+    "Message",
+    "Audio Mode",
+    "Sensitivity",
+)
 
 def normalize_section_heights(root, tier=None):
     is_c = is_compact_mode(tier)
@@ -135,8 +148,8 @@ def apply_window_layout(win, tier=None):
                     opx = lay["outer_padx"] if w.master is win else 0
                     w.pack_configure(padx=opx, pady=(0, lay["frame_gap"]))
                 if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
-                    target_h = 36 if is_compact_mode(tier) else 44
-                    ctrl_h = 18 if is_compact_mode(tier) else 22
+                    target_h = 33 if is_compact_mode(tier) else 42
+                    ctrl_h = 20 if is_compact_mode(tier) else 24
                     w.pack_propagate(False)
                     w.configure(height=target_h)
                     for inner in w.winfo_children():
