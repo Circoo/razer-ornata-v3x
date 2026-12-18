@@ -414,7 +414,7 @@ def apply_dynamic_scale_factor(win, mult):
                     w.configure(length=max(160, int(round(380 * mult))))
                 except Exception:
                     pass
-            elif cls == "Canvas":
+            elif cls == "Canvas" and not getattr(w, "_is_toggle_bar", False):
                 try:
                     if not hasattr(w, "_orig_cw"):
                         w._orig_cw = int(w.cget("width") or 0)

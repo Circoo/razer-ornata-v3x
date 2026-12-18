@@ -289,7 +289,7 @@ def build_gui(
     )
     title.pack(pady=(2 if _tier == "Very Small" else 4, 4 if _tier == "Very Small" else 8))
 
-    color_frame = create_section_frame(root, "Color", outer_padx=30)
+    color_frame = create_section_frame(root, "Color", outer_padx=14)
 
     with open(
         "/home/niclas/src/razer-ornata-v3x/ornata-english-colors.txt",
@@ -354,7 +354,7 @@ def build_gui(
         "<KeyRelease>",
         filter_colors
     )
-    brightness_frame = create_section_frame(root, "Brightness", outer_padx=30)
+    brightness_frame = create_section_frame(root, "Brightness", outer_padx=14)
 
     brightness_var = tk.StringVar(
         value="100"
@@ -377,7 +377,7 @@ def build_gui(
     )
 
 
-    effect_frame = create_section_frame(root, "Built in effects", outer_padx=30)
+    effect_frame = create_section_frame(root, "Built in effects", outer_padx=14)
 
     effect_var = tk.StringVar(
         value="Static"
@@ -590,7 +590,7 @@ def build_gui(
 
     # Razer Ornata V3 X status
 
-    status_container = create_section_frame(root, "Status", outer_padx=30)
+    status_container = create_section_frame(root, "Status", outer_padx=14)
 
     status_body = tk.Frame(status_container)
     status_body.pack(fill="both", expand=True, padx=10, pady=8)
