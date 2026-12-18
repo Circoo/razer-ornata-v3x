@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import create_section_frame, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, style_labelframe
+from ornata_gui_theme import SegmentedBar, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed

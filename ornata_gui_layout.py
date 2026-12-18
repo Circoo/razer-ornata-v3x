@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import apply_even_padding, create_section_frame, create_toggle_bar, get_toggle_bar_font
+from ornata_gui_theme import SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -377,8 +377,6 @@ def build_gui(
     )
 
 
-    effect_frame = create_section_frame(root, "Built in effects", outer_padx=14)
-
     effect_var = tk.StringVar(
         value="Static"
     )
@@ -390,11 +388,13 @@ def build_gui(
         3: "Spectrum"
     }
 
-    effect_selector = SegmentedSelector(
-        effect_frame,
+    effect_frame, effect_selector = create_segmented_section(
+        root,
+        "Built in effects",
         effect_positions.values(),
         variable=effect_var,
-        command=set_builtin_effect
+        command=set_builtin_effect,
+        outer_padx=14
     )
 
     tk.Frame(

@@ -148,6 +148,9 @@ def apply_window_layout(win, tier=None):
         elif cls == "Canvas" and getattr(w, "_is_toggle_bar", False):
             try:
                 w.configure(height=get_toggle_bar_height(tier))
+                sb = getattr(w, "_seg_bar", None)
+                if sb is not None:
+                    w.after_idle(sb.draw)
             except Exception:
                 pass
         for child in w.winfo_children():
@@ -824,3 +827,68 @@ def create_toggle_bar(parent, tier=None):
     cv._is_toggle_bar = True
     cv.pack(fill="x", expand=True)
     return cv
+
+class SegmentedBar:
+    def __init__(self, parent, options, variable=None, value=None, command=None):
+        self.options = tuple(options)
+        self.variable = variable
+        self.value = variable.get() if variable is not None else value
+        self.command = command
+        self.canvas = create_toggle_bar(parent)
+        self.canvas._seg_bar = self
+        if self.variable is not None:
+            self.variable.trace_add("write", self._on_var)
+        self.canvas.bind("<Button-1>", self._on_click)
+        self.canvas.bind("<Configure>", lambda e: self.draw())
+        self.canvas.after(1, self.draw)
+
+    def _on_var(self, *_args):
+        self.value = self.variable.get()
+        self.draw()
+
+    def set_options(self, options):
+        self.options = tuple(options)
+        self.draw()
+
+    def draw(self):
+        c = self.canvas
+        c.delete("all")
+        w = c.winfo_width()
+        h = c.winfo_height()
+        if w <= 1 or h <= 1 or not self.options:
+            return
+        seg_w = w / len(self.options)
+        c.create_rectangle(0, 0, w, h, outline="", fill=TOGGLE_BAR_STYLE["bg"])
+        sel = self.options.index(self.value) if self.value in self.options else -1
+        if sel >= 0:
+            c.create_rectangle(
+                sel * seg_w, 0, (sel + 1) * seg_w, h,
+                outline="", fill=TOGGLE_BAR_STYLE["active_bg"]
+            )
+        fnt = get_toggle_bar_font(c)
+        for idx, label in enumerate(self.options):
+            c.create_text(
+                idx * seg_w + seg_w / 2,
+                h / 2,
+                text=label,
+                font=fnt,
+                fill=("white" if idx == sel else "black")
+            )
+
+    def _on_click(self, event):
+        w = self.canvas.winfo_width()
+        if w <= 1 or not self.options:
+            return
+        idx = max(0, min(len(self.options) - 1, int(event.x / (w / len(self.options)))))
+        val = self.options[idx]
+        self.value = val
+        if self.variable is not None:
+            self.variable.set(val)
+        self.draw()
+        if self.command is not None:
+            self.command(val)
+
+def create_segmented_section(parent, title, options, variable=None, value=None, command=None, outer_padx=0):
+    frame = create_section_frame(parent, title, outer_padx=outer_padx)
+    bar = SegmentedBar(frame, options, variable=variable, value=value, command=command)
+    return frame, bar
