@@ -65,8 +65,7 @@ def apply_even_padding(root, tier=None):
                     padx=pad["frame_x"],
                     pady=pad["frame_y"],
                 )
-                if w.winfo_manager() == "pack":
-                    w.pack_configure(pady=(0, pad["frame_gap"]))
+                w.pack_configure(padx=0, pady=(0, pad["frame_gap"]))
             except Exception:
                 pass
         for ch in w.winfo_children():
