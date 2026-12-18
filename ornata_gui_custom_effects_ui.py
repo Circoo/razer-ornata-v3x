@@ -3,6 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
+from ornata_gui_theme import pack_section_frame, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -137,9 +138,7 @@ def open_custom_effects(
         relief="groove"
     )
 
-    effect_frame.pack(
-        fill="x"
-    )
+    pack_section_frame(effect_frame)
 
     saved_custom_effects = load_custom_effects_state()
 
@@ -226,14 +225,7 @@ def open_custom_effects(
         relief="groove"
     )
 
-    generator_frame.pack(
-        fill="x"
-    )
-   # generator_frame.pack_propagate(False)
-
-    generator_frame.pack(
-        fill="x"
-    )
+    pack_section_frame(generator_frame)
 
     def update_effect_list():
         print(
@@ -411,9 +403,7 @@ def open_custom_effects(
         relief="groove"
     )
 
-    info_frame.pack(
-        fill="x"
-    )
+    pack_section_frame(info_frame)
 
     wow_theme_button_frame = tk.Frame(frame)
 
@@ -743,10 +733,7 @@ def open_custom_effects(
             relief="groove"
         )
 
-        speed_frame.pack(
-            fill="x",
-            pady=(0, 8)
-        )
+        pack_section_frame(speed_frame)
 
         speed_canvas = tk.Canvas(
             speed_frame,
@@ -864,10 +851,7 @@ def open_custom_effects(
             relief="groove"
         )
 
-        speed_frame.pack(
-            fill="x",
-            pady=(0, 8)
-        )
+        pack_section_frame(speed_frame)
 
         speed_canvas = tk.Canvas(
             speed_frame,

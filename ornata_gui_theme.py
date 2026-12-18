@@ -156,6 +156,11 @@ def style_labelframe(frame, tier=None):
     except Exception:
         pass
 
+def pack_section_frame(frame, tier=None):
+    style_labelframe(frame, tier)
+    pad = get_ui_padding(tier)
+    frame.pack(fill="x", padx=0, pady=(0, pad["frame_gap"]))
+
 
 def style_push_button(button, tier=None):
     pad = get_ui_padding(tier)
