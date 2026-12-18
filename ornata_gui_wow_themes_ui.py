@@ -78,7 +78,8 @@ def open_add_theme_dialog(parent, on_saved=None):
         textvariable=name_var,
         width=30
     ).pack(
-        fill="x"
+        fill="x",
+        ipady=2
     )
 
     color_vars = {
@@ -294,7 +295,8 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         width=30,
         state="readonly"
     ).pack(
-        fill="x"
+        fill="x",
+        ipady=2
     )
 
     theme_colors = theme["colors"]

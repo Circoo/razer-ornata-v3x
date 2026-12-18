@@ -404,7 +404,7 @@ def open_custom_effects(
 
     settings_frame.pack(
         fill="x",
-        pady=(15, 0)
+        pady=0
     )
 
     info_frame = tk.LabelFrame(
