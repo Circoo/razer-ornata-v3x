@@ -9,8 +9,8 @@ UI_SCALE_TIERS = {"Normal": 1.00, "Small": 0.82, "Very Small": 0.68}
 COMPACT_TIER = "Very Small"
 COMPACT_SCALE = 0.68
 
-MAIN_BASE_WIDTH = 460
-MACROS_BASE_WIDTH = 460
+MAIN_BASE_WIDTH = 415
+MACROS_BASE_WIDTH = 415
 BASE_HEIGHT = 755
 
 COMPACT_MAIN_WIDTH = 326
@@ -49,7 +49,7 @@ BASE_PADDING = {
 }
 
 COMPACT_FACTORS = {
-    "window_w": 0.71,
+    "window_w": 0.785,
     "window_h": 0.81,
     "font": 0.72,
     "padding": 0.50,

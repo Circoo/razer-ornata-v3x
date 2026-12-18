@@ -61,14 +61,6 @@ def open_macros_manager(root, status_callback=None):
     )
     top_bar.pack(fill="x", pady=(0, 10))
 
-    live_status_var = tk.StringVar(value="Status: Idle")
-    tk.Label(
-        top_bar,
-        textvariable=live_status_var,
-        font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
-        anchor="w",
-    ).pack(fill="x", pady=(0, 8))
-
     transport_row = tk.Frame(top_bar)
     transport_row.pack(fill="x")
 
@@ -807,10 +799,10 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
+    from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, apply_even_padding, setup_uniform_window
     apply_ui_scale_fonts(window)
-    mw, mh = get_scaled_window_size(root, 520, 770)
-    window.geometry(f"{mw}x{mh}")
-    bind_proportional_resize(window, 520, 770)
+    apply_even_padding(window)
+    setup_uniform_window(window, MACROS_BASE_WIDTH, BASE_HEIGHT)
     attach_dockable_window(root, window, match_height=True, slot=1, preferred_side="right")
     _reload_macro_list()
     _poll_status()
