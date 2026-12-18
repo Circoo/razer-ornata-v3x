@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, MAIN_BASE_WIDTH, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
+from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, MAIN_BASE_WIDTH, get_uniform_layout, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -745,11 +745,12 @@ def build_gui(
         nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         top_bar.pack_configure(pady=(4 if is_c else 10, 0))
         title.pack_configure(pady=(2 if is_c else 6, 4 if is_c else 14))
+        _lay = get_uniform_layout(tier)
         for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame):
-            _frm.pack_configure(padx=(8 if is_c else 30), pady=(3 if is_c else 8))
-        bottom_frame.pack_configure(padx=(8 if is_c else 30), pady=(4 if is_c else 15))
+            _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
+        bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(4 if is_c else 10, 6 if is_c else 12))
         for _eb in effect_frame.winfo_children():
-            _eb.pack_configure(fill="x", padx=(6 if is_c else 10))
+            _eb.pack_configure(fill="x", padx=0)
             for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
                 if _btn.winfo_class() == "Button":
                     _btn.configure(width=0, padx=(2 if is_c else 10))
