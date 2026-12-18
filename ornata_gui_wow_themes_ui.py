@@ -119,7 +119,7 @@ def open_add_theme_dialog(parent, on_saved=None):
             row=idx,
             column=0,
             sticky="w",
-            pady=3
+            pady=1
         )
 
         color_buttons[role] = tk.Button(
@@ -135,7 +135,7 @@ def open_add_theme_dialog(parent, on_saved=None):
             column=1,
             sticky="w",
             padx=(5, 10),
-            pady=3
+            pady=1
         )
 
         tk.Label(
@@ -147,7 +147,7 @@ def open_add_theme_dialog(parent, on_saved=None):
             row=idx,
             column=2,
             sticky="w",
-            pady=3
+            pady=1
         )
 
     tk.Label(
@@ -379,7 +379,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             row=idx,
             column=0,
             sticky="w",
-            pady=3
+            pady=1
         )
 
         color_buttons[role] = tk.Button(
@@ -395,7 +395,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             column=1,
             sticky="w",
             padx=(5, 10),
-            pady=3
+            pady=1
         )
 
         tk.Label(
@@ -407,7 +407,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             row=idx,
             column=2,
             sticky="w",
-            pady=3
+            pady=1
         )
 
     def build_accent_control(
