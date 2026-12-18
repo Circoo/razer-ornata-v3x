@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font
+from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -267,12 +267,12 @@ def build_gui(
     root.title("Razer Ornata V3 X")
     _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
     apply_ui_scale_fonts(root, _tier)
-    mw, mh = (395, 600) if _tier == "Very Small" else (480, 770)
-    root.geometry("395x600" if _tier == "Very Small" else "480x770")
-    bind_proportional_resize(root, 480, 770)
+    mw, mh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
+    root.geometry(f"{mw}x{mh}")
+    bind_proportional_resize(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
 
     top_bar = tk.Frame(root)
-    top_bar.pack(fill="x", padx=12, pady=(6 if _tier == "Very Small" else 10, 0))
+    top_bar.pack(fill="x", padx=14, pady=(6 if _tier == "Very Small" else 10, 0))
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
     compact_scale_check = tk.Checkbutton(
