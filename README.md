@@ -27,6 +27,8 @@ The project currently has:
 - Multiple matching Ornata keyboards are rejected rather than selected arbitrarily
 - Hardware Fn + F9 macro recording with blinking M LED (0x07) and GUI Macro Editor
 - Cross-platform macro playback via uinput (GhostBSD/FreeBSD) and SendInput (Windows)
+- Real-time **Audio Reactive** lighting on both GhostBSD/FreeBSD (`parec` + `pactl` monitor capture) and Windows (Core Audio)
+- **Compact** GUI toggle with factor-based dynamic scaling, proportional edge/corner resizing, and gapless 3-window left/right docking
 
 The procedural themes share the native theme engine and support the common
 animation speed settings. Individual themes should be tested when their
@@ -204,8 +206,11 @@ The GUI communicates with the helper through:
 
 The GUI does not directly manage the USB device for custom animated themes.
 
-There is intentionally no visible Stop button in the current GUI. Theme
-processes are managed internally by the helper and GUI control logic.
+Key GUI capabilities include:
+
+- **Compact mode toggle** in the top-right corner of the main window, switching all windows and popups between **Normal** (`480x770` Main / Custom Effects, `520x770` Macros) and **Compact** (`326x615` / `354x615`) using centralized scaling factors in `ornata_gui_theme.py`.
+- **Proportional edge/corner resizing** across all windows and popup editors.
+- **3-window left/right docking** that keeps **Custom Effects** flush left, **Main** centered, and **Macros** flush right with synchronized height.
 
 ## Helper
 
@@ -412,7 +417,8 @@ Implemented in `v1.2.0`:
 
 - Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
 - Configurable **Sensitivity** (30%-250%), sampling **Speed** presets (20ms-65ms), and **Effect Pulse** target theme/effect linking
-- Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio/OSS (`parec`)
+- Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio (`parec` + `pactl` `AudioOutput` monitor capture)
+- **Compact** display mode toggle, proportional window resizing, uniform groove sections/inputs, and gapless 3-window left/right docking (`ornata_gui_theme.py`)
 - In-app photosensitivity warnings across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors
 - Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead) and Windows-only **Minimize to tray on Exit** option
 ## Trademarks & Disclaimer
