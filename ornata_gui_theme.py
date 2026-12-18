@@ -148,8 +148,8 @@ def apply_window_layout(win, tier=None):
                     opx = lay["outer_padx"] if w.master is win else 0
                     w.pack_configure(padx=opx, pady=(0, lay["frame_gap"]))
                 if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
-                    target_h = 33 if is_compact_mode(tier) else 42
-                    ctrl_h = 20 if is_compact_mode(tier) else 24
+                    target_h = 31 if is_compact_mode(tier) else 40
+                    ctrl_h = 16 if is_compact_mode(tier) else 20
                     w.pack_propagate(False)
                     w.configure(height=target_h)
                     for inner in w.winfo_children():
