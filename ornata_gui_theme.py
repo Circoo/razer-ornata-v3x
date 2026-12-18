@@ -19,6 +19,23 @@ COMPACT_HEIGHT = 615
 
 FRAME_BORDER = 2
 FRAME_RELIEF = "groove"
+BASE_CONTROL_HEIGHT = 24
+
+def get_control_height(tier=None):
+    factor = COMPACT_FACTORS["window_h"] if is_compact_mode(tier) else 1.00
+    return max(18, int(round(BASE_CONTROL_HEIGHT * factor)))
+
+def pack_section_control(widget, tier=None, **pack_kwargs):
+    cls = widget.winfo_class()
+    if cls == "Canvas":
+        try:
+            widget.configure(height=get_control_height(tier))
+        except Exception:
+            pass
+    elif cls in ("Entry", "TCombobox"):
+        pack_kwargs.setdefault("ipady", 1 if is_compact_mode(tier) else 2)
+    pack_kwargs.setdefault("fill", "x")
+    widget.pack(**pack_kwargs)
 
 BASE_PADDING = {
     "window_x": 18,

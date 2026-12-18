@@ -1,3 +1,4 @@
+from ornata_gui_theme import pack_section_control
 from ornata_gui_utils import _style_and_scale_popup_editor
 import tkinter as tk
 from tkinter import colorchooser, messagebox
@@ -73,14 +74,8 @@ def open_add_theme_dialog(parent, on_saved=None):
 
     name_var = tk.StringVar()
 
-    tk.Entry(
-        name_box,
-        textvariable=name_var,
-        width=30
-    ).pack(
-        fill="x",
-        ipady=2
-    )
+    _e = tk.Entry(name_box, textvariable=name_var, width=30)
+    pack_section_control(_e)
 
     color_vars = {
         role: tk.StringVar(
@@ -289,15 +284,8 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         value=theme_name
     )
 
-    tk.Entry(
-        name_box,
-        textvariable=name_var,
-        width=30,
-        state="readonly"
-    ).pack(
-        fill="x",
-        ipady=2
-    )
+    _e = tk.Entry(name_box, textvariable=name_var, width=30, state="readonly")
+    pack_section_control(_e)
 
     theme_colors = theme["colors"]
 

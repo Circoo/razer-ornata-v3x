@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import create_section_frame, pack_section_frame, style_labelframe
+from ornata_gui_theme import create_section_frame, pack_section_control, pack_section_frame, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -165,10 +165,7 @@ def open_custom_effects(
         width=24
     )
 
-    effect_combo.pack(
-        fill="x",
-        ipady=1
-    )
+    pack_section_control(effect_combo)
 
 
     _init_effs = saved_custom_effects.get("effects", {})
