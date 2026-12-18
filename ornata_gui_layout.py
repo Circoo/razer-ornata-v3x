@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, MAIN_BASE_WIDTH, get_uniform_layout, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
+from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, MAIN_BASE_WIDTH, get_uniform_layout, SegmentedBar, apply_even_padding, create_right_checkbox, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -698,12 +698,12 @@ def build_gui(
     ).pack(fill="x")
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
-    compact_scale_check = tk.Checkbutton(
+    _compact_row, compact_scale_check, _ = create_right_checkbox(
         status_row,
-        text="Compact",
-        variable=compact_scale_var,
+        "Compact",
+        compact_scale_var,
     )
-    compact_scale_check.pack(side="right", anchor="s")
+    _compact_row.pack(side="right", anchor="s")
 
     bottom_frame = tk.Frame(root)
 

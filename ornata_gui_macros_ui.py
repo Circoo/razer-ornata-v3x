@@ -286,12 +286,12 @@ def open_macros_manager(root, status_callback=None):
     fn_var = getattr(root, "fn_hotkeys_var", None)
     if fn_var is None:
         fn_var = tk.BooleanVar(value=False)
-    fn_hotkeys_check = tk.Checkbutton(
+    _fn_row, fn_hotkeys_check, _ = create_right_checkbox(
         footer_top_row,
-        text="Fn+F9/F10 hotkeys (Off recommended)",
-        variable=fn_var,
+        "Fn+F9/F10 hotkeys (Off recommended)",
+        fn_var,
     )
-    fn_hotkeys_check.pack(side="right", anchor="e")
+    _fn_row.pack(side="right", anchor="e")
 
     footer_bottom_row = tk.Frame(main_frame)
     footer_bottom_row.pack(fill="x", pady=(0, 0))
@@ -306,13 +306,13 @@ def open_macros_manager(root, status_callback=None):
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
     def _on_toggle_disable_macros():
         set_macros_disabled(bool(disable_macros_var.get()))
-    disable_macros_chk = tk.Checkbutton(
+    _dis_row, disable_macros_chk, _ = create_right_checkbox(
         footer_bottom_row,
-        text="Disable Macro Triggers",
-        variable=disable_macros_var,
+        "Disable Macro Triggers",
+        disable_macros_var,
         command=_on_toggle_disable_macros,
     )
-    disable_macros_chk.pack(side="right", anchor="e")
+    _dis_row.pack(side="right", anchor="e")
 
     def _close_window():
         global _macros_window

@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, setup_uniform_window, style_labelframe
+from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, create_right_checkbox, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, setup_uniform_window, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -1597,13 +1597,13 @@ def open_custom_effects(
         fill="x"
     )
 
-    auto_apply_check = tk.Checkbutton(
+    _aa_row, auto_apply_check, _ = create_right_checkbox(
         status_row,
-        text="Auto-Apply",
-        variable=auto_apply_var,
-        command=on_auto_apply_toggled
+        "Auto-Apply",
+        auto_apply_var,
+        command=on_auto_apply_toggled,
     )
-    auto_apply_check.pack(side="right", anchor="s")
+    _aa_row.pack(side="right", anchor="s")
 
     button_frame = tk.Frame(
         frame

@@ -145,6 +145,14 @@ def apply_window_layout(win, tier=None):
                                 sub.configure(height=ctrl_h)
             except Exception:
                 pass
+        elif cls == "Frame" and getattr(w, "_is_right_checkbox", False):
+            try:
+                pad = CHECKBOX_STYLE["label_pad_compact"] if is_compact_mode(tier) else CHECKBOX_STYLE["label_pad_normal"]
+                for ch in w.winfo_children():
+                    if ch.winfo_class() == "Label":
+                        ch.pack_configure(padx=(0, pad))
+            except Exception:
+                pass
         elif cls == "Canvas" and getattr(w, "_is_toggle_bar", False):
             try:
                 w.configure(height=get_toggle_bar_height(tier))
@@ -900,3 +908,21 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     win.geometry(f"{w}x{h}")
     bind_proportional_resize(win, base_w, base_h)
     return w, h
+
+CHECKBOX_STYLE = {
+    "label_pad_normal": 6,
+    "label_pad_compact": 4,
+}
+
+def create_right_checkbox(parent, text, variable, command=None, tier=None):
+    import tkinter as tk
+    is_c = is_compact_mode(tier)
+    pad = CHECKBOX_STYLE["label_pad_compact"] if is_c else CHECKBOX_STYLE["label_pad_normal"]
+    row = tk.Frame(parent)
+    row._is_right_checkbox = True
+    lbl = tk.Label(row, text=text, anchor="e")
+    lbl.pack(side="left", padx=(0, pad))
+    chk = tk.Checkbutton(row, variable=variable, command=command, bd=0, highlightthickness=0, padx=0, pady=0)
+    chk.pack(side="right")
+    lbl.bind("<Button-1>", lambda _e: chk.invoke())
+    return row, chk, lbl
