@@ -156,14 +156,14 @@ def open_add_theme_dialog(parent, on_saved=None):
         anchor="w"
     ).pack(
         fill="x",
-        pady=(12, 0)
+        pady=(4, 0)
     )
 
     button_frame = tk.Frame(frame)
 
     button_frame.pack(
         fill="x",
-        pady=(18, 0)
+        pady=(6, 0)
     )
 
     def save():
@@ -576,14 +576,14 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         anchor="w"
     ).pack(
         fill="x",
-        pady=(12, 0)
+        pady=(4, 0)
     )
 
     button_frame = tk.Frame(frame)
 
     button_frame.pack(
         fill="x",
-        pady=(18, 0)
+        pady=(6, 0)
     )
 
     def save(close=False):
