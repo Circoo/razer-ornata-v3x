@@ -154,33 +154,7 @@ def apply_window_layout(win, tier=None):
     _walk(win)
 
 def apply_even_padding(root, tier=None):
-    pad = get_ui_padding(tier)
-    sizes = get_ui_font_sizes(root, tier)
-    for ch in root.winfo_children():
-        if ch.winfo_class() == "Frame":
-            try:
-                ch.configure(padx=pad["window_x"], pady=pad["window_y"])
-            except Exception:
-                pass
-    def _walk(w):
-        cls = w.winfo_class()
-        if cls == "LabelFrame":
-            try:
-                w.configure(
-                    font=(sizes["family"], sizes["frame"]),
-                    bd=FRAME_BORDER,
-                    relief=FRAME_RELIEF,
-                    padx=pad["frame_x"],
-                    pady=pad["frame_y"],
-                )
-                opx = getattr(w, "_outer_padx", 0)
-                w.pack_configure(padx=opx, pady=(0, pad["frame_gap"]))
-            except Exception:
-                pass
-        for ch in w.winfo_children():
-            _walk(ch)
-    _walk(root)
-
+    apply_window_layout(root, tier)
 
 def load_ui_scale_name():
     try:
