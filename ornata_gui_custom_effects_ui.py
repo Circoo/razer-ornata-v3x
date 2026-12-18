@@ -323,7 +323,7 @@ def open_custom_effects(
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode,
-                font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected
@@ -765,7 +765,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -882,7 +882,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
+                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -2051,7 +2051,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode.upper(),
-                font=(_pick_ui_font_family(window), 7 if load_ui_scale_name() == "Very Small" else 9),
+                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected
