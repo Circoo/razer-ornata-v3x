@@ -724,7 +724,6 @@ def build_gui(
 
     status_row.pack(
         side="bottom",
-        before=bottom_frame,
         fill="x",
         padx=14,
         pady=(2, 4)
