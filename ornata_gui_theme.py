@@ -85,8 +85,6 @@ def normalize_section_heights(root, tier=None):
         for child in w.winfo_children():
             _walk(child)
     _walk(root)
-    normalize_section_heights(root, tier)
-    apply_window_layout(root, tier)
 
 UNIFORM_LAYOUT = {
     "outer_padx": 14,
