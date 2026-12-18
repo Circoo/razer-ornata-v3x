@@ -688,7 +688,7 @@ def build_gui(
     fn_hotkeys_check.pack(side="left")
 
     status_row = tk.Frame(root)
-    status_row.pack(after=fn_hotkeys_frame, fill="x", padx=14, pady=(4 if _tier == "Very Small" else 8, 0))
+    status_row.pack(side="bottom", before=bottom_frame, fill="x", padx=14, pady=(2, 4))
 
     status_left = tk.Frame(status_row)
     status_left.pack(side="left", fill="x", expand=True)
