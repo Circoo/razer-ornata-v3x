@@ -66,13 +66,20 @@ SINGLE_ROW_SECTIONS = ("Effect", "Built in effects", "Theme name")
 
 def normalize_section_heights(root, tier=None):
     is_c = is_compact_mode(tier)
-    row_h = 38 if is_c else 50
+    row_h = 34 if is_c else 46
+    ctrl_h = get_control_height(tier)
     def _walk(w):
         if w.winfo_class() == "LabelFrame":
             try:
                 if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
                     w.pack_propagate(False)
                     w.configure(height=row_h)
+                    for inner in w.winfo_children():
+                        if inner.winfo_manager() == "pack":
+                            inner.pack_configure(expand=True)
+                        for sub in inner.winfo_children():
+                            if sub.winfo_class() == "Canvas":
+                                sub.configure(height=ctrl_h)
             except Exception:
                 pass
         for child in w.winfo_children():
