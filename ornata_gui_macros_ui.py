@@ -2,6 +2,7 @@ import copy
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from ornata_gui_theme import create_right_checkbox
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, load_ui_scale_name, apply_ui_scale_fonts, attach_dockable_window, get_scaled_window_size, style_push_button
 from ornata_gui_macros import (
     KEYCODE_NAMES,
