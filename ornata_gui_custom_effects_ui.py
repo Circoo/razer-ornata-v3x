@@ -1086,28 +1086,13 @@ def open_custom_effects(
 
 
     def build_audio_mode_control():
-        mf = create_section_frame(settings_frame, "Audio Mode")
-        mc = create_toggle_bar(mf)
-        opts = ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash")
-        def draw():
-            mc.delete("all")
-            w = mc.winfo_width() or 300
-            sw = w / len(opts)
-            for i, op in enumerate(opts):
-                sel = (audio_mode_var.get() == op)
-                mc.create_rectangle(i*sw, 0, (i+1)*sw, 24, fill="#444444" if sel else "#d3d3d3", outline="#888888")
-                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=get_toggle_bar_font(window))
-        def click(ev):
-            w = mc.winfo_width()
-            if w <= 1: return
-            idx = int(ev.x / (w / len(opts)))
-            if 0 <= idx < len(opts):
-                audio_mode_var.set(opts[idx])
-                update_audio_mode(opts[idx])
-                build_generator_info(); draw(); apply_current_effect(); save_current_settings()
-        mc.bind("<Button-1>", click)
-        mc.bind("<Configure>", lambda e: draw())
-        mc.after(1, draw)
+        create_segmented_section(
+            settings_frame,
+            "Audio Mode",
+            ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash"),
+            variable=audio_mode_var,
+            command=lambda _m: (save_current_settings(), apply_current_effect() if auto_apply_var.get() else None)
+        )
 
     def build_audio_sensitivity_control():
         sf = create_section_frame(settings_frame, "Sensitivity")

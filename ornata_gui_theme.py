@@ -865,13 +865,15 @@ class SegmentedBar:
                 sel * seg_w, 0, (sel + 1) * seg_w, h,
                 outline="", fill=TOGGLE_BAR_STYLE["active_bg"]
             )
-        fnt = get_toggle_bar_font(c)
+        fam, base_sz = get_toggle_bar_font(c)
+        max_len = max((len(str(x)) for x in self.options), default=0)
+        sz = max(6, base_sz - 1) if max_len >= 11 else base_sz
         for idx, label in enumerate(self.options):
             c.create_text(
                 idx * seg_w + seg_w / 2,
                 h / 2,
                 text=label,
-                font=fnt,
+                font=(fam, sz),
                 fill=("white" if idx == sel else "black")
             )
 
