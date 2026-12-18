@@ -1771,24 +1771,16 @@ def open_palette_editor(parent, name=None, on_saved=None):
         pady=12
     )
 
-    tk.Label(
-        main_frame,
-        text="Palette Name",
-        font=("TkDefaultFont", 11, "bold")
-    ).pack(
-        anchor="w"
-    )
+    pal_name_box = create_section_frame(main_frame, "Palette Name")
 
     name_entry = tk.Entry(
-        main_frame,
+        pal_name_box,
         textvariable=name_var
     )
-    name_entry.pack(
-        fill="x",
-        pady=(4, 12)
-    )
+    pack_section_control(name_entry)
 
-    colors_frame = tk.Frame(main_frame)
+    pal_colors_box = create_section_frame(main_frame, "Colors")
+    colors_frame = tk.Frame(pal_colors_box)
     colors_frame.pack(
         fill="x"
     )
@@ -1797,6 +1789,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
         for child in colors_frame.winfo_children():
             child.destroy()
 
+        editor.after_idle(lambda e=editor: _style_and_scale_popup_editor(e) if e.winfo_exists() else None)
         for index, color in enumerate(colors):
             row = tk.Frame(colors_frame)
             row.pack(
@@ -1929,6 +1922,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
             )
             return
 
+        editor.after_idle(lambda e=editor: _style_and_scale_popup_editor(e) if e.winfo_exists() else None)
         for index, color in enumerate(colors):
             color = color.strip().lower()
 
