@@ -446,6 +446,7 @@ def _style_and_scale_popup_editor(editor):
 
     apply_ui_scale_fonts(editor)
     apply_dynamic_scale_factor(editor, mult)
+    apply_even_padding(editor)
     _walk(editor)
     editor._fixed_popup_fonts = True
 
