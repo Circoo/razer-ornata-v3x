@@ -27,8 +27,11 @@ def open_macros_manager(root, status_callback=None):
     global _macros_window
 
     if _macros_window is not None and _macros_window.winfo_exists():
-        _macros_window.lift()
-        _macros_window.focus_force()
+        try:
+            _macros_window.destroy()
+        except Exception:
+            pass
+        _macros_window = None
         return
 
     window = tk.Toplevel(root)
@@ -295,11 +298,7 @@ def open_macros_manager(root, status_callback=None):
         _macros_window = None
         window.destroy()
 
-    close_btn = tk.Button(
-        bottom_row, text="Close", width=12, pady=3, command=_close_window
-    )
-    style_push_button(close_btn)
-    close_btn.pack(side="right")
+
 
     window.protocol("WM_DELETE_WINDOW", _close_window)
 

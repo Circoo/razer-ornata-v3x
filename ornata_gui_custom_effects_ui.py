@@ -101,10 +101,8 @@ def open_custom_effects(
         custom_effects_window is not None
         and custom_effects_window.winfo_exists()
     ):
-        custom_effects_window.lift()
-        custom_effects_window.focus_force()
-        if custom_effects_reapply is not None:
-            custom_effects_window.after(120, custom_effects_reapply)
+        custom_effects_window.destroy()
+        custom_effects_window = None
         return
 
     window = tk.Toplevel(root)
@@ -1644,7 +1642,7 @@ def open_custom_effects(
         side="left",
         expand=True,
         fill="x",
-        padx=5
+        padx=(5, 0)
     )
 
     def close_window():
@@ -1653,22 +1651,7 @@ def open_custom_effects(
         custom_effects_window = None
         window.destroy()
 
-    close_button = tk.Button(
-        button_frame,
-        text="Close",
-        padx=10,
-        pady=4,
-        command=close_window
-    )
-
-    style_push_button(close_button)
-
-    close_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(5, 0)
-    )
+    window.protocol("WM_DELETE_WINDOW", close_window)
 
     def _on_window_focus_in(event):
         if event.widget is window and auto_apply_var.get():
