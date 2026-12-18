@@ -743,7 +743,7 @@ def open_custom_effects(
             settings_frame,
             text="Speed",
             font=("TkDefaultFont", 11),
-            bd=1,
+            bd=2,
             relief="groove"
         )
 
@@ -864,7 +864,7 @@ def open_custom_effects(
             settings_frame,
             text="Morse Speed",
             font=("TkDefaultFont", 11),
-            bd=1,
+            bd=2,
             relief="groove"
         )
 
@@ -995,7 +995,7 @@ def open_custom_effects(
             settings_frame,
             text="Mode",
             font=("TkDefaultFont", 11),
-            bd=1,
+            bd=2,
             relief="groove"
         )
 
@@ -1116,7 +1116,7 @@ def open_custom_effects(
             settings_frame,
             text="Message",
             font=("TkDefaultFont", 11),
-            bd=1,
+            bd=2,
             relief="groove"
         )
 
@@ -1764,7 +1764,9 @@ def open_custom_effects(
     update_effect_list()
     build_settings()
     attach_dockable_window(root, window, match_height=True, slot=0)
+    from ornata_gui_theme import apply_even_padding
     apply_ui_scale_fonts(window)
+    apply_even_padding(window)
     cw, ch = get_scaled_window_size(root, 480, 770)
     window.geometry(f"{cw}x{ch}")
     bind_proportional_resize(window, 480, 770)

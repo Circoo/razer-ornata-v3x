@@ -47,11 +47,13 @@ def get_ui_padding(tier=None):
 
 def apply_even_padding(root, tier=None):
     pad = get_ui_padding(tier)
+    sizes = get_ui_font_sizes(root, tier)
     def _walk(w):
         cls = w.winfo_class()
         if cls == "LabelFrame":
             try:
                 w.configure(
+                    font=(sizes["family"], sizes["frame"]),
                     bd=FRAME_BORDER,
                     relief=FRAME_RELIEF,
                     padx=pad["frame_x"],
@@ -301,6 +303,7 @@ def apply_dynamic_scale_factor(win, mult):
         win.option_add("*Checkbutton.pady", pad)
         win.option_add("*Label.pady", pad)
         _scale_widget_tree_fonts(win, mult, fam)
+        apply_even_padding(win, COMPACT_TIER if mult < 0.72 else "Normal")
         _apply_uniform_white_inputs(win)
 
         def _rescale_widgets(w):
