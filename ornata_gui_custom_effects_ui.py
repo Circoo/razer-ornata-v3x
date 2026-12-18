@@ -1607,8 +1607,9 @@ def open_custom_effects(
     )
 
     button_frame.pack(
+        before=info_frame,
         fill="x",
-        pady=(12, 0)
+        pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
     )
 
     start_button = tk.Button(
