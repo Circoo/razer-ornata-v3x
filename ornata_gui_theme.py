@@ -145,6 +145,11 @@ def apply_window_layout(win, tier=None):
                                 sub.configure(height=ctrl_h)
             except Exception:
                 pass
+        elif cls == "Canvas" and getattr(w, "_is_toggle_bar", False):
+            try:
+                w.configure(height=get_toggle_bar_height(tier))
+            except Exception:
+                pass
         for child in w.winfo_children():
             _walk(child)
     _walk(win)
@@ -794,12 +799,19 @@ def create_dialog_buttons(parent, on_save, on_cancel, on_apply=None, save_text="
 TOGGLE_BAR_STYLE = {
     "height_normal": 24,
     "height_compact": 18,
+    "font_normal": 9,
+    "font_compact": 7,
     "bg": "#d9d9d9",
     "active_bg": "#4a4a4a",
 }
 
 def get_toggle_bar_height(tier=None):
     return TOGGLE_BAR_STYLE["height_compact"] if is_compact_mode(tier) else TOGGLE_BAR_STYLE["height_normal"]
+
+def get_toggle_bar_font(widget=None, tier=None):
+    fam = _pick_ui_font_family(widget) if widget is not None else "DejaVu Sans"
+    sz = TOGGLE_BAR_STYLE["font_compact"] if is_compact_mode(tier) else TOGGLE_BAR_STYLE["font_normal"]
+    return (fam, sz)
 
 def create_toggle_bar(parent, tier=None):
     import tkinter as tk
@@ -809,5 +821,6 @@ def create_toggle_bar(parent, tier=None):
         highlightthickness=0,
         bd=0,
     )
+    cv._is_toggle_bar = True
     cv.pack(fill="x", expand=True)
     return cv

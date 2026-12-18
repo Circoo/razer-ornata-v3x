@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import apply_even_padding, create_section_frame, create_toggle_bar
+from ornata_gui_theme import apply_even_padding, create_section_frame, create_toggle_bar, get_toggle_bar_font
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -136,15 +136,7 @@ class SegmentedSelector:
                 self._variable_changed
             )
 
-        self.canvas = tk.Canvas(
-            parent,
-            width=(270 if load_ui_scale_name() == "Very Small" else 360),
-            height=24,
-            highlightthickness=0,
-            bd=0
-        )
-
-        self.canvas.pack(fill="x", padx=10, pady=8)
+        self.canvas = create_toggle_bar(parent)
 
         self.canvas.bind(
             "<Button-1>",

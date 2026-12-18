@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import create_section_frame, pack_section_control, pack_section_frame, style_labelframe
+from ornata_gui_theme import create_section_frame, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -1697,9 +1697,9 @@ def open_custom_effects(
     from ornata_gui_theme import apply_even_padding
     apply_ui_scale_fonts(window)
     apply_even_padding(window)
-    cw, ch = get_scaled_window_size(root, 480, 770)
+    cw, ch = get_scaled_window_size(root, 400, 755)
     window.geometry(f"{cw}x{ch}")
-    bind_proportional_resize(window, 480, 770)
+    bind_proportional_resize(window, 400, 755)
     attach_dockable_window(root, window, match_height=True, slot=0, preferred_side="left")
     window.after(120, apply_current_effect)
 
