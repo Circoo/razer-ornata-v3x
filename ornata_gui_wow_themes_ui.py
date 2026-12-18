@@ -1,3 +1,4 @@
+from ornata_gui_utils import _style_and_scale_popup_editor
 import tkinter as tk
 from tkinter import colorchooser, messagebox
 
@@ -44,6 +45,7 @@ def open_add_theme_dialog(parent, on_saved=None):
     window.resizable(False, False)
     window.transient(parent)
     window.grab_set()
+    window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
     frame = tk.Frame(
         window,
@@ -247,6 +249,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     window.resizable(False, False)
     window.transient(parent)
     window.grab_set()
+    window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
     frame = tk.Frame(
         window,

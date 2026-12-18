@@ -2,7 +2,7 @@ import copy
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from ornata_gui_utils import attach_dockable_window, style_push_button
+from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, load_ui_scale_name, apply_ui_scale_fonts, attach_dockable_window, get_scaled_window_size, style_push_button
 from ornata_gui_macros import (
     KEYCODE_NAMES,
     delete_macro,
@@ -34,7 +34,6 @@ def open_macros_manager(root, status_callback=None):
     window = tk.Toplevel(root)
     _macros_window = window
     window.title("Razer Ornata V3 X - Macros")
-    window.resizable(False, False)
 
     state = {
         "macros": [],
@@ -51,8 +50,8 @@ def open_macros_manager(root, status_callback=None):
     top_bar = tk.LabelFrame(
         main_frame,
         text="Recorder & Playback (Hardware: Fn + F9)",
-        bd=1,
-        relief="ridge",
+        bd=2,
+        relief="groove",
         padx=10,
         pady=8,
     )
@@ -62,7 +61,7 @@ def open_macros_manager(root, status_callback=None):
     tk.Label(
         top_bar,
         textvariable=live_status_var,
-        font=("TkDefaultFont", 10, "bold"),
+        font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
         anchor="w",
     ).pack(fill="x", pady=(0, 8))
 
@@ -71,7 +70,7 @@ def open_macros_manager(root, status_callback=None):
 
     record_btn = tk.Button(transport_row, text="Record", width=12, pady=3)
     style_push_button(record_btn)
-    record_btn.pack(side="left", padx=(0, 8))
+    record_btn.pack(side="left", padx=(0, 4))
 
     stop_btn = tk.Button(transport_row, text="Stop", width=12, pady=3)
     style_push_button(stop_btn)
@@ -83,8 +82,8 @@ def open_macros_manager(root, status_callback=None):
     left_frame = tk.LabelFrame(
         body_frame,
         text="Saved Macros",
-        bd=1,
-        relief="ridge",
+        bd=2,
+        relief="groove",
         padx=8,
         pady=8,
     )
@@ -92,7 +91,7 @@ def open_macros_manager(root, status_callback=None):
 
     macro_listbox = tk.Listbox(
         left_frame,
-        width=22,
+        width=9,
         height=15,
         bg="white",
         exportselection=False,
@@ -102,19 +101,19 @@ def open_macros_manager(root, status_callback=None):
     list_btn_row = tk.Frame(left_frame)
     list_btn_row.pack(fill="x", pady=(8, 0))
 
-    new_btn = tk.Button(list_btn_row, text="New", width=9, pady=2)
+    new_btn = tk.Button(list_btn_row, text="New", width=6, pady=2)
     style_push_button(new_btn)
     new_btn.pack(side="left", padx=(0, 4))
 
-    delete_macro_btn = tk.Button(list_btn_row, text="Delete", width=9, pady=2)
+    delete_macro_btn = tk.Button(list_btn_row, text="Delete", width=6, pady=2)
     style_push_button(delete_macro_btn)
     delete_macro_btn.pack(side="left")
 
     right_frame = tk.LabelFrame(
         body_frame,
         text="Macro Editor",
-        bd=1,
-        relief="ridge",
+        bd=2,
+        relief="groove",
         padx=10,
         pady=8,
     )
@@ -125,7 +124,7 @@ def open_macros_manager(root, status_callback=None):
 
     tk.Label(meta_grid, text="Name:").grid(row=0, column=0, sticky="w", pady=3)
     name_var = tk.StringVar()
-    name_entry = tk.Entry(meta_grid, textvariable=name_var, width=24, bg="white")
+    name_entry = tk.Entry(meta_grid, textvariable=name_var, width=16, bg="white")
     name_entry.grid(
         row=0, column=1, columnspan=2, sticky="we", padx=(6, 0), pady=3
     )
@@ -141,7 +140,7 @@ def open_macros_manager(root, status_callback=None):
         anchor="w",
         relief="sunken",
         bg="white",
-        padx=6,
+        padx=2,
         pady=2,
     ).grid(row=1, column=1, sticky="w", padx=(6, 4), pady=3)
 
@@ -149,13 +148,13 @@ def open_macros_manager(root, status_callback=None):
     trigger_btn_box.grid(row=1, column=2, sticky="w", pady=3)
 
     capture_trigger_btn = tk.Button(
-        trigger_btn_box, text="Set Key", width=8, pady=1
+        trigger_btn_box, text="Set Key", width=6, pady=1
     )
     style_push_button(capture_trigger_btn)
     capture_trigger_btn.pack(side="left", padx=(0, 4))
 
     clear_trigger_btn = tk.Button(
-        trigger_btn_box, text="Clear", width=6, pady=1
+        trigger_btn_box, text="Clear", width=5, pady=1
     )
     style_push_button(clear_trigger_btn)
     clear_trigger_btn.pack(side="left")
@@ -165,7 +164,7 @@ def open_macros_manager(root, status_callback=None):
     )
     repeat_var = tk.StringVar(value="1")
     repeat_spin = tk.Spinbox(
-        meta_grid, from_=1, to=999, textvariable=repeat_var, width=8, bg="white"
+        meta_grid, from_=1, to=999, textvariable=repeat_var, width=7, bg="white"
     )
     repeat_spin.grid(row=2, column=1, sticky="w", padx=(6, 0), pady=3)
 
@@ -245,30 +244,30 @@ def open_macros_manager(root, status_callback=None):
     step_btns = tk.Frame(right_frame)
     step_btns.pack(fill="x", pady=(6, 0))
 
-    add_step_btn = tk.Button(step_btns, text="+ Step", width=8, pady=2)
+    add_step_btn = tk.Button(step_btns, text="+ Step", width=5, padx=1, pady=2)
     style_push_button(add_step_btn)
-    add_step_btn.pack(side="left", padx=(0, 4))
+    add_step_btn.pack(side="left", padx=(0, 2))
 
-    edit_step_btn = tk.Button(step_btns, text="Edit", width=7, pady=2)
+    edit_step_btn = tk.Button(step_btns, text="Edit", width=3, padx=1, pady=2)
     style_push_button(edit_step_btn)
-    edit_step_btn.pack(side="left", padx=(0, 4))
+    edit_step_btn.pack(side="left", padx=(0, 2))
 
-    del_step_btn = tk.Button(step_btns, text="Remove", width=8, pady=2)
+    del_step_btn = tk.Button(step_btns, text="Del", width=3, padx=1, pady=2)
     style_push_button(del_step_btn)
-    del_step_btn.pack(side="left", padx=(0, 4))
+    del_step_btn.pack(side="left", padx=(0, 2))
 
-    up_step_btn = tk.Button(step_btns, text="Up", width=5, pady=2)
+    up_step_btn = tk.Button(step_btns, text="Up", width=2, padx=1, pady=2)
     style_push_button(up_step_btn)
-    up_step_btn.pack(side="left", padx=(0, 4))
+    up_step_btn.pack(side="left", padx=(0, 2))
 
-    down_step_btn = tk.Button(step_btns, text="Down", width=6, pady=2)
+    down_step_btn = tk.Button(step_btns, text="Dn", width=3, pady=2)
     style_push_button(down_step_btn)
     down_step_btn.pack(side="left")
 
     save_row = tk.Frame(right_frame)
     save_row.pack(fill="x", pady=(10, 0))
 
-    save_btn = tk.Button(save_row, text="Save Macro Changes", width=20, pady=3)
+    save_btn = tk.Button(save_row, text="Save Changes", width=16, pady=3)
     style_push_button(save_btn)
     save_btn.pack(side="right")
 
@@ -280,7 +279,7 @@ def open_macros_manager(root, status_callback=None):
         set_macros_disabled(bool(disable_macros_var.get()))
     disable_macros_chk = tk.Checkbutton(
         bottom_row,
-        text="Disable Macro Triggers (use Numpad / keys normally)",
+        text="Disable Macro Triggers",
         variable=disable_macros_var,
         command=_on_toggle_disable_macros,
     )
@@ -452,7 +451,7 @@ def open_macros_manager(root, status_callback=None):
             relief="sunken",
             bg="white",
             fg="gray",
-            padx=6,
+            padx=2,
             pady=2,
         )
         key_label.grid(row=0, column=1, columnspan=2, sticky="w", padx=(8, 0), pady=4)
@@ -779,6 +778,10 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
-    attach_dockable_window(root, window, match_height=True, slot=1)
+    apply_ui_scale_fonts(window)
+    mw, mh = get_scaled_window_size(root, 520, 770)
+    window.geometry(f"{mw}x{mh}")
+    bind_proportional_resize(window, 520, 770)
+    attach_dockable_window(root, window, match_height=True, slot=1, preferred_side="right")
     _reload_macro_list()
     _poll_status()

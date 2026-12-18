@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_utils import style_push_button
+from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
     def __init__(
@@ -83,7 +83,7 @@ class SegmentedToggle:
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=text,
-                font=("TkDefaultFont", 9),
+                font=("DejaVu Sans", 6 if load_ui_scale_name() == "Very Small" else (7 if True else 9)),
                 fill=(
                     "white"
                     if index == selected
@@ -137,13 +137,13 @@ class SegmentedSelector:
 
         self.canvas = tk.Canvas(
             parent,
-            width=360,
+            width=(270 if load_ui_scale_name() == "Very Small" else 360),
             height=24,
             highlightthickness=0,
             bd=0
         )
 
-        self.canvas.pack()
+        self.canvas.pack(fill="x", padx=10, pady=8)
 
         self.canvas.bind(
             "<Button-1>",
@@ -208,7 +208,7 @@ class SegmentedSelector:
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=text,
-                font=("TkDefaultFont", 9),
+                font=("DejaVu Sans", 6 if load_ui_scale_name() == "Very Small" else (7 if True else 9)),
                 fill=(
                     "white"
                     if index == selected
@@ -272,29 +272,43 @@ def build_gui(
 ):
 
     root.title("Razer Ornata V3 X")
-    root.geometry("480x770")
-    root.resizable(False, False)
+    _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
+    apply_ui_scale_fonts(root, _tier)
+    mw, mh = (395, 600) if _tier == "Very Small" else (480, 770)
+    root.geometry("395x600" if _tier == "Very Small" else "480x770")
+    bind_proportional_resize(root, 480, 770)
+
+    top_bar = tk.Frame(root)
+    top_bar.pack(fill="x", padx=12, pady=(6 if _tier == "Very Small" else 10, 0))
+
+    compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
+    compact_scale_check = tk.Checkbutton(
+        top_bar,
+        text="Compact",
+        variable=compact_scale_var,
+    )
+    compact_scale_check.pack(side="right")
 
     title = tk.Label(
         root,
         text="Razer Ornata V3 X",
-        font=("TkDefaultFont", 20, "bold")
+        font=("DejaVu Sans", 16 if _tier == "Very Small" else 20, "bold")
     )
-    title.pack(pady=(20, 15))
+    title.pack(pady=(2 if _tier == "Very Small" else 6, 6 if _tier == "Very Small" else 14))
 
     color_frame = tk.LabelFrame(
         root,
         text="Color",
-        font=("TkDefaultFont", 11),
+        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
         height=60,
-        bd=1,
-        relief="ridge"
+        bd=2,
+        relief="groove"
     )
 
     color_frame.pack(
         fill="x",
         padx=30,
-        pady=8
+        pady=(3 if _tier == "Very Small" else 8)
     )
 
     color_frame.pack_propagate(False)
@@ -319,12 +333,12 @@ def build_gui(
     color_entry = ttk.Combobox(
         color_controls,
         values=color_names,
-        width=16
+        width=(9 if _tier == "Very Small" else 16)
     )
 
     color_entry.pack(
         side="left",
-        padx=10
+        padx=(4 if _tier == "Very Small" else 10)
     )
 
     set_color_button = tk.Button(
@@ -355,7 +369,7 @@ def build_gui(
 
     choose_color_button.pack(
         side="left",
-        padx=5
+        padx=(2 if _tier == "Very Small" else 5)
     )
 
     color_entry.bind(
@@ -365,15 +379,15 @@ def build_gui(
     brightness_frame = tk.LabelFrame(
         root,
         text="Brightness",
-        font=("TkDefaultFont", 11),
-        bd=1,
-        relief="ridge"
+        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
+        bd=2,
+        relief="groove"
     )
 
     brightness_frame.pack(
         fill="x",
         padx=30,
-        pady=8
+        pady=(3 if _tier == "Very Small" else 8)
     )
 
     brightness_var = tk.StringVar(
@@ -400,15 +414,15 @@ def build_gui(
     effect_frame = tk.LabelFrame(
         root,
         text="Built in effects",
-        font=("TkDefaultFont", 11),
-        bd=1,
-        relief="ridge"
+        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
+        bd=2,
+        relief="groove"
     )
 
     effect_frame.pack(
         fill="x",
         padx=30,
-        pady=8
+        pady=(3 if _tier == "Very Small" else 8)
     )
 
     effect_var = tk.StringVar(
@@ -445,7 +459,7 @@ def build_gui(
     control_frame.pack(
         fill="x",
         padx=30,
-        pady=8
+        pady=(3 if _tier == "Very Small" else 8)
     )
 
     control_frame.grid_columnconfigure(
@@ -631,14 +645,14 @@ def build_gui(
     status_container = tk.LabelFrame(
         root,
         text="Status",
-        bd=1,
-        relief="ridge"
+        bd=2,
+        relief="groove"
     )
 
     status_container.pack(
         fill="x",
         padx=30,
-        pady=8
+        pady=(3 if _tier == "Very Small" else 8)
     )
 
     status_body = tk.Frame(status_container)
@@ -647,7 +661,7 @@ def build_gui(
     tk.Label(
         status_body,
         text="Razer Ornata V3 X",
-        font=("TkDefaultFont", 10, "bold"),
+        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
         anchor="w"
     ).pack(fill="x", pady=(0, 4))
 
@@ -744,27 +758,99 @@ def build_gui(
     tk.Label(output_pair, text="Output:", anchor="w").pack(side="left")
     tk.Label(output_pair, textvariable=status_var, anchor="w").pack(side="left", padx=(5, 0))
 
+    fn_hotkeys_var = tk.BooleanVar(value=False)
+    fn_hotkeys_frame = tk.Frame(root)
+    fn_hotkeys_frame.pack(fill="x", padx=30, pady=(2, 0))
+    fn_hotkeys_check = tk.Checkbutton(
+        fn_hotkeys_frame,
+        text="Fn+F9/F10 hotkeys (Off recommended)",
+        variable=fn_hotkeys_var
+    )
+    fn_hotkeys_check.pack(side="left")
+
     bottom_frame = tk.Frame(root)
 
     bottom_frame.pack(
-        side="bottom",
         fill="x",
         padx=30,
-        pady=15
+        pady=(4 if _tier == "Very Small" else 10)
     )
 
-    fn_hotkeys_var = tk.BooleanVar(value=False)
     minimize_to_tray_var = tk.BooleanVar(value=True)
 
     tray_option_frame = tk.Frame(bottom_frame)
     tray_option_frame.pack(fill="x", pady=(0, 6))
 
-    fn_hotkeys_check = tk.Checkbutton(
-        tray_option_frame,
-        text="Fn+F9/F10 hotkeys (Off recommended)",
-        variable=fn_hotkeys_var
-    )
-    fn_hotkeys_check.pack(side="left")
+
+
+
+    def _on_toggle_compact_scale():
+        tier = "Very Small" if compact_scale_var.get() else "Normal"
+        save_ui_scale_name(tier)
+        apply_ui_scale_fonts(root, tier)
+        apply_dynamic_scale_factor(root, 0.68 if tier == "Very Small" else 1.00)
+        is_c = (tier == "Very Small")
+        color_entry.configure(width=(9 if is_c else 16))
+        def _set_scales_len(w, ln):
+            if w.winfo_class() == "Scale":
+                w.configure(length=ln)
+            for ch in w.winfo_children():
+                _set_scales_len(ch, ln)
+        _set_scales_len(brightness_frame, 250 if tier == "Very Small" else (310 if is_c else 380))
+        set_color_button.configure(width=(7 if is_c else 10), padx=(4 if is_c else 10))
+        choose_color_button.configure(width=(6 if is_c else 8), padx=(4 if is_c else 10))
+        custom_effects_button.master.pack_configure(fill="x")
+        for _b in (custom_effects_button, macros_button, exit_button):
+            _b.configure(width=0, padx=(4 if is_c else 10), pady=(2 if is_c else 4))
+        root.update_idletasks()
+        nw, nh = get_scaled_window_size(root, 480, 770, tier)
+        top_bar.pack_configure(pady=(4 if is_c else 10, 0))
+        title.pack_configure(pady=(2 if is_c else 6, 4 if is_c else 14))
+        for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame):
+            _frm.pack_configure(padx=(8 if is_c else 30), pady=(3 if is_c else 8))
+        bottom_frame.pack_configure(padx=(8 if is_c else 30), pady=(4 if is_c else 15))
+        for _eb in effect_frame.winfo_children():
+            _eb.pack_configure(fill="x", padx=(6 if is_c else 10))
+            for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
+                if _btn.winfo_class() == "Button":
+                    _btn.configure(width=0, padx=(2 if is_c else 10))
+                    _btn.pack_configure(side="left", expand=True, fill="x", padx=2)
+        bottom_frame.pack_configure(pady=(4 if is_c else 15))
+        def _resize_360_widgets(w, target_w):
+            try:
+                if int(w.cget("width") or 0) in (270, 360):
+                    w.configure(width=target_w)
+            except Exception:
+                pass
+            for ch in w.winfo_children():
+                _resize_360_widgets(ch, target_w)
+        def _scale_toggle_btns(w):
+            try:
+                if w.winfo_class() == "Canvas":
+                    sz = 8 if tier == "Very Small" else (7 if is_c else 9)
+                    _wt = "normal" if tier == "Very Small" else "bold"
+                    _fam = _pick_ui_font_family(root)
+                    for iid in w.find_all():
+                        if w.type(iid) == "text":
+                            w.itemconfigure(iid, font=(_fam, sz, _wt))
+            except Exception:
+                pass
+            for ch in w.winfo_children():
+                _scale_toggle_btns(ch)
+        _scale_toggle_btns(root)
+        _resize_360_widgets(root, 270 if tier == "Very Small" else 360)
+        root.update_idletasks()
+        root.resizable(True, True); root.minsize(310, 510); root.maxsize(9999, 9999); root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
+        for w in list(getattr(root, "_docked_children", [])):
+            if w.winfo_exists():
+                apply_ui_scale_fonts(w, tier)
+                apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
+                w.update_idletasks()
+                cw = get_scaled_window_size(root, 520 if "Macros" in w.title() else 480, 770, tier)[0]
+                w.minsize(310, 510); w.maxsize(9999, 9999); w.geometry(f"{cw}x{nh}")
+        root.event_generate("<Configure>")
+
+    compact_scale_check.configure(command=_on_toggle_compact_scale)
 
     if sys.platform == "win32":
         minimize_to_tray_check = tk.Checkbutton(
@@ -777,58 +863,52 @@ def build_gui(
     bottom_button_frame = tk.Frame(bottom_frame)
 
     bottom_button_frame.pack(
-        pady=(10, 0)
+        fill="x",
+        pady=(4, 0)
     )
+    for _col in (0, 1, 2):
+        bottom_button_frame.columnconfigure(_col, weight=1, uniform="bottom_btns")
 
     custom_effects_button = tk.Button(
         bottom_button_frame,
         text="Custom Effects...",
-        width=16,
-        padx=10,
+        padx=(2 if _tier == "Very Small" else 10),
         pady=4,
         command=open_custom_effects
     )
 
     style_push_button(custom_effects_button)
 
-    custom_effects_button.pack(
-        side="left",
-        padx=5
-    )
+    custom_effects_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
 
     macros_button = tk.Button(
         bottom_button_frame,
         text="Macros...",
-        width=16,
-        padx=10,
+        padx=(2 if _tier == "Very Small" else 10),
         pady=4,
         command=open_macros
     )
 
     style_push_button(macros_button)
 
-    macros_button.pack(
-        side="left",
-        padx=5
-    )
+    macros_button.grid(row=0, column=1, sticky="ew", padx=4)
 
 
     exit_button = tk.Button(
         bottom_button_frame,
         text="Exit",
-        width=16,
-        padx=10,
+        padx=(2 if _tier == "Very Small" else 10),
         pady=4,
         command=exit_gui
     )
 
     style_push_button(exit_button)
 
-    exit_button.pack(
-        side="left",
-        padx=5
-    )
+    exit_button.grid(row=0, column=2, sticky="ew", padx=(4, 0))
+
+    _on_toggle_compact_scale()
+    root.after(20, _on_toggle_compact_scale)
 
     return (
         color_entry,

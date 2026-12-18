@@ -1,4 +1,4 @@
-﻿import colorsys, ctypes, json, os, random, socket, sys, threading, time
+﻿import array, colorsys, ctypes, json, os, random, shutil, socket, subprocess, sys, threading, time
 from ctypes import wintypes
 from ornata_gui_device import run_backend
 
@@ -227,14 +227,72 @@ def _get_target_lut(gen, eff_name):
 def _sample_target_effect_rgb(gen, eff_name, t_norm):
     return _get_target_lut(gen, eff_name)[int((t_norm % 1.0) * 256) & 255]
 
+class _PosixMeter:
+    def __init__(self):
+        self._proc = self._fd = self._thr = None
+        self._peak = 0.0
+        self._stop = threading.Event()
+        self._plock = threading.Lock()
+    def open(self):
+        self.close(); self._stop.clear()
+        for cmd in (["parec", "--raw", "--format=s16le", "--rate=44100", "--channels=1", "--latency-msec=25", "-d", "@DEFAULT_MONITOR@"], ["parec", "--raw", "--format=s16le", "--rate=44100", "--channels=1", "--latency-msec=25"], ["aucat", "-f", "snd/0.mon", "-e", "s16le", "-r", "44100", "-c", "1", "-o", "-"]):
+            if not shutil.which(cmd[0]): continue
+            try:
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0)
+                time.sleep(0.05)
+                if proc.poll() is None and proc.stdout:
+                    self._proc = proc
+                    self._thr = threading.Thread(target=self._read_stream, args=(proc.stdout,), daemon=True); self._thr.start(); return
+                proc.terminate()
+            except Exception: pass
+        if os.path.exists("/dev/dsp"):
+            self._fd = os.open("/dev/dsp", os.O_RDONLY | os.O_NONBLOCK)
+            self._thr = threading.Thread(target=self._read_oss, daemon=True); self._thr.start(); return
+        raise RuntimeError("No parec, aucat, or /dev/dsp found")
+    def _push(self, b):
+        n = len(b) // 2
+        if n > 0:
+            a = array.array("h"); a.frombytes(b[:n*2])
+            pk = max((abs(v) for v in a), default=0) / 32768.0
+            with self._plock: self._peak = min(1.0, max(self._peak, pk))
+    def _read_stream(self, st):
+        while not self._stop.is_set():
+            c = st.read(1024)
+            if not c: break
+            self._push(c)
+    def _read_oss(self):
+        while not self._stop.is_set():
+            try:
+                c = os.read(self._fd, 1024)
+                if c: self._push(c)
+                else: time.sleep(0.01)
+            except BlockingIOError: time.sleep(0.01)
+            except Exception: break
+    def get_peak(self):
+        if self._proc and self._proc.poll() is not None: raise RuntimeError("Audio capture exited")
+        with self._plock:
+            v = self._peak; self._peak *= 0.35; return v
+    def close(self):
+        self._stop.set()
+        if self._proc:
+            try: self._proc.terminate(); self._proc.wait(timeout=0.3)
+            except Exception: pass
+            self._proc = None
+        if self._fd is not None:
+            try: os.close(self._fd)
+            except Exception: pass
+            self._fd = None
+
+def _create_meter():
+    return _WinMeter() if sys.platform == "win32" else _PosixMeter()
+
 def _worker(prev_bl):
     speeds = {"Very Slow": (0.065, 0.24), "Slow": (0.050, 0.36), "Normal": (0.038, 0.54), "Fast": (0.028, 0.72), "Very Fast": (0.020, 0.88)}
     with _LOCK:
         hue, hue_ver = _hex_to_hue(_COLOR), _HUE_VER
     meter, stream, sm, prev, flash, phase, last = None, _FastFrameStream(), 0.0, 0.0, 0.0, 0.0, None
     try:
-        if sys.platform != "win32": return
-        meter = _WinMeter()
+        meter = _create_meter()
         meter.open()
         while not AUDIO_STOP.is_set():
             with _LOCK:
@@ -246,7 +304,7 @@ def _worker(prev_bl):
                 raw = meter.get_peak()
             except Exception:
                 try:
-                    meter.close(); meter = _WinMeter(); meter.open(); raw = meter.get_peak()
+                    meter.close(); meter = _create_meter(); meter.open(); raw = meter.get_peak()
                 except Exception:
                     if AUDIO_STOP.wait(0.5): break
                     continue
@@ -338,7 +396,6 @@ def stop_audio_reactive():
 
 def apply_audio_reactive(color, speed="Normal", audio_mode="Chroma Wave", previous_backlight=True, sensitivity=100, turbo=False):
     global AUDIO_THREAD
-    if sys.platform != "win32": return False, "Audio Reactive currently supports Windows"
     update_audio_color(color); update_audio_speed(speed); update_audio_mode(audio_mode); update_audio_sensitivity(sensitivity); update_audio_turbo(turbo)
     if AUDIO_THREAD and AUDIO_THREAD.is_alive() and not AUDIO_STOP.is_set():
         return True, f"Audio Reactive - {audio_mode}"

@@ -82,6 +82,9 @@ def refresh_typing_color():
     if typing_color_refresh is not None:
         typing_color_refresh()
 
+from ornata_gui_utils import _is_low_res_display, _style_and_scale_popup_editor, _pick_ui_font_family, apply_ui_scale_fonts, attach_dockable_window, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, style_push_button
+
+
 def open_custom_effects(
     root,
     get_main_color,
@@ -110,15 +113,12 @@ def open_custom_effects(
         "Razer Ornata V3 X - Custom Effects"
     )
 
-    window.resizable(
-        False,
-        False
-    )
 
+    _is_compact_ce = (load_ui_scale_name() == "Very Small" or _is_low_res_display(root))
     frame = tk.Frame(
         window,
-        padx=25,
-        pady=20
+        padx=(10 if _is_compact_ce else 25),
+        pady=(6 if _is_compact_ce else 20)
     )
 
     frame.pack(
@@ -126,23 +126,20 @@ def open_custom_effects(
         expand=True
     )
 
-    tk.Label(
-        frame,
-        text="Custom Effects",
-        font=("TkDefaultFont", 12, "bold")
-    ).pack()
+    ce_top_bar = tk.Frame(frame)
+    ce_top_bar.pack(fill="x", pady=(0, 2))
 
     effect_frame = tk.LabelFrame(
         frame,
         text="Effect",
         font=("TkDefaultFont", 11),
-        bd=1,
-        relief="ridge"
+        bd=2,
+        relief="groove"
     )
 
     effect_frame.pack(
         fill="x",
-        pady=(15, 8)
+        pady=(4 if _is_compact_ce else 15, 4 if _is_compact_ce else 8)
     )
 
     saved_custom_effects = load_custom_effects_state()
@@ -226,8 +223,8 @@ def open_custom_effects(
         frame,
         text="Generator",
         font=("TkDefaultFont", 11),
-        bd=1,
-        relief="ridge"
+        bd=2,
+        relief="groove"
     )
 
     generator_frame.pack(
@@ -355,7 +352,7 @@ def open_custom_effects(
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode,
-                font=("TkDefaultFont", 9),
+                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected
@@ -426,7 +423,7 @@ def open_custom_effects(
 
     wow_theme_button_frame.pack(
         fill="x",
-        pady=(10, 0)
+        pady=(3 if _is_compact_ce else 10, 0)
     )
 
     def wow_theme_saved(name):
@@ -463,7 +460,7 @@ def open_custom_effects(
 
     palette_button_frame.pack(
         fill="x",
-        pady=(10, 0)
+        pady=(3 if _is_compact_ce else 10, 0)
     )
 
     def palette_saved(name):
@@ -747,7 +744,7 @@ def open_custom_effects(
             text="Speed",
             font=("TkDefaultFont", 11),
             bd=1,
-            relief="ridge"
+            relief="groove"
         )
 
         speed_frame.pack(
@@ -818,7 +815,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("TkDefaultFont", 9),
+                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -868,7 +865,7 @@ def open_custom_effects(
             text="Morse Speed",
             font=("TkDefaultFont", 11),
             bd=1,
-            relief="ridge"
+            relief="groove"
         )
 
         speed_frame.pack(
@@ -938,7 +935,7 @@ def open_custom_effects(
                     index * segment_width + segment_width / 2,
                     height / 2,
                     text=speed,
-                    font=("TkDefaultFont", 9),
+                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                     fill=(
                         "white"
                         if index == selected
@@ -991,7 +988,7 @@ def open_custom_effects(
             wraplength=420,
             justify="left",
             font=("TkDefaultFont", 8)
-        ).pack(anchor="w", padx=10, pady=(0, 8))
+        ).pack(anchor="w", padx=10, pady=(0, 2 if _is_compact_ce else 8))
 
     def build_typing_mode_control():
         mode_frame = tk.LabelFrame(
@@ -999,7 +996,7 @@ def open_custom_effects(
             text="Mode",
             font=("TkDefaultFont", 11),
             bd=1,
-            relief="ridge"
+            relief="groove"
         )
 
         mode_frame.pack(
@@ -1073,7 +1070,7 @@ def open_custom_effects(
                         if selected
                         else "black"
                     ),
-                    font=("TkDefaultFont", 9)
+                    font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9)
                 )
 
 
@@ -1120,7 +1117,7 @@ def open_custom_effects(
             text="Message",
             font=("TkDefaultFont", 11),
             bd=1,
-            relief="ridge"
+            relief="groove"
         )
 
         message_frame.pack(
@@ -1169,8 +1166,8 @@ def open_custom_effects(
 
 
     def build_audio_mode_control():
-        mf = tk.LabelFrame(settings_frame, text="Audio Mode", font=("TkDefaultFont", 11), bd=1, relief="ridge")
-        mf.pack(fill="x", pady=(0, 8))
+        mf = tk.LabelFrame(settings_frame, text="Audio Mode", font=("TkDefaultFont", 11), bd=2, relief="groove")
+        mf.pack(fill="x", pady=(0, 2 if _is_compact_ce else 8))
         mc = tk.Canvas(mf, height=24, highlightthickness=0, bd=0)
         mc.pack(fill="x")
         opts = ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash")
@@ -1181,7 +1178,7 @@ def open_custom_effects(
             for i, op in enumerate(opts):
                 sel = (audio_mode_var.get() == op)
                 mc.create_rectangle(i*sw, 0, (i+1)*sw, 24, fill="#444444" if sel else "#d3d3d3", outline="#888888")
-                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=("TkDefaultFont", 9))
+                mc.create_text((i+0.5)*sw, 12, text=op, fill="white" if sel else "black", font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9))
         def click(ev):
             w = mc.winfo_width()
             if w <= 1: return
@@ -1195,8 +1192,8 @@ def open_custom_effects(
         mc.after(1, draw)
 
     def build_audio_sensitivity_control():
-        sf = tk.LabelFrame(settings_frame, text="Sensitivity", font=("TkDefaultFont", 11), bd=1, relief="ridge")
-        sf.pack(fill="x", pady=(0, 8))
+        sf = tk.LabelFrame(settings_frame, text="Sensitivity", font=("TkDefaultFont", 11), bd=2, relief="groove")
+        sf.pack(fill="x", pady=(0, 2 if _is_compact_ce else 8))
         row = tk.Frame(sf)
         row.pack(fill="x", padx=8, pady=4)
         val_lbl = tk.Label(row, text=f"{int(audio_sens_var.get())}%", width=5, anchor="e")
@@ -1210,14 +1207,16 @@ def open_custom_effects(
         sc = tk.Scale(row, from_=30, to=250, orient="horizontal", showvalue=False, variable=audio_sens_var, command=on_slide)
         sc.pack(side="left", fill="x", expand=True)
 
-        tk.Label(
+        _warn_lbl = tk.Label(
             sf,
             text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
-            wraplength=420,
+            wraplength=(275 if _is_compact_ce else 420),
             justify="left",
-            font=("TkDefaultFont", 8)
-        ).pack(anchor="w", padx=10, pady=(0, 8))
+            font=("TkDefaultFont", 7 if _is_compact_ce else 8)
+        )
+        _warn_lbl.pack(anchor="w", padx=10, pady=(0, 2 if _is_compact_ce else 8))
+        _warn_lbl.master.bind("<Configure>", lambda e, l=_warn_lbl: l.configure(wraplength=max(220, e.width - 16)), add="+")
 
     def build_settings():
         nonlocal loading_saved_settings
@@ -1543,6 +1542,7 @@ def open_custom_effects(
             )
 
         update_wow_theme_buttons()
+        window.update_idletasks()
 
     auto_apply_var = tk.BooleanVar(
         value=bool(saved_custom_effects.get("auto_apply", False))
@@ -1667,10 +1667,10 @@ def open_custom_effects(
     tk.Label(
         frame,
         text="Status",
-        font=("TkDefaultFont", 11, "bold")
+        font=("TkDefaultFont", 8 if _is_compact_ce else 10, "bold")
     ).pack(
         anchor="w",
-        pady=(18, 5)
+        pady=(4 if _is_compact_ce else 8, 1)
     )
 
     tk.Label(
@@ -1682,16 +1682,12 @@ def open_custom_effects(
     )
 
     auto_apply_check = tk.Checkbutton(
-        frame,
+        ce_top_bar,
         text="Auto-Apply",
         variable=auto_apply_var,
-        command=on_auto_apply_toggled,
-        anchor="w"
+        command=on_auto_apply_toggled
     )
-    auto_apply_check.pack(
-        anchor="w",
-        pady=(10, 0)
-    )
+    auto_apply_check.pack(side="right")
 
     button_frame = tk.Frame(
         frame
@@ -1768,6 +1764,11 @@ def open_custom_effects(
     update_effect_list()
     build_settings()
     attach_dockable_window(root, window, match_height=True, slot=0)
+    apply_ui_scale_fonts(window)
+    cw, ch = get_scaled_window_size(root, 480, 770)
+    window.geometry(f"{cw}x{ch}")
+    bind_proportional_resize(window, 480, 770)
+    attach_dockable_window(root, window, match_height=True, slot=0, preferred_side="left")
     window.after(120, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):
@@ -1790,6 +1791,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
     )
     editor.transient(parent)
     editor.grab_set()
+    editor.after(10, lambda e=editor: _style_and_scale_popup_editor(e) if e.winfo_exists() else None)
 
     name_var = tk.StringVar(
         value=name or ""
@@ -2106,7 +2108,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
                 index * segment_width + segment_width / 2,
                 height / 2,
                 text=mode.upper(),
-                font=("TkDefaultFont", 9),
+                font=("DejaVu Sans", 7 if load_ui_scale_name() == "Very Small" else 9),
                 fill=(
                     "white"
                     if index == selected
