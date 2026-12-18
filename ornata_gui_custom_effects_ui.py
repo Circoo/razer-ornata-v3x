@@ -1697,9 +1697,9 @@ def open_custom_effects(
     from ornata_gui_theme import apply_even_padding
     apply_ui_scale_fonts(window)
     apply_even_padding(window)
-    cw, ch = get_scaled_window_size(root, 400, 755)
+    cw, ch = get_scaled_window_size(root, 420, 755)
     window.geometry(f"{cw}x{ch}")
-    bind_proportional_resize(window, 400, 755)
+    bind_proportional_resize(window, 420, 755)
     attach_dockable_window(root, window, match_height=True, slot=0, preferred_side="left")
     window.after(120, apply_current_effect)
 

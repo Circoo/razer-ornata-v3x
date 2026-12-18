@@ -272,7 +272,7 @@ def build_gui(
     bind_proportional_resize(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
 
     top_bar = tk.Frame(root)
-    top_bar.pack(fill="x", padx=14, pady=(6 if _tier == "Very Small" else 10, 0))
+    top_bar.pack(fill="x", padx=10, pady=(6 if _tier == "Very Small" else 10, 0))
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
     compact_scale_check = tk.Checkbutton(
@@ -289,7 +289,7 @@ def build_gui(
     )
     title.pack(pady=(2 if _tier == "Very Small" else 4, 4 if _tier == "Very Small" else 8))
 
-    color_frame = create_section_frame(root, "Color", outer_padx=14)
+    color_frame = create_section_frame(root, "Color", outer_padx=10)
 
     with open(
         "/home/niclas/src/razer-ornata-v3x/ornata-english-colors.txt",
@@ -311,19 +311,19 @@ def build_gui(
     color_entry = ttk.Combobox(
         color_controls,
         values=color_names,
-        width=(9 if _tier == "Very Small" else 16)
+        width=(8 if _tier == "Very Small" else 13)
     )
 
     color_entry.pack(
         side="left",
-        padx=(4 if _tier == "Very Small" else 10)
+        padx=(3 if _tier == "Very Small" else 6)
     )
 
     set_color_button = tk.Button(
         color_controls,
         text="Set Color",
-        width=10,
-        padx=10,
+        width=8,
+        padx=6,
         pady=4,
         command=set_color
     )
@@ -354,7 +354,7 @@ def build_gui(
         "<KeyRelease>",
         filter_colors
     )
-    brightness_frame = create_section_frame(root, "Brightness", outer_padx=14)
+    brightness_frame = create_section_frame(root, "Brightness", outer_padx=10)
 
     brightness_var = tk.StringVar(
         value="100"
@@ -394,7 +394,7 @@ def build_gui(
         effect_positions.values(),
         variable=effect_var,
         command=set_builtin_effect,
-        outer_padx=14
+        outer_padx=10
     )
 
     tk.Frame(
@@ -590,7 +590,7 @@ def build_gui(
 
     # Razer Ornata V3 X status
 
-    status_container = create_section_frame(root, "Status", outer_padx=14)
+    status_container = create_section_frame(root, "Status", outer_padx=10)
 
     status_body = tk.Frame(status_container)
     status_body.pack(fill="both", expand=True, padx=10, pady=8)
@@ -697,7 +697,7 @@ def build_gui(
 
     fn_hotkeys_var = tk.BooleanVar(value=False)
     fn_hotkeys_frame = tk.Frame(root)
-    fn_hotkeys_frame.pack(after=status_container, fill="x", padx=14, pady=(2, 0))
+    fn_hotkeys_frame.pack(after=status_container, fill="x", padx=10, pady=(2, 0))
     fn_hotkeys_check = tk.Checkbutton(
         fn_hotkeys_frame,
         text="Fn+F9/F10 hotkeys (Off recommended)",
@@ -711,7 +711,7 @@ def build_gui(
         side="bottom",
         before=status_container,
         fill="x",
-        padx=14,
+        padx=10,
         pady=(4, 8)
     )
 
