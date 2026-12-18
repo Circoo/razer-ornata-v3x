@@ -274,48 +274,45 @@ def open_macros_manager(root, status_callback=None):
     style_push_button(save_btn)
     save_btn.pack(side="right")
 
-    bottom_row = tk.Frame(main_frame)
-    bottom_row.pack(fill="x", pady=(10, 0))
-
-    disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
-    def _on_toggle_disable_macros():
-        set_macros_disabled(bool(disable_macros_var.get()))
-    disable_macros_chk = tk.Checkbutton(
-        bottom_row,
-        text="Disable Macro Triggers",
-        variable=disable_macros_var,
-        command=_on_toggle_disable_macros,
-    )
-    disable_macros_chk.pack(side="left")
-
-    macro_status_row = tk.Frame(main_frame)
-    macro_status_row.pack(fill="x", pady=(6, 0))
-
-    macro_status_left = tk.Frame(macro_status_row)
-    macro_status_left.pack(side="left", fill="x", expand=True)
+    footer_top_row = tk.Frame(main_frame)
+    footer_top_row.pack(fill="x", pady=(8, 1))
 
     tk.Label(
-        macro_status_left,
+        footer_top_row,
         text="Status",
         font=("TkDefaultFont", 10, "bold")
-    ).pack(anchor="w", pady=(0, 1))
-
-    macro_footer_status_var = tk.StringVar(value="Idle")
-    tk.Label(
-        macro_status_left,
-        textvariable=macro_footer_status_var,
-        anchor="w"
-    ).pack(fill="x")
+    ).pack(side="left", anchor="w")
 
     fn_var = getattr(root, "fn_hotkeys_var", None)
     if fn_var is None:
         fn_var = tk.BooleanVar(value=False)
     fn_hotkeys_check = tk.Checkbutton(
-        macro_status_row,
-        text="Fn+F9/F10 hotkeys",
+        footer_top_row,
+        text="Fn+F9/F10 hotkeys (Off recommended)",
         variable=fn_var,
     )
-    fn_hotkeys_check.pack(side="right", anchor="s")
+    fn_hotkeys_check.pack(side="right", anchor="e")
+
+    footer_bottom_row = tk.Frame(main_frame)
+    footer_bottom_row.pack(fill="x", pady=(0, 0))
+
+    macro_footer_status_var = tk.StringVar(value="Idle")
+    tk.Label(
+        footer_bottom_row,
+        textvariable=macro_footer_status_var,
+        anchor="w"
+    ).pack(side="left", anchor="w")
+
+    disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
+    def _on_toggle_disable_macros():
+        set_macros_disabled(bool(disable_macros_var.get()))
+    disable_macros_chk = tk.Checkbutton(
+        footer_bottom_row,
+        text="Disable Macro Triggers",
+        variable=disable_macros_var,
+        command=_on_toggle_disable_macros,
+    )
+    disable_macros_chk.pack(side="right", anchor="e")
 
     def _close_window():
         global _macros_window
