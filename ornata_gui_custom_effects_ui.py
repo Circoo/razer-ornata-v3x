@@ -258,16 +258,7 @@ def open_custom_effects(
             effect_var.set("")
             last_effect_by_generator[generator] = None
 
-    generator_canvas = tk.Canvas(
-        generator_frame,
-        height=24,
-        highlightthickness=0,
-        bd=0
-    )
-
-    generator_canvas.pack(
-        fill="x"
-    )
+    generator_canvas = create_toggle_bar(generator_frame)
 
     generator_modes = (
         "Procedural",
@@ -702,16 +693,7 @@ def open_custom_effects(
     def build_speed_control():
         speed_frame = create_section_frame(settings_frame, "Speed")
 
-        speed_canvas = tk.Canvas(
-            speed_frame,
-            height=24,
-            highlightthickness=0,
-            bd=0
-        )
-
-        speed_canvas.pack(
-            fill="x"
-        )
+        speed_canvas = create_toggle_bar(speed_frame)
 
         speed_modes = (
             "Very Slow",
@@ -820,16 +802,7 @@ def open_custom_effects(
 
         pack_section_frame(speed_frame)
 
-        speed_canvas = tk.Canvas(
-            speed_frame,
-            height=24,
-            highlightthickness=0,
-            bd=0
-        )
-
-        speed_canvas.pack(
-            fill="x"
-        )
+        speed_canvas = create_toggle_bar(speed_frame)
 
         speed_modes = (
             "Slow",
@@ -1114,8 +1087,7 @@ def open_custom_effects(
 
     def build_audio_mode_control():
         mf = create_section_frame(settings_frame, "Audio Mode")
-        mc = tk.Canvas(mf, height=24, highlightthickness=0, bd=0)
-        mc.pack(fill="x")
+        mc = create_toggle_bar(mf)
         opts = ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash")
         def draw():
             mc.delete("all")
@@ -2082,7 +2054,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
     interpolation_canvas.bind("<Configure>", lambda e: draw_interpolation_toggle())
     interpolation_canvas.after(1, draw_interpolation_toggle)
 
-    from ornata_gui_theme import create_dialog_buttons
+    from ornata_gui_theme import create_dialog_buttons, create_toggle_bar
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
     save_button = _pal_btns["save"]
     cancel_button = _pal_btns["cancel"]

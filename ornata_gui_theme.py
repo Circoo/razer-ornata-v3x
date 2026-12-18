@@ -790,3 +790,24 @@ def create_dialog_buttons(parent, on_save, on_cancel, on_apply=None, save_text="
         btn.pack(side="left", expand=True, fill="x", padx=(left_pad, right_pad))
         buttons[key] = btn
     return bar, buttons
+
+TOGGLE_BAR_STYLE = {
+    "height_normal": 24,
+    "height_compact": 18,
+    "bg": "#d9d9d9",
+    "active_bg": "#4a4a4a",
+}
+
+def get_toggle_bar_height(tier=None):
+    return TOGGLE_BAR_STYLE["height_compact"] if is_compact_mode(tier) else TOGGLE_BAR_STYLE["height_normal"]
+
+def create_toggle_bar(parent, tier=None):
+    import tkinter as tk
+    cv = tk.Canvas(
+        parent,
+        height=get_toggle_bar_height(tier),
+        highlightthickness=0,
+        bd=0,
+    )
+    cv.pack(fill="x", expand=True)
+    return cv
