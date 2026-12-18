@@ -138,9 +138,14 @@ def apply_window_layout(win, tier=None):
                     w.pack_propagate(False)
                     w.configure(height=lay["single_row_height"])
                     for inner in w.winfo_children():
+                        icls = inner.winfo_class()
                         if inner.winfo_manager() == "pack":
-                            inner.pack_configure(expand=True, pady=0)
-                        if inner.winfo_class() == "Canvas":
+                            inner.pack_configure(
+                                expand=True,
+                                pady=0,
+                                ipady=(1 if icls == "TCombobox" else 0)
+                            )
+                        if icls == "Canvas":
                             inner.configure(height=lay["control_height"])
                         for sub in inner.winfo_children():
                             if sub.winfo_class() == "Canvas":
