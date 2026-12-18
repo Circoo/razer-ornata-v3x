@@ -2000,17 +2000,14 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     interpolation_frame = create_section_frame(main_frame, "Interpolation")
 
-    interpolation_width = 105
-
     interpolation_canvas = tk.Canvas(
         interpolation_frame,
-        width=interpolation_width,
         height=24,
         highlightthickness=0,
         bd=0
     )
 
-    interpolation_canvas.pack()
+    interpolation_canvas.pack(fill="x")
 
     interpolation_modes = (
         "rgb",
@@ -2021,8 +2018,10 @@ def open_palette_editor(parent, name=None, on_saved=None):
     def draw_interpolation_toggle():
         interpolation_canvas.delete("all")
 
-        width = interpolation_width
-        height = 24
+        width = interpolation_canvas.winfo_width()
+        height = interpolation_canvas.winfo_height()
+        if width <= 1 or height <= 1:
+            return
         segment_width = width / 3
 
         interpolation_canvas.create_rectangle(
@@ -2061,7 +2060,10 @@ def open_palette_editor(parent, name=None, on_saved=None):
             )
 
     def select_interpolation(event):
-        segment_width = interpolation_width / 3
+        width = interpolation_canvas.winfo_width()
+        if width <= 1:
+            return
+        segment_width = width / 3
         index = int(event.x / segment_width)
 
         if index < 0:
@@ -2079,8 +2081,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
         "<Button-1>",
         select_interpolation
     )
-
-    draw_interpolation_toggle()
+    interpolation_canvas.bind("<Configure>", lambda e: draw_interpolation_toggle())
+    interpolation_canvas.after(1, draw_interpolation_toggle)
 
     from ornata_gui_theme import create_dialog_buttons
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
