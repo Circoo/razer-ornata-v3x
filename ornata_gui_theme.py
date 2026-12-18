@@ -68,14 +68,12 @@ SINGLE_ROW_SECTIONS = (
     "Theme name",
     "Palette Name",
     "Color",
-    "Brightness",
     "Generator",
     "Speed",
     "Morse Speed",
     "Mode",
     "Message",
     "Audio Mode",
-    "Sensitivity",
 )
 
 

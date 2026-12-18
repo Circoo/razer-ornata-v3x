@@ -1113,8 +1113,7 @@ def open_custom_effects(
 
 
     def build_audio_mode_control():
-        mf = tk.LabelFrame(settings_frame, text="Audio Mode", font=("TkDefaultFont", 11), bd=2, relief="groove")
-        mf.pack(fill="x", pady=(0, 2 if _is_compact_ce else 8))
+        mf = create_section_frame(settings_frame, "Audio Mode")
         mc = tk.Canvas(mf, height=24, highlightthickness=0, bd=0)
         mc.pack(fill="x")
         opts = ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash")
@@ -1139,8 +1138,7 @@ def open_custom_effects(
         mc.after(1, draw)
 
     def build_audio_sensitivity_control():
-        sf = tk.LabelFrame(settings_frame, text="Sensitivity", font=("TkDefaultFont", 11), bd=2, relief="groove")
-        sf.pack(fill="x", pady=(0, 2 if _is_compact_ce else 8))
+        sf = create_section_frame(settings_frame, "Sensitivity")
         row = tk.Frame(sf)
         row.pack(fill="x", padx=8, pady=4)
         val_lbl = tk.Label(row, text=f"{int(audio_sens_var.get())}%", width=5, anchor="e")
