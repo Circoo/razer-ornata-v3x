@@ -58,23 +58,27 @@ def open_add_theme_dialog(parent, on_saved=None):
         expand=True
     )
 
-    tk.Label(
+    name_box = tk.LabelFrame(
         frame,
         text="Theme name",
-        font=("TkDefaultFont", 11, "bold")
-    ).pack(
-        anchor="w"
+        bd=2,
+        relief="groove",
+        padx=8,
+        pady=6
+    )
+    name_box.pack(
+        fill="x",
+        pady=(0, 8)
     )
 
     name_var = tk.StringVar()
 
     tk.Entry(
-        frame,
+        name_box,
         textvariable=name_var,
         width=30
     ).pack(
-        fill="x",
-        pady=(5, 15)
+        fill="x"
     )
 
     color_vars = {
@@ -102,43 +106,48 @@ def open_add_theme_dialog(parent, on_saved=None):
                 bg=selected[1]
             )
 
-    for role in COLOR_ROLES:
-        row = tk.Frame(frame)
+    colors_grid = tk.LabelFrame(frame, text="Colors", bd=2, relief="groove", padx=8, pady=6)
+    colors_grid.pack(fill="x", pady=(0, 8))
+    colors_grid.grid_columnconfigure(0, minsize=95)
 
-        row.pack(
-            fill="x",
+    for idx, role in enumerate(COLOR_ROLES):
+        tk.Label(
+            colors_grid,
+            text=ROLE_LABELS[role],
+            anchor="w"
+        ).grid(
+            row=idx,
+            column=0,
+            sticky="w",
             pady=3
         )
 
-        tk.Label(
-            row,
-            text=ROLE_LABELS[role],
-            width=12,
-            anchor="w"
-        ).pack(
-            side="left"
-        )
-
         color_buttons[role] = tk.Button(
-            row,
+            colors_grid,
             width=8,
             bg=color_vars[role].get(),
             command=lambda value=role:
                 choose_color(value)
         )
 
-        color_buttons[role].pack(
-            side="left",
-            padx=(5, 10)
+        color_buttons[role].grid(
+            row=idx,
+            column=1,
+            sticky="w",
+            padx=(5, 10),
+            pady=3
         )
 
         tk.Label(
-            row,
+            colors_grid,
             textvariable=color_vars[role],
             width=10,
             anchor="w"
-        ).pack(
-            side="left"
+        ).grid(
+            row=idx,
+            column=2,
+            sticky="w",
+            pady=3
         )
 
     tk.Label(
@@ -262,12 +271,17 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         expand=True
     )
 
-    tk.Label(
+    name_box = tk.LabelFrame(
         frame,
         text="Theme name",
-        font=("TkDefaultFont", 11, "bold")
-    ).pack(
-        anchor="w"
+        bd=2,
+        relief="groove",
+        padx=8,
+        pady=6
+    )
+    name_box.pack(
+        fill="x",
+        pady=(0, 8)
     )
 
     name_var = tk.StringVar(
@@ -275,13 +289,12 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     )
 
     tk.Entry(
-        frame,
+        name_box,
         textvariable=name_var,
         width=30,
         state="readonly"
     ).pack(
-        fill="x",
-        pady=(5, 15)
+        fill="x"
     )
 
     theme_colors = theme["colors"]
@@ -353,43 +366,48 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
                 bg=selected[1]
             )
 
-    for role in COLOR_ROLES:
-        row = tk.Frame(frame)
+    colors_grid = tk.LabelFrame(frame, text="Colors", bd=2, relief="groove", padx=8, pady=6)
+    colors_grid.pack(fill="x", pady=(0, 8))
+    colors_grid.grid_columnconfigure(0, minsize=95)
 
-        row.pack(
-            fill="x",
+    for idx, role in enumerate(COLOR_ROLES):
+        tk.Label(
+            colors_grid,
+            text=ROLE_LABELS[role],
+            anchor="w"
+        ).grid(
+            row=idx,
+            column=0,
+            sticky="w",
             pady=3
         )
 
-        tk.Label(
-            row,
-            text=ROLE_LABELS[role],
-            width=12,
-            anchor="w"
-        ).pack(
-            side="left"
-        )
-
         color_buttons[role] = tk.Button(
-            row,
+            colors_grid,
             width=8,
             bg=color_vars[role].get(),
             command=lambda value=role:
                 choose_color(value)
         )
 
-        color_buttons[role].pack(
-            side="left",
-            padx=(5, 10)
+        color_buttons[role].grid(
+            row=idx,
+            column=1,
+            sticky="w",
+            padx=(5, 10),
+            pady=3
         )
 
         tk.Label(
-            row,
+            colors_grid,
             textvariable=color_vars[role],
             width=10,
             anchor="w"
-        ).pack(
-            side="left"
+        ).grid(
+            row=idx,
+            column=2,
+            sticky="w",
+            pady=3
         )
 
     def build_accent_control(
@@ -397,51 +415,54 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         enabled_var,
         duration_var
     ):
-        row = tk.Frame(frame)
-
-        row.pack(
+        box = tk.LabelFrame(
+            frame,
+            text=label,
+            bd=2,
+            relief="groove",
+            padx=8,
+            pady=4
+        )
+        box.pack(
             fill="x",
-            pady=(8, 0)
+            pady=(0, 6)
         )
 
-        tk.Label(
-            row,
-            text=label,
-            width=12,
-            anchor="w"
-        ).pack(
-            side="left"
+        header_row = tk.Frame(box)
+        header_row.pack(
+            fill="x"
         )
 
         scale = tk.Scale(
-            row,
+            box,
             from_=50,
             to=300,
             resolution=10,
             orient="horizontal",
             variable=duration_var,
             showvalue=False,
-            length=180
+            length=415
         )
 
         scale.pack(
-            side="left",
-            padx=(5, 5)
+            fill="x",
+            pady=(2, 0)
         )
 
         value_label = tk.Label(
-            row,
+            header_row,
             textvariable=duration_var,
-            width=6
+            width=5,
+            anchor="e"
         )
 
         value_label.pack(
-            side="left"
+            side="right"
         )
 
         tk.Checkbutton(
-            row,
-            text="Enabled",
+            header_row,
+            text="On",
             variable=enabled_var,
             command=lambda: scale.config(
                 state=(
@@ -451,8 +472,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
                 )
             )
         ).pack(
-            side="left",
-            padx=(8, 0)
+            side="left"
         )
 
         scale.config(
@@ -484,49 +504,51 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         font=("TkDefaultFont", 8)
     ).pack(anchor="w", padx=10, pady=(2, 6))
 
-    interpolation_row = tk.Frame(frame)
-
-    interpolation_row.pack(
+    interp_box = tk.LabelFrame(
+        frame,
+        text="Interpolation",
+        bd=2,
+        relief="groove",
+        padx=8,
+        pady=4
+    )
+    interp_box.pack(
         fill="x",
-        pady=(10, 0)
+        pady=(4, 0)
+    )
+
+    interp_header = tk.Frame(interp_box)
+    interp_header.pack(
+        fill="x"
     )
 
     interpolation_scale = tk.Scale(
-        interpolation_row,
+        interp_box,
         from_=100,
         to=1000,
         resolution=50,
         orient="horizontal",
         variable=interpolation_duration_var,
         showvalue=False,
-        length=180
+        length=415
     )
 
     interpolation_scale.pack(
-        side="left",
-        padx=(5, 5)
+        fill="x",
+        pady=(2, 0)
     )
 
     tk.Label(
-        interpolation_row,
-        text="Interpolation",
-        width=12,
-        anchor="w"
-    ).pack(
-        side="left",
-        before=interpolation_scale
-    )
-
-    tk.Label(
-        interpolation_row,
+        interp_header,
         textvariable=interpolation_duration_var,
-        width=6
+        width=5,
+        anchor="e"
     ).pack(
-        side="left"
+        side="right"
     )
 
     tk.Checkbutton(
-        interpolation_row,
+        interp_header,
         text="Smooth",
         variable=interpolation_enabled_var,
         command=lambda: interpolation_scale.config(
@@ -537,8 +559,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             )
         )
     ).pack(
-        side="left",
-        padx=(8, 0)
+        side="left"
     )
 
     interpolation_scale.config(
