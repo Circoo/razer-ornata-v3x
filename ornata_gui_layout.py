@@ -295,7 +295,7 @@ def build_gui(
         text="Razer Ornata V3 X",
         font=("DejaVu Sans", 16 if _tier == "Very Small" else 20, "bold")
     )
-    title.pack(pady=(2 if _tier == "Very Small" else 6, 6 if _tier == "Very Small" else 14))
+    title.pack(pady=(2 if _tier == "Very Small" else 4, 4 if _tier == "Very Small" else 8))
 
     color_frame = create_section_frame(root, "Color", outer_padx=30)
 
