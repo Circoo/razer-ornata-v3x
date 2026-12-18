@@ -167,7 +167,7 @@ def open_custom_effects(
 
     effect_combo.pack(
         fill="x",
-        pady=1
+        ipady=1
     )
 
 
