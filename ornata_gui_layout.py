@@ -678,14 +678,7 @@ def build_gui(
     tk.Label(macro_pair, textvariable=macro_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
     fn_hotkeys_var = tk.BooleanVar(value=False)
-    fn_hotkeys_frame = tk.Frame(root)
-    fn_hotkeys_frame.pack(after=status_container, fill="x", padx=14, pady=(2, 0))
-    fn_hotkeys_check = tk.Checkbutton(
-        fn_hotkeys_frame,
-        text="Fn+F9/F10 hotkeys (Off recommended)",
-        variable=fn_hotkeys_var
-    )
-    fn_hotkeys_check.pack(side="left")
+    root.fn_hotkeys_var = fn_hotkeys_var
 
     status_row = tk.Frame(root)
 
@@ -761,7 +754,7 @@ def build_gui(
         nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         title.pack_configure(pady=(6 if is_c else 12, 4 if is_c else 10))
         _lay = get_uniform_layout(tier)
-        for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame, status_row):
+        for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
             _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
         bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(4 if is_c else 10, 6 if is_c else 12))
         for _eb in effect_frame.winfo_children():

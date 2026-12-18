@@ -288,6 +288,35 @@ def open_macros_manager(root, status_callback=None):
     )
     disable_macros_chk.pack(side="left")
 
+    macro_status_row = tk.Frame(main_frame)
+    macro_status_row.pack(fill="x", pady=(6, 0))
+
+    macro_status_left = tk.Frame(macro_status_row)
+    macro_status_left.pack(side="left", fill="x", expand=True)
+
+    tk.Label(
+        macro_status_left,
+        text="Status",
+        font=("TkDefaultFont", 10, "bold")
+    ).pack(anchor="w", pady=(0, 1))
+
+    macro_footer_status_var = tk.StringVar(value="Idle")
+    tk.Label(
+        macro_status_left,
+        textvariable=macro_footer_status_var,
+        anchor="w"
+    ).pack(fill="x")
+
+    fn_var = getattr(root, "fn_hotkeys_var", None)
+    if fn_var is None:
+        fn_var = tk.BooleanVar(value=False)
+    fn_hotkeys_check = tk.Checkbutton(
+        macro_status_row,
+        text="Fn+F9/F10 hotkeys",
+        variable=fn_var,
+    )
+    fn_hotkeys_check.pack(side="right", anchor="s")
+
     def _close_window():
         global _macros_window
         if state["poll_id"] is not None:
@@ -758,14 +787,17 @@ def open_macros_manager(root, status_callback=None):
             live_status_var.set(
                 f"Status: RECORDING ({count} steps) — press Fn+F9 or Stop"
             )
+            macro_footer_status_var.set(f"Recording ({count} steps)")
             record_btn.config(state="disabled")
             stop_btn.config(state="normal")
         elif st == "playing":
             live_status_var.set(f"Status: PLAYING '{active_name}'")
+            macro_footer_status_var.set(f"Playing '{active_name}'")
             record_btn.config(state="disabled")
             stop_btn.config(state="normal")
         else:
             live_status_var.set(f"Status: Idle ({count} saved)")
+            macro_footer_status_var.set(f"Idle ({count} saved)")
             record_btn.config(state="normal")
             stop_btn.config(state="disabled")
 
