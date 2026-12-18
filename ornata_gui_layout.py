@@ -3,7 +3,7 @@
 import sys
 import tkinter as tk
 from tkinter import ttk
-from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
+from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, MAIN_BASE_WIDTH, SegmentedBar, apply_even_padding, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, setup_uniform_window
 from ornata_gui_utils import _is_low_res_display, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, save_ui_scale_name, style_push_button
 
 class SegmentedToggle:
@@ -735,14 +735,14 @@ def build_gui(
                 w.configure(length=ln)
             for ch in w.winfo_children():
                 _set_scales_len(ch, ln)
-        _set_scales_len(brightness_frame, 250 if tier == "Very Small" else (310 if is_c else 380))
+        _set_scales_len(brightness_frame, 270 if is_c else 400)
         set_color_button.configure(width=(7 if is_c else 10), padx=(4 if is_c else 10))
         choose_color_button.configure(width=(6 if is_c else 8), padx=(4 if is_c else 10))
         custom_effects_button.master.pack_configure(fill="x")
         for _b in (custom_effects_button, macros_button, exit_button):
             _b.configure(width=0, padx=(4 if is_c else 10), pady=(2 if is_c else 4))
         root.update_idletasks()
-        nw, nh = get_scaled_window_size(root, 480, 770, tier)
+        nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         top_bar.pack_configure(pady=(4 if is_c else 10, 0))
         title.pack_configure(pady=(2 if is_c else 6, 4 if is_c else 14))
         for _frm in (color_frame, brightness_frame, effect_frame, status_container, fn_hotkeys_frame):
@@ -786,7 +786,7 @@ def build_gui(
                 apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
                 apply_even_padding(w, tier)
                 w.update_idletasks()
-                cw = get_scaled_window_size(root, 520 if "Macros" in w.title() else 480, 770, tier)[0]
+                cw = get_scaled_window_size(root, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)[0]
                 w.minsize(310, 510); w.maxsize(9999, 9999); w.geometry(f"{cw}x{nh}")
         root.event_generate("<Configure>")
 
