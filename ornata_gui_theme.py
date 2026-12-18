@@ -455,9 +455,9 @@ def _style_and_scale_popup_editor(editor):
         top_master = editor.master.winfo_toplevel() if editor.master is not None else None
         pw = top_master.winfo_width() if top_master is not None else 0
         w = (COMPACT_MAIN_WIDTH if is_c else MAIN_BASE_WIDTH) if pw <= 120 else pw
-        h = max(295 if is_c else 350, editor.winfo_reqheight() + (14 if is_c else 18))
-        px = editor.master.winfo_x() if editor.master is not None else 100
-        py = editor.master.winfo_y() + (35 if is_c else 60) if editor.master is not None else 100
+        h = max(295 if is_c else 350, editor.winfo_reqheight() + (24 if is_c else 28))
+        px = top_master.winfo_x() if top_master is not None else 100
+        py = top_master.winfo_y() if top_master is not None else 80
         editor.resizable(True, True)
         editor.minsize(280, 220)
         editor.maxsize(9999, 9999)
