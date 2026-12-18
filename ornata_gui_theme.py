@@ -96,8 +96,8 @@ def style_labelframe(frame, tier=None):
             font=(sizes["family"], sizes["frame"]),
             bd=FRAME_BORDER,
             relief=FRAME_RELIEF,
-            padx=(10 if is_c else 12),
-            pady=(5 if is_c else 8),
+            padx=(8 if is_c else 10),
+            pady=(2 if is_c else 5),
         )
     except Exception:
         pass
