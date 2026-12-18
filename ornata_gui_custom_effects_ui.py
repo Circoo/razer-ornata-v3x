@@ -2082,7 +2082,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     draw_interpolation_toggle()
 
-    from ornata_gui_widgets import create_dialog_buttons
+    from ornata_gui_theme import create_dialog_buttons
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
     save_button = _pal_btns["save"]
     cancel_button = _pal_btns["cancel"]
