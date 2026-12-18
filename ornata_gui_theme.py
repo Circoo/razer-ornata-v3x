@@ -62,22 +62,17 @@ def get_ui_padding(tier=None):
         for k, v in BASE_PADDING.items()
     }
 
+SINGLE_ROW_SECTIONS = ("Effect", "Built in effects", "Theme name")
+
 def normalize_section_heights(root, tier=None):
-    ch = get_control_height(tier)
     is_c = is_compact_mode(tier)
+    row_h = 38 if is_c else 50
     def _walk(w):
-        cls = w.winfo_class()
-        if cls == "Canvas":
+        if w.winfo_class() == "LabelFrame":
             try:
-                cur_h = int(w.cget("height") or 0)
-                if 16 <= cur_h <= 28:
-                    w.configure(height=ch)
-            except Exception:
-                pass
-        elif cls in ("Entry", "TCombobox") and w.master is not None and w.master.winfo_class() in ("LabelFrame", "Frame"):
-            try:
-                if w.winfo_manager() == "pack":
-                    w.pack_configure(ipady=(0 if is_c else 2))
+                if str(w.cget("text") or "") in SINGLE_ROW_SECTIONS:
+                    w.pack_propagate(False)
+                    w.configure(height=row_h)
             except Exception:
                 pass
         for child in w.winfo_children():
