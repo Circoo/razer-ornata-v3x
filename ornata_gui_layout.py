@@ -413,7 +413,7 @@ def build_gui(
 
     tk.Frame(
         root,
-        height=12
+        height=2 if _tier == "Very Small" else 4
     ).pack()
 
     control_frame = tk.Frame(root)
@@ -421,7 +421,7 @@ def build_gui(
     control_frame.pack(
         fill="x",
         padx=30,
-        pady=(3 if _tier == "Very Small" else 8)
+        pady=(2 if _tier == "Very Small" else 4)
     )
 
     control_frame.grid_columnconfigure(
