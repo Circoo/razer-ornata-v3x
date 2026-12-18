@@ -125,9 +125,6 @@ def open_custom_effects(
         expand=True
     )
 
-    ce_top_bar = tk.Frame(frame)
-    ce_top_bar.pack(fill="x", pady=(0, 2))
-
     effect_frame = create_section_frame(frame, "Effect")
 
     saved_custom_effects = load_custom_effects_state()
@@ -1577,17 +1574,23 @@ def open_custom_effects(
         lambda event: effect_changed()
     )
 
+    status_row = tk.Frame(frame)
+    status_row.pack(fill="x", pady=(4 if _is_compact_ce else 8, 0))
+
+    status_left = tk.Frame(status_row)
+    status_left.pack(side="left", fill="x", expand=True)
+
     tk.Label(
-        frame,
+        status_left,
         text="Status",
         font=("TkDefaultFont", 8 if _is_compact_ce else 10, "bold")
     ).pack(
         anchor="w",
-        pady=(4 if _is_compact_ce else 8, 1)
+        pady=(0, 1)
     )
 
     tk.Label(
-        frame,
+        status_left,
         textvariable=status_var,
         anchor="w"
     ).pack(
@@ -1595,12 +1598,12 @@ def open_custom_effects(
     )
 
     auto_apply_check = tk.Checkbutton(
-        ce_top_bar,
+        status_row,
         text="Auto-Apply",
         variable=auto_apply_var,
         command=on_auto_apply_toggled
     )
-    auto_apply_check.pack(side="right")
+    auto_apply_check.pack(side="right", anchor="s")
 
     button_frame = tk.Frame(
         frame
