@@ -149,7 +149,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
             ry = max(36, ry)
             rw, rh = _slot_size(root)
             compact = is_compact_mode()
-            gap = 2 if sys.platform == "win32" else 12
+            gap = 2 if sys.platform == "win32" else 15
             if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
                 root.geometry(f"{rw}x{rh}")
             cur_r, cur_l = rx + rw + gap, rx
@@ -170,6 +170,10 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                             w.minsize(int(round(get_base_width(w) * NORMAL_MIN_SCALE)), int(round(BASE_HEIGHT * NORMAL_MIN_SCALE)))
                             w.maxsize(int(round(get_base_width(w) * NORMAL_MAX_SCALE)), int(round(BASE_HEIGHT * NORMAL_MAX_SCALE)))
                         w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
+                        w.update_idletasks()
+                        dy = w.winfo_rooty() - root.winfo_rooty()
+                        if 0 < abs(dy) <= 32:
+                            w.geometry(f"{cw}x{ch}+{x_pos}+{ry - dy}")
                         if side == "right":
                             cur_r += cw + gap
                     finally:
@@ -207,7 +211,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         apply_dynamic_scale_factor(child, COMPACT_SCALE if compact else getattr(root, "_normal_scale_mult", 1.0))
         child.update_idletasks()
         scr_w = root.winfo_screenwidth()
-        gap = 2 if sys.platform == "win32" else 12
+        gap = 2 if sys.platform == "win32" else 15
         cw, _ = _slot_size(child)
         rw, rh = _slot_size(root)
         rx, ry = _outer_xy(root)
