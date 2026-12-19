@@ -1546,8 +1546,9 @@ def open_custom_effects(
         apply_current_effect()
         save_current_settings()
         import time
+        from ornata_gui_status import set_status
+        set_status(f"Selected: {effect}", root, force=True)
         root._status_lock_until = time.monotonic() + 0.35
-        status_var.set(f"Selected: {effect}")
 
     effect_combo.bind(
         "<<ComboboxSelected>>",
