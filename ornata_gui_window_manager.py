@@ -59,8 +59,14 @@ def save_gui_window_state(mult=None, locked=None):
         pass
 
 def get_effective_max_scale(root):
+    scr_w = max(800, int(root.winfo_screenwidth() or 1280))
     scr_h = max(600, int(root.winfo_screenheight() or 1080))
-    return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, (scr_h - 48) / float(BASE_HEIGHT)))
+    max_h_scale = (scr_h - 48) / float(BASE_HEIGHT)
+    open_sides = [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+    n_wins = 1 + len(open_sides)
+    gap = 2 if sys.platform == "win32" else 13
+    max_w_scale = (scr_w - max(0, n_wins - 1) * gap) / float(n_wins * MAIN_BASE_WIDTH)
+    return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, max_h_scale, max_w_scale))
 
 SCALE_STOPS = (0.85, 0.90, 1.00, 1.15, 1.30)
 
@@ -339,7 +345,7 @@ def attach_normal_resize_grip(root):
                 if c.winfo_exists() and id(c) not in seen and c.winfo_width() > 220:
                     seen.add(id(c))
                     children.append(c)
-            left_w = sum(get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=False, normal_mult=mult)[0] + gap for w in children if getattr(w, "_dock_state", {}).get("side") == "left")
+            left_w = sum(get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=False, normal_mult=mult)[0] + gap for w in children if (getattr(w, "_dock_state", {}).get("side") == "left" or "Custom Effects" in w.title()))
             right_w = sum(get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=False, normal_mult=mult)[0] + gap for w in children if getattr(w, "_dock_state", {}).get("side", "right") != "left")
             scr_w = max(800, int(root.winfo_screenwidth() or 1280))
             scr_h = max(600, int(root.winfo_screenheight() or 1024))
