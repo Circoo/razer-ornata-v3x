@@ -1189,6 +1189,8 @@ def open_custom_effects(
         build_generator_info()
         update_wow_theme_buttons()
 
+        apply_dynamic_scale_factor(settings_frame, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
+
     def update_wow_theme_buttons():
         add_wow_theme_button.pack_forget()
         edit_wow_theme_button.pack_forget()
@@ -1569,9 +1571,7 @@ def open_custom_effects(
     tk.Label(
         status_left,
         textvariable=status_var,
-        anchor="w",
-        wraplength=200,
-        justify="left"
+        anchor="w"
     ).pack(
         fill="x"
     )
