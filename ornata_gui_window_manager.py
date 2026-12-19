@@ -286,11 +286,9 @@ def attach_normal_resize_grip(root):
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None, "last_font_m": 1.0}
 
     def _sync_visibility(*_a):
-        if is_compact_mode() or getattr(root, "_gui_locked", False):
-            grip.place_forget()
-        else:
-            grip.place(relx=1.0, rely=1.0, anchor="se")
-            grip.lift()
+        grip.place_forget()
+        if callable(getattr(root, "_sync_size_bar_lock", None)):
+            root._sync_size_bar_lock(getattr(root, "_gui_locked", False))
 
     def _set_gui_locked(locked):
         root._gui_locked = bool(locked)
@@ -420,6 +418,7 @@ def attach_normal_resize_grip(root):
     grip.bind("<ButtonRelease-1>", _on_release)
     root._sync_resize_grip = _sync_visibility
     root._set_gui_locked = _set_gui_locked
+    root._apply_scale_step = _apply_scale_step
     from ornata_gui_theme import save_ui_scale_name
     save_ui_scale_name("Normal")
     saved_m, saved_l = load_gui_window_state()

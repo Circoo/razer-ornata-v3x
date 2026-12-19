@@ -726,6 +726,32 @@ def build_gui(
     ).pack(fill="x", pady=(0, 2))
 
     compact_scale_var = tk.BooleanVar(value=False)
+    _size_map = {"80%": 0.80, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
+    _rev_size_map = {0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
+    _init_label = _rev_size_map.get(round(float(_init_m if _init_locked else 1.0), 2), "100%")
+    gui_size_var = tk.StringVar(value=_init_label)
+
+    size_box = tk.Frame(status_row)
+    size_box.pack(side="right", anchor="s")
+    tk.Label(size_box, text="GUI Size", font=("TkDefaultFont", 8, "bold")).pack(anchor="e")
+
+    def _on_gui_size_selected(lbl):
+        if getattr(root, "_gui_locked", False):
+            return
+        mult = _size_map.get(lbl, 1.0)
+        if callable(getattr(root, "_apply_scale_step", None)):
+            root._apply_scale_step(mult, persist=True)
+        from ornata_gui_status import set_status
+        set_status(f"GUI Size: {lbl}", root, force=True)
+
+    size_bar = SegmentedBar(
+        size_box,
+        ("80%", "90%", "100%", "115%", "130%"),
+        variable=gui_size_var,
+        command=_on_gui_size_selected
+    )
+    size_bar.canvas.configure(width=185)
+    root._sync_size_bar_lock = lambda locked: size_bar.canvas.configure(state="disabled" if locked else "normal")
 
     bottom_frame = tk.Frame(root)
 
