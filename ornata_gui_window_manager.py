@@ -236,7 +236,7 @@ def attach_normal_resize_grip(root):
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
     grip = ttk.Sizegrip(root)
-    drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0}
+    drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None}
 
     def _sync_visibility(*_a):
         if is_compact_mode():
@@ -244,6 +244,35 @@ def attach_normal_resize_grip(root):
         else:
             grip.place(relx=1.0, rely=1.0, anchor="se")
             grip.lift()
+
+    def _apply_scale_step(mult):
+        root._normal_scale_mult = mult
+        all_wins = [root] + [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+        rx, ry = _outer_xy(root)
+        for target in all_wins:
+            tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
+            target.minsize(tw, th)
+            target.maxsize(tw, th)
+            if target is root:
+                target.geometry(f"{tw}x{th}+{rx}+{ry}")
+            else:
+                target.geometry(f"{tw}x{th}")
+            apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
+            t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+            font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
+            apply_dynamic_scale_factor(target, font_mult)
+            if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
+                root._apply_continuous_scale(mult)
+        if callable(getattr(root, "_dock_reflow", None)):
+            root._dock_reflow()
+        grip.lift()
+
+    def _flush_drag():
+        drag["job"] = None
+        mult = drag["pending"]
+        if mult is not None:
+            drag["pending"] = None
+            _apply_scale_step(mult)
 
     def _on_press(ev):
         if is_compact_mode():
@@ -260,29 +289,24 @@ def attach_normal_resize_grip(root):
         dy = (ev.y_root - drag["y0"]) / float(BASE_HEIGHT)
         delta = dx if abs(dx) >= abs(dy) else dy
         mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(drag["m0"] + delta, 3)))
-        if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.005:
+        if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.004:
             return
-        root._normal_scale_mult = mult
-        all_wins = [root] + [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
-        for target in all_wins:
-            tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
-            target.minsize(tw, th)
-            target.maxsize(tw, th)
-            if target is root:
-                rx, ry = _outer_xy(root)
-                target.geometry(f"{tw}x{th}+{rx}+{ry}")
-            else:
-                target.geometry(f"{tw}x{th}")
-            apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
-            apply_dynamic_scale_factor(target, mult)
-            if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
-                root._apply_continuous_scale(mult)
-        if callable(getattr(root, "_dock_reflow", None)):
-            root._dock_reflow()
-        grip.lift()
+        drag["pending"] = mult
+        if drag["job"] is None:
+            drag["job"] = root.after(16, _flush_drag)
 
     def _on_release(_ev):
         drag["active"] = False
+        if drag["job"] is not None:
+            try:
+                root.after_cancel(drag["job"])
+            except Exception:
+                pass
+            drag["job"] = None
+        if drag["pending"] is not None:
+            mult = drag["pending"]
+            drag["pending"] = None
+            _apply_scale_step(mult)
 
     grip.bind("<ButtonPress-1>", _on_press)
     grip.bind("<B1-Motion>", _on_drag)
