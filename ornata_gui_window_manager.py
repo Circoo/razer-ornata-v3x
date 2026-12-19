@@ -67,7 +67,9 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
             if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
                 target.geometry(f"{tw}x{th}")
             apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
-            apply_dynamic_scale_factor(target, mult)
+            t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+            font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
+            apply_dynamic_scale_factor(target, font_mult)
             if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
                 root._apply_continuous_scale(mult)
             if st: target.after(220, lambda s=st: s.update({"syncing": False}))
