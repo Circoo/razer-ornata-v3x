@@ -403,6 +403,7 @@ def apply_ui_scale_fonts(root, name=None):
 
 
 def apply_dynamic_scale_factor(win, mult):
+    win._font_scale_mult = float(mult)
     mult = max(0.54, min(1.80, float(mult)))
     pt = 7 if mult < 0.72 else max(6, int(round(10 * mult)))
     pad = 0 if mult < 0.72 else (1 if mult < 0.90 else 2)
@@ -588,7 +589,16 @@ def get_toggle_bar_height(tier=None):
 
 def get_toggle_bar_font(widget=None, tier=None):
     fam = _pick_ui_font_family(widget) if widget is not None else "DejaVu Sans"
-    sz = TOGGLE_BAR_STYLE["font_compact"] if is_compact_mode(tier) else TOGGLE_BAR_STYLE["font_normal"]
+    if is_compact_mode(tier):
+        sz = TOGGLE_BAR_STYLE["font_compact"]
+    else:
+        mult = 1.0
+        if widget is not None:
+            try:
+                mult = float(getattr(widget.winfo_toplevel(), "_font_scale_mult", 1.0))
+            except Exception:
+                mult = 1.0
+        sz = 6 if mult < 0.85 else max(6, int(round(TOGGLE_BAR_STYLE["font_normal"] * mult)))
     return (fam, sz)
 
 def create_toggle_bar(parent, tier=None):
