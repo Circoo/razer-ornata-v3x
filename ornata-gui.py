@@ -677,7 +677,7 @@ def open_macros():
 if not ensure_helper():
     raise SystemExit(1)
 
-def set_builtin_effect():
+def set_builtin_effect(_val=None):
     try:
         from ornata_gui_custom_effects import stop_effect
         stop_effect()
