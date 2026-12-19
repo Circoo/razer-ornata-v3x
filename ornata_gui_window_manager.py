@@ -146,7 +146,6 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         try:
             root.update_idletasks()
             rx, ry = _outer_xy(root)
-            ry = max(36, ry)
             rw, rh = _slot_size(root)
             compact = is_compact_mode()
             gap = 2 if sys.platform == "win32" else 13
