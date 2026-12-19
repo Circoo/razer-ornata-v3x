@@ -62,6 +62,7 @@ def register_status_root(root, status_var):
     root.bind_all("<Button-1>", _on_global_click, add="+")
     root.bind_class("Button", "<Button-1>", _on_global_click, add="+")
     root.bind_class("TButton", "<Button-1>", _on_global_click, add="+")
+    _install_messagebox_hooks(root)
 
 def set_status(message, root=None, force=False):
     import time
@@ -73,3 +74,37 @@ def set_status(message, root=None, force=False):
     sv = getattr(target, "_status_var", None)
     if sv is not None:
         sv.set(str(message))
+
+def _install_messagebox_hooks(root):
+    import time
+    from tkinter import messagebox as _mb
+    if getattr(_mb, "_ornata_hooked", False):
+        return
+    _mb._ornata_hooked = True
+
+    _orig_yesno = _mb.askyesno
+    def _wrapped_yesno(*a, **kw):
+        res = _orig_yesno(*a, **kw)
+        root._status_lock_until = time.monotonic() + 0.5
+        set_status("Clicked: Yes" if res else "Clicked: No", root, force=True)
+        return res
+    _mb.askyesno = _wrapped_yesno
+
+    _orig_okcancel = _mb.askokcancel
+    def _wrapped_okcancel(*a, **kw):
+        res = _orig_okcancel(*a, **kw)
+        root._status_lock_until = time.monotonic() + 0.5
+        set_status("Clicked: OK" if res else "Clicked: Cancel", root, force=True)
+        return res
+    _mb.askokcancel = _wrapped_okcancel
+
+    for _fn_name in ("showinfo", "showwarning", "showerror"):
+        _orig_fn = getattr(_mb, _fn_name)
+        def _make_wrap(fn):
+            def _wrapped(*a, **kw):
+                res = fn(*a, **kw)
+                root._status_lock_until = time.monotonic() + 0.5
+                set_status("Clicked: OK", root, force=True)
+                return res
+            return _wrapped
+        setattr(_mb, _fn_name, _make_wrap(_orig_fn))
