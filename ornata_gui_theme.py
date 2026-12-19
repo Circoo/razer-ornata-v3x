@@ -472,7 +472,10 @@ from ornata_gui_window_manager import (
 
 def _style_and_scale_popup_editor(editor):
     is_c = is_compact_mode()
-    mult = COMPACT_SCALE if is_c else 1.00
+    root_w = editor.winfo_toplevel()
+    while getattr(root_w, "master", None) is not None:
+        root_w = root_w.master
+    mult = COMPACT_SCALE if is_c else float(getattr(root_w, "_normal_scale_mult", 1.0))
     sizes = get_ui_font_sizes(editor)
     fam = sizes["family"]
     body_pt = sizes["body"]
@@ -528,7 +531,7 @@ def _style_and_scale_popup_editor(editor):
 
     for ch in editor.winfo_children():
         if ch.winfo_class() == "Frame":
-            ch.pack_configure(padx=14, pady=12)
+            ch.pack_configure(padx=max(6, int(round(14 * mult))), pady=max(6, int(round(12 * mult))))
 
     apply_ui_scale_fonts(editor)
     apply_dynamic_scale_factor(editor, mult)

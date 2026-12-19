@@ -744,9 +744,7 @@ def open_custom_effects(
     def build_morse_speed_control():
         speed_frame = tk.LabelFrame(
             settings_frame,
-            text="Morse Speed",
-            bd=2,
-            relief="groove"
+            text="Morse Speed"
         )
 
         pack_section_frame(speed_frame)
@@ -863,11 +861,10 @@ def open_custom_effects(
     def build_typing_mode_control():
         mode_frame = tk.LabelFrame(
             settings_frame,
-            text="Mode",
-            bd=2,
-            relief="groove"
+            text="Mode"
         )
 
+        style_labelframe(mode_frame)
         mode_frame.pack(
             fill="x",
             pady=(0, 8)
@@ -983,11 +980,10 @@ def open_custom_effects(
     def build_message_control():
         message_frame = tk.LabelFrame(
             settings_frame,
-            text="Message",
-            bd=2,
-            relief="groove"
+            text="Message"
         )
 
+        style_labelframe(message_frame)
         message_frame.pack(
             fill="x",
             pady=(0, 8)

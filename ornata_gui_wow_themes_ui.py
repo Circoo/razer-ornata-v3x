@@ -1,4 +1,4 @@
-from ornata_gui_theme import pack_section_control
+from ornata_gui_theme import get_uniform_layout, pack_section_control, style_labelframe
 from ornata_gui_utils import _style_and_scale_popup_editor
 import tkinter as tk
 from tkinter import colorchooser, messagebox
@@ -48,10 +48,11 @@ def open_add_theme_dialog(parent, on_saved=None):
     window.grab_set()
     window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
+    _lay = get_uniform_layout()
     frame = tk.Frame(
         window,
-        padx=20,
-        pady=20
+        padx=_lay["outer_padx"],
+        pady=_lay["outer_pady"]
     )
 
     frame.pack(
@@ -61,12 +62,9 @@ def open_add_theme_dialog(parent, on_saved=None):
 
     name_box = tk.LabelFrame(
         frame,
-        text="Theme name",
-        bd=2,
-        relief="groove",
-        padx=8,
-        pady=6
+        text="Theme name"
     )
+    style_labelframe(name_box)
     name_box.pack(
         fill="x",
         pady=(0, 8)
@@ -102,7 +100,8 @@ def open_add_theme_dialog(parent, on_saved=None):
                 bg=selected[1]
             )
 
-    colors_grid = tk.LabelFrame(frame, text="Colors", bd=2, relief="groove", padx=8, pady=6)
+    colors_grid = tk.LabelFrame(frame, text="Colors")
+    style_labelframe(colors_grid)
     colors_grid.pack(fill="x", pady=(0, 8))
     colors_grid.grid_columnconfigure(0, minsize=95)
 
@@ -256,10 +255,11 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     window.grab_set()
     window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
+    _lay = get_uniform_layout()
     frame = tk.Frame(
         window,
-        padx=20,
-        pady=20
+        padx=_lay["outer_padx"],
+        pady=_lay["outer_pady"]
     )
 
     frame.pack(
@@ -269,12 +269,9 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
 
     name_box = tk.LabelFrame(
         frame,
-        text="Theme name",
-        bd=2,
-        relief="groove",
-        padx=8,
-        pady=6
+        text="Theme name"
     )
+    style_labelframe(name_box)
     name_box.pack(
         fill="x",
         pady=(0, 8)
@@ -356,7 +353,8 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
                 bg=selected[1]
             )
 
-    colors_grid = tk.LabelFrame(frame, text="Colors", bd=2, relief="groove", padx=8, pady=6)
+    colors_grid = tk.LabelFrame(frame, text="Colors")
+    style_labelframe(colors_grid)
     colors_grid.pack(fill="x", pady=(0, 8))
     colors_grid.grid_columnconfigure(0, minsize=95)
 
@@ -407,12 +405,9 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     ):
         box = tk.LabelFrame(
             frame,
-            text=label,
-            bd=2,
-            relief="groove",
-            padx=8,
-            pady=4
+            text=label
         )
+        style_labelframe(box)
         box.pack(
             fill="x",
             pady=(0, 6)
@@ -495,12 +490,9 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
 
     interp_box = tk.LabelFrame(
         frame,
-        text="Interpolation",
-        bd=2,
-        relief="groove",
-        padx=8,
-        pady=4
+        text="Interpolation"
     )
+    style_labelframe(interp_box)
     interp_box.pack(
         fill="x",
         pady=(4, 0)
