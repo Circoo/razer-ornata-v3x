@@ -247,11 +247,15 @@ def attach_normal_resize_grip(root):
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None}
 
     def _sync_visibility(*_a):
-        if is_compact_mode():
+        if is_compact_mode() or getattr(root, "_gui_locked", False):
             grip.place_forget()
         else:
             grip.place(relx=1.0, rely=1.0, anchor="se")
             grip.lift()
+
+    def _set_gui_locked(locked):
+        root._gui_locked = bool(locked)
+        _sync_visibility()
 
     def _apply_scale_step(mult):
         root._normal_scale_mult = mult
@@ -304,7 +308,7 @@ def attach_normal_resize_grip(root):
             _apply_scale_step(mult)
 
     def _on_press(ev):
-        if is_compact_mode():
+        if is_compact_mode() or getattr(root, "_gui_locked", False):
             return
         drag["active"] = True
         drag["x0"] = ev.x_root
@@ -312,7 +316,7 @@ def attach_normal_resize_grip(root):
         drag["m0"] = getattr(root, "_normal_scale_mult", 1.0)
 
     def _on_drag(ev):
-        if not drag["active"] or is_compact_mode():
+        if not drag["active"] or is_compact_mode() or getattr(root, "_gui_locked", False):
             return
         dx = (ev.x_root - drag["x0"]) / float(MAIN_BASE_WIDTH)
         dy = (ev.y_root - drag["y0"]) / float(BASE_HEIGHT)
@@ -341,5 +345,6 @@ def attach_normal_resize_grip(root):
     grip.bind("<B1-Motion>", _on_drag)
     grip.bind("<ButtonRelease-1>", _on_release)
     root._sync_resize_grip = _sync_visibility
+    root._set_gui_locked = _set_gui_locked
     _sync_visibility()
     return grip

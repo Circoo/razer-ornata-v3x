@@ -466,14 +466,37 @@ def build_gui(
         command=set_game_led
     )
 
-    spacer_frame = tk.Frame(
-        control_frame
-    )
+    lock_gui_frame = tk.Frame(control_frame)
 
-    spacer_frame.grid(
+    lock_gui_frame.grid(
         row=0,
         column=2,
-        sticky="n"
+        sticky="ne",
+        pady=(0, 5)
+    )
+
+    tk.Label(
+        lock_gui_frame,
+        text="Lock GUI"
+    ).pack()
+
+    lock_gui_control = tk.Frame(lock_gui_frame)
+
+    lock_gui_control.pack()
+
+    def _on_lock_gui_toggle(val):
+        locked = bool(val)
+        if callable(getattr(root, "_set_gui_locked", None)):
+            root._set_gui_locked(locked)
+        from ornata_gui_status import set_status
+        set_status(f"Lock GUI: {'ON' if locked else 'OFF'}", root, force=True)
+
+    lock_gui_slider = SegmentedToggle(
+        lock_gui_control,
+        "OFF",
+        "ON",
+        value=False,
+        command=_on_lock_gui_toggle
     )
 
     num_lock_frame = tk.Frame(control_frame)
@@ -700,13 +723,7 @@ def build_gui(
         anchor="w"
     ).pack(fill="x", pady=(0, 2))
 
-    compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
-    _compact_row, compact_scale_check, _ = create_right_checkbox(
-        status_row,
-        "Compact Mode",
-        compact_scale_var,
-    )
-    _compact_row.pack(side="right", anchor="s")
+    compact_scale_var = tk.BooleanVar(value=False)
 
     bottom_frame = tk.Frame(root)
 
@@ -831,9 +848,7 @@ def build_gui(
 
     root._apply_continuous_scale = _apply_continuous_scale
 
-    compact_scale_check.configure(command=_on_toggle_compact_scale)
-    if compact_scale_var.get():
-        root.after(10, _on_toggle_compact_scale)
+
 
     if sys.platform == "win32":
         minimize_to_tray_check = tk.Checkbutton(
