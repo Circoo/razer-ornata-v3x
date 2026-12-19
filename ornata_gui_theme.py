@@ -772,6 +772,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
 
     def _init_dock():
         apply_ui_scale_fonts(child)
+        apply_dynamic_scale_factor(child, 0.68 if is_compact_mode() else 1.00)
         child.update_idletasks()
         scr_w = root.winfo_screenwidth() or 1280
         gap = 2 if sys.platform == "win32" else 6
