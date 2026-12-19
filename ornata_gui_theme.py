@@ -578,6 +578,9 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
             return False
 
     def _w_width(w):
+        if match_height:
+            base_w = MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH
+            return get_scaled_window_size(root, base_w, BASE_HEIGHT)[0]
         w.update_idletasks()
         cw = w.winfo_width()
         return cw if cw > 1 else w.winfo_reqwidth()
