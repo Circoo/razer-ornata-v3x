@@ -333,13 +333,19 @@ def attach_normal_resize_grip(root):
             rx, ry = _outer_xy(root)
             rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=mult)
             gap = 2 if sys.platform == "win32" else 13
-            cur_r, cur_l = rx + rw + gap, rx
             seen = set()
             children = []
             for c in list(getattr(root, "_docked_children", [])) + [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]:
                 if c.winfo_exists() and id(c) not in seen and c.winfo_width() > 220:
                     seen.add(id(c))
                     children.append(c)
+            left_w = sum(get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=False, normal_mult=mult)[0] + gap for w in children if getattr(w, "_dock_state", {}).get("side") == "left")
+            right_w = sum(get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=False, normal_mult=mult)[0] + gap for w in children if getattr(w, "_dock_state", {}).get("side", "right") != "left")
+            scr_w = max(800, int(root.winfo_screenwidth() or 1280))
+            scr_h = max(600, int(root.winfo_screenheight() or 1024))
+            rx = max(left_w, min(rx, max(left_w, scr_w - rw - right_w)))
+            ry = max(28, min(ry, max(28, scr_h - rh - 12)))
+            cur_r, cur_l = rx + rw + gap, rx
             ordered = [root] + sorted(children, key=lambda w: (0 if getattr(w, "_dock_state", {}).get("side") == "right" else 1, getattr(w, "_dock_state", {}).get("order", 1.0)))
             for target in ordered:
                 tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
@@ -377,7 +383,7 @@ def attach_normal_resize_grip(root):
                 target.minsize(tw, th)
                 target.maxsize(tw, th)
                 if target is root:
-                    target.geometry(f"{tw}x{th}")
+                    target.geometry(f"{tw}x{th}+{tx}+{ry}")
                 else:
                     target.geometry(f"{tw}x{th}+{tx}+{ry}")
                 target.resizable(False, False)
