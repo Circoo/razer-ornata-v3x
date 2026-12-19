@@ -661,11 +661,20 @@ class SegmentedBar:
         sz = base_sz
         while sz > 6 and tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 6):
             sz -= 1
+        need_wrap = tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 4)
+        if need_wrap and h < 28:
+            c.configure(height=30)
+            h = 30
         for idx, label in enumerate(self.options):
+            disp = str(label)
+            if need_wrap and " " in disp:
+                parts = disp.rsplit(" ", 1)
+                disp = parts[0] + chr(10) + parts[1]
             c.create_text(
                 idx * seg_w + seg_w / 2,
                 h / 2,
-                text=label,
+                text=disp,
+                justify="center",
                 font=(fam, sz),
                 fill=("white" if idx == sel else "black")
             )
