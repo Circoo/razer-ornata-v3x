@@ -6,7 +6,7 @@ BASE_HEIGHT = 755
 COMPACT_TIER = "Very Small"
 COMPACT_SCALE = 0.68
 COMPACT_FACTORS = {"window_w": 0.82, "window_h": 0.80, "font": 0.72, "padding": 0.50}
-NORMAL_MIN_SCALE = 1.00
+NORMAL_MIN_SCALE = 0.80
 NORMAL_MAX_SCALE = 1.35
 
 def _outer_xy(win):
@@ -35,7 +35,7 @@ def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=Fa
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     return
-    from ornata_gui_theme import apply_dynamic_scale_factor, is_compact_mode
+    from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
     win.resizable(True, True)
     win.minsize(int(round(base_w * NORMAL_MIN_SCALE)), int(round(base_h * NORMAL_MIN_SCALE)))
     win.maxsize(int(round(base_w * NORMAL_MAX_SCALE)), int(round(base_h * NORMAL_MAX_SCALE)))
@@ -66,6 +66,7 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
             if dst: dst.update({"syncing": True, "sync_until": time.monotonic() + 0.35})
             if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
                 target.geometry(f"{tw}x{th}")
+            apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
             apply_dynamic_scale_factor(target, mult)
             if st: target.after(220, lambda s=st: s.update({"syncing": False}))
             if dst: target.after(220, lambda d=dst: d.update({"syncing": False}))
@@ -228,7 +229,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
 def attach_normal_resize_grip(root):
     import tkinter as tk
     from tkinter import ttk
-    from ornata_gui_theme import apply_dynamic_scale_factor, is_compact_mode
+    from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
     grip = ttk.Sizegrip(root)
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0}
@@ -268,6 +269,7 @@ def attach_normal_resize_grip(root):
                 target.geometry(f"{tw}x{th}+{rx}+{ry}")
             else:
                 target.geometry(f"{tw}x{th}")
+            apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
             apply_dynamic_scale_factor(target, mult)
         if callable(getattr(root, "_dock_reflow", None)):
             root._dock_reflow()
