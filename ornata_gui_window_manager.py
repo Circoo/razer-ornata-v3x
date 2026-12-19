@@ -320,7 +320,7 @@ def attach_normal_resize_grip(root):
                     else:
                         tx = cur_r
                         cur_r += tw + gap
-                if abs(mult - drag["last_font_m"]) >= 0.04 or not drag["active"]:
+                if abs(mult - drag["last_font_m"]) >= 0.015 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
                     font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
@@ -338,7 +338,8 @@ def attach_normal_resize_grip(root):
                 min_h = int(round(BASE_HEIGHT * NORMAL_MIN_SCALE))
                 max_w = int(round(get_base_width(target) * NORMAL_MAX_SCALE))
                 max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
-                target.pack_propagate(False)
+                if target is not root:
+                    target.pack_propagate(False)
                 if drag["active"]:
                     target.resizable(True, True)
                     target.minsize(min_w, min_h)
@@ -350,7 +351,7 @@ def attach_normal_resize_grip(root):
                 target.wm_geometry(f"{prefix}{tw}x{th}+{tx}+{ry}")
 
 
-            if abs(mult - drag["last_font_m"]) >= 0.04 or not drag["active"]:
+            if abs(mult - drag["last_font_m"]) >= 0.015 or not drag["active"]:
                 drag["last_font_m"] = mult
             grip.lift()
         finally:
