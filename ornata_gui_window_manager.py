@@ -277,7 +277,7 @@ def attach_normal_resize_grip(root):
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
     grip = ttk.Sizegrip(root)
-    drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None}
+    drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None, "last_font_m": 1.0}
 
     def _sync_visibility(*_a):
         if is_compact_mode() or getattr(root, "_gui_locked", False):
@@ -318,20 +318,23 @@ def attach_normal_resize_grip(root):
                 target.minsize(tw, th)
                 target.maxsize(tw, th)
                 target.geometry(f"{tw}x{th}+{tx}+{ry}")
-                apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
-                t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
-                font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
-                apply_dynamic_scale_factor(target, font_mult)
-                if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
-                    root._apply_continuous_scale(mult)
-                def _redraw_bars(node):
-                    for ch in node.winfo_children():
-                        sb = getattr(ch, "_seg_bar", None)
-                        if sb is not None and callable(getattr(sb, "draw", None)):
-                            sb.draw()
-                        _redraw_bars(ch)
-                _redraw_bars(target)
+                if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
+                    apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
+                    t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+                    font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
+                    apply_dynamic_scale_factor(target, font_mult)
+                    if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
+                        root._apply_continuous_scale(mult)
+                    def _redraw_bars(node):
+                        for ch in node.winfo_children():
+                            sb = getattr(ch, "_seg_bar", None)
+                            if sb is not None and callable(getattr(sb, "draw", None)):
+                                sb.draw()
+                            _redraw_bars(ch)
+                    _redraw_bars(target)
                 target.update_idletasks()
+            if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
+                drag["last_font_m"] = mult
             grip.lift()
         finally:
             root._reflowing = False
@@ -362,7 +365,7 @@ def attach_normal_resize_grip(root):
             return
         drag["pending"] = mult
         if drag["job"] is None:
-            drag["job"] = root.after(16, _flush_drag)
+            drag["job"] = root.after(8, _flush_drag)
 
     def _on_release(_ev):
         drag["active"] = False

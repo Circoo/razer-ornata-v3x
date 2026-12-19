@@ -404,6 +404,12 @@ def apply_ui_scale_fonts(root, name=None):
 
 def apply_dynamic_scale_factor(win, mult):
     win._font_scale_mult = float(mult)
+    try:
+        pt = max(6, min(14, int(round(10 * float(mult)))))
+        for fn in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkCaptionFont", "TkFixedFont"):
+            tkfont.nametofont(fn).configure(size=pt)
+    except Exception:
+        pass
     mult = max(0.54, min(1.80, float(mult)))
     pt = 7 if mult < 0.72 else max(6, int(round(10 * mult)))
     pad = 0 if mult < 0.72 else (1 if mult < 0.90 else 2)
