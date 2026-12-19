@@ -54,9 +54,12 @@ def register_status_root(root, status_var):
     def _on_global_click(ev):
         desc = _describe_widget_click(ev.widget, getattr(ev, "x", 0))
         if desc:
-            root.after(15, lambda d=desc: set_status(d, root))
+            set_status(desc, root)
+            root.after(25, lambda d=desc: set_status(d, root))
 
     root.bind_all("<Button-1>", _on_global_click, add="+")
+    root.bind_class("Button", "<Button-1>", _on_global_click, add="+")
+    root.bind_class("TButton", "<Button-1>", _on_global_click, add="+")
 
 def set_status(message, root=None):
     target = root if root is not None else _ACTIVE_ROOT
