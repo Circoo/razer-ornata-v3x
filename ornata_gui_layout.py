@@ -709,7 +709,10 @@ def build_gui(
 
     status_row = tk.Frame(root)
 
-    status_left = tk.Frame(status_row)
+    status_top = tk.Frame(status_row)
+    status_top.pack(side="top", fill="x")
+
+    status_left = tk.Frame(status_top)
     status_left.pack(side="left", anchor="n", fill="x", expand=True)
 
     tk.Label(
@@ -719,11 +722,10 @@ def build_gui(
     ).pack(anchor="w", pady=(0, 1))
 
     tk.Label(
-        status_left,
+        status_row,
         textvariable=status_var,
-        anchor="w",
-        width=1
-    ).pack(fill="x", pady=(0, 2))
+        anchor="w"
+    ).pack(side="top", fill="x", pady=(1, 2))
 
     compact_scale_var = tk.BooleanVar(value=False)
     _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
@@ -732,7 +734,7 @@ def build_gui(
     _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
     gui_size_var = tk.StringVar(value=_init_label)
 
-    right_col = tk.Frame(status_row)
+    right_col = tk.Frame(status_top)
     right_col.pack(side="right", anchor="n", before=status_left)
 
     size_box = tk.Frame(right_col)
