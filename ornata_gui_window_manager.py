@@ -301,7 +301,12 @@ def attach_normal_resize_grip(root):
             rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=mult)
             gap = 2 if sys.platform == "win32" else 13
             cur_r, cur_l = rx + rw + gap, rx
-            children = [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+            seen = set()
+            children = []
+            for c in list(getattr(root, "_docked_children", [])) + [w for w in root.winfo_children() if isinstance(w, tk.Toplevel)]:
+                if c.winfo_exists() and id(c) not in seen and c.winfo_width() > 220:
+                    seen.add(id(c))
+                    children.append(c)
             ordered = [root] + sorted(children, key=lambda w: (0 if getattr(w, "_dock_state", {}).get("side") == "right" else 1, getattr(w, "_dock_state", {}).get("order", 1.0)))
             for target in ordered:
                 tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
@@ -315,9 +320,11 @@ def attach_normal_resize_grip(root):
                     else:
                         tx = cur_r
                         cur_r += tw + gap
+                target.resizable(True, True)
                 target.minsize(tw, th)
                 target.maxsize(tw, th)
                 target.geometry(f"{tw}x{th}+{tx}+{ry}")
+                target.resizable(False, False)
                 if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
