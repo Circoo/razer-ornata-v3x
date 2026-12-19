@@ -159,10 +159,9 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
             win.geometry(f"{w}x{h}")
     else:
         win.geometry(f"{w}x{h}")
-    if compact:
-        win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
-    else:
-        win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
+    win.resizable(True, True)
+    win.minsize(w, h)
+    win.maxsize(w, h)
     return w, h
 
 def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
@@ -209,10 +208,10 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                     x_pos = cur_r if side == "right" else cur_l
                     w._dock_state.update({"syncing": True, "sync_until": time.monotonic() + 0.3})
                     try:
-                        if compact:
-                            w.minsize(cw, ch); w.maxsize(cw, ch); w.resizable(False, False)
-                        else:
-                            w.minsize(cw, ch); w.maxsize(cw, ch); w.resizable(False, False)
+                        w.resizable(True, True)
+                        w.minsize(1, 1); w.maxsize(4000, 4000)
+                        w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
+                        w.minsize(cw, ch); w.maxsize(cw, ch)
                         w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
                         if side == "right":
                             cur_r += cw + gap
@@ -324,9 +323,9 @@ def attach_normal_resize_grip(root):
                 target.minsize(1, 1)
                 target.maxsize(4000, 4000)
                 target.geometry(f"{tw}x{th}+{tx}+{ry}")
-                target.update_idletasks()
-                target.minsize(tw, th)
-                target.maxsize(tw, th)
+                if not drag["active"]:
+                    target.minsize(tw, th)
+                    target.maxsize(tw, th)
                 if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
