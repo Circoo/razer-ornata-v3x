@@ -1434,7 +1434,7 @@ def open_custom_effects(
         value=bool(saved_custom_effects.get("auto_apply", False))
     )
 
-    def apply_selected_effect():
+    def apply_selected_effect(explicit_start=False):
         effect = effect_var.get()
 
         if effect == "Morse Code":
@@ -1465,7 +1465,7 @@ def open_custom_effects(
             audio_turbo=bool(audio_turbo_var.get())
         )
 
-        status_var.set(message)
+        status_var.set(f"Started: {effect}" if explicit_start else message)
 
         if success and on_effect_applied is not None:
             if generator_var.get() == "Wow":
@@ -1497,7 +1497,7 @@ def open_custom_effects(
             success, message = update_typing_speed(
                 speed_var.get()
             )
-            status_var.set(message)
+            status_var.set(f"Started: {effect}" if explicit_start else message)
             if success and on_effect_applied is not None:
                 on_effect_applied(f"Typing ({speed_var.get()}, {typing_mode_var.get()})")
             save_current_settings()
@@ -1505,7 +1505,7 @@ def open_custom_effects(
 
         if effect_var.get() == "Audio Reactive":
             update_audio_speed(speed_var.get())
-            status_var.set(f"Applied: Audio Reactive ({audio_mode_var.get()})")
+            status_var.set(f"Speed: {speed_var.get()}")
             if on_effect_applied is not None:
                 on_effect_applied(f"Audio Reactive ({speed_var.get()}, {audio_mode_var.get()})")
             save_current_settings()
@@ -1525,7 +1525,7 @@ def open_custom_effects(
 
     def stop_selected_effect():
         success, message = stop_effect()
-        status_var.set(message)
+        status_var.set(f"Started: {effect}" if explicit_start else message)
         if on_effect_applied is not None:
             on_effect_applied("")
 
