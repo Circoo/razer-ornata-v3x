@@ -268,6 +268,10 @@ def build_gui(
     _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
     apply_ui_scale_fonts(root, _tier)
     mw, mh = setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
+    if _tier == "Very Small":
+        root.minsize(mw, mh)
+        root.maxsize(mw, mh)
+        root.resizable(False, False)
 
     title = tk.Label(
         root,
@@ -695,12 +699,12 @@ def build_gui(
         status_left,
         textvariable=status_var,
         anchor="w"
-    ).pack(fill="x")
+    ).pack(fill="x", pady=(0, 3))
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
     _compact_row, compact_scale_check, _ = create_right_checkbox(
         status_row,
-        "Compact",
+        "Compact Mode",
         compact_scale_var,
     )
     _compact_row.pack(side="right", anchor="s")
@@ -788,7 +792,16 @@ def build_gui(
         _scale_toggle_btns(root)
         _resize_360_widgets(root, 270 if tier == "Very Small" else 360)
         root.update_idletasks()
-        root.resizable(True, True); root.minsize(310, 510); root.maxsize(9999, 9999); root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
+        if is_c:
+            root.minsize(nw, nh)
+            root.maxsize(nw, nh)
+            root.resizable(False, False)
+            root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
+        else:
+            root.resizable(True, True)
+            root.minsize(310, 510)
+            root.maxsize(9999, 9999)
+            root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
         for w in list(getattr(root, "_docked_children", [])):
             if w.winfo_exists():
                 apply_ui_scale_fonts(w, tier)
@@ -796,7 +809,16 @@ def build_gui(
                 apply_even_padding(w, tier)
                 w.update_idletasks()
                 cw = get_scaled_window_size(root, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)[0]
-                w.minsize(310, 510); w.maxsize(9999, 9999); w.geometry(f"{cw}x{nh}")
+                if is_c:
+                    w.minsize(cw, nh)
+                    w.maxsize(cw, nh)
+                    w.resizable(False, False)
+                    w.geometry(f"{cw}x{nh}")
+                else:
+                    w.resizable(True, True)
+                    w.minsize(310, 510)
+                    w.maxsize(9999, 9999)
+                    w.geometry(f"{cw}x{nh}")
         root.event_generate("<Configure>")
 
     compact_scale_check.configure(command=_on_toggle_compact_scale)
