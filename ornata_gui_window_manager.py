@@ -103,12 +103,8 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                 y2 = max(0, (win.winfo_screenheight() - h2) // 2)
                 win.wm_positionfrom("user")
                 win.geometry(f"+{x2}+{y2}")
-            def _on_map(ev):
-                if ev.widget is win and not getattr(win, "_centered_done", False):
-                    win._centered_done = True
-                    win.after(40, _do_center)
-                    win.after(180, _do_center)
-            win.bind("<Map>", _on_map, add="+")
+            win.after(80, _do_center)
+            win.after(250, _do_center)
         elif win.winfo_ismapped() and win.state() == "normal":
             rx, ry = _outer_xy(win)
             win.geometry(f"{w}x{h}+{rx}+{ry}")
