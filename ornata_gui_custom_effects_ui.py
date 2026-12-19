@@ -1406,11 +1406,11 @@ def open_custom_effects(
         auto_apply_var = tk.BooleanVar(
             value=bool(saved_custom_effects.get("auto_apply", False))
         )
+
         _render()
         _t = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
         apply_ui_scale_fonts(info_frame, _t)
         apply_dynamic_scale_factor(info_frame, 0.68 if _t == "Very Small" else 1.00)
-
     def apply_selected_effect():
         effect = effect_var.get()
 
