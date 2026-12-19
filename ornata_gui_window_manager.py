@@ -58,13 +58,15 @@ def save_gui_window_state(mult=None, locked=None):
     except Exception:
         pass
 
+def get_effective_max_scale(root):
+    scr_h = max(600, int(root.winfo_screenheight() or 1080))
+    return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, (scr_h - 48) / float(BASE_HEIGHT)))
+
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
-    scr_w, scr_h = root.winfo_screenwidth(), root.winfo_screenheight()
     if compact:
-        w, h = int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
-    else:
-        w, h = int(round(base_w * normal_mult)), int(round(base_h * normal_mult))
-    return min(w, scr_w - 16), min(h, scr_h - 48)
+        return int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
+    eff_mult = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), float(normal_mult)))
+    return int(round(base_w * eff_mult)), int(round(base_h * eff_mult))
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     return
@@ -290,7 +292,7 @@ def attach_normal_resize_grip(root):
         _sync_visibility()
 
     def _apply_scale_step(mult, persist=True):
-        mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(float(mult), 3)))
+        mult = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), round(float(mult), 3)))
         root._normal_scale_mult = mult
         if persist:
             save_gui_window_state(mult=mult)
@@ -377,8 +379,8 @@ def attach_normal_resize_grip(root):
             return
         dx = (ev.x_root - drag["x0"]) / float(MAIN_BASE_WIDTH)
         dy = (ev.y_root - drag["y0"]) / float(BASE_HEIGHT)
-        delta = dx if abs(dx) >= abs(dy) else dy
-        mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(drag["m0"] + delta, 3)))
+        delta = 0.5 * (dx + dy)
+        mult = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), round(drag["m0"] + delta, 3)))
         if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.004:
             return
         drag["pending"] = mult
