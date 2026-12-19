@@ -521,7 +521,7 @@ def _style_and_scale_popup_editor(editor):
             try:
                 wl = int(w.cget("wraplength") or 0)
                 if wl > 180:
-                    w.configure(wraplength=max(180, int(round((MAIN_BASE_WIDTH - 64) * mult))), font=(fam, max(7, int(round(9 * mult)))))
+                    w.configure(wraplength=max(180, int(round((MAIN_BASE_WIDTH - 44) * mult))), font=(fam, max(7, int(round(9 * mult)))))
                 else:
                     w.configure(font=(fam, body_pt))
             except Exception:
@@ -567,7 +567,7 @@ def _style_and_scale_popup_editor(editor):
                 if ch.winfo_class() == "Label":
                     try:
                         if int(ch.cget("wraplength") or 0) > 0:
-                            ch.configure(wraplength=max(180, w - 92))
+                            ch.configure(wraplength=max(180, w - 44))
                     except Exception:
                         pass
                 elif ch.winfo_class() == "Scale":
