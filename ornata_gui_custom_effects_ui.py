@@ -725,6 +725,7 @@ def open_custom_effects(
 
             draw_speed_toggle()
             speed_changed()
+            status_var.set(f"Speed: {speed_var.get()}")
 
         speed_canvas.bind(
             "<Button-1>",
