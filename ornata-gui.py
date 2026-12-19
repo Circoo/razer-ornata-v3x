@@ -678,8 +678,14 @@ if not ensure_helper():
     raise SystemExit(1)
 
 def set_builtin_effect():
+    try:
+        from ornata_gui_custom_effects import stop_effect
+        stop_effect()
+    except Exception:
+        pass
     message_value_var.set("")
     set_effect()
+    update_toggle_status(f"Built-in: {effect_var.get()}")
 if load_macros_disabled():
     set_macros_disabled(True)
 
