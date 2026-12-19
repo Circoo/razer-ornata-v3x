@@ -336,6 +336,7 @@ def open_custom_effects(
 
         draw_generator_toggle()
         update_effect_list()
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         if _chosen_gen in ("Procedural", "Palette", "Wow") and effect_var.get():
             set_target_effect(_chosen_gen, effect_var.get())
         build_settings()
@@ -375,6 +376,7 @@ def open_custom_effects(
 
     def wow_theme_saved(name):
         update_effect_list()
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         effect_var.set(name)
         build_settings()
         apply_current_effect()
@@ -382,6 +384,7 @@ def open_custom_effects(
     def wow_theme_removed():
         stop_selected_effect()
         update_effect_list()
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
 
     def add_wow_theme():
         open_add_theme_dialog(
@@ -412,6 +415,7 @@ def open_custom_effects(
 
     def palette_saved(name):
         update_effect_list()
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         effect_var.set(name)
         build_settings()
         apply_current_effect()
@@ -456,6 +460,7 @@ def open_custom_effects(
             return
 
         update_effect_list()
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
 
     from ornata_gui_theme import populate_button_row
     _wt_btns = populate_button_row(wow_theme_button_frame, [
@@ -1564,7 +1569,9 @@ def open_custom_effects(
     tk.Label(
         status_left,
         textvariable=status_var,
-        anchor="w"
+        anchor="w",
+        wraplength=200,
+        justify="left"
     ).pack(
         fill="x"
     )
@@ -1602,6 +1609,7 @@ def open_custom_effects(
     window.bind("<FocusIn>", _on_window_focus_in)
 
     update_effect_list()
+    apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
     build_settings()
     from ornata_gui_theme import apply_even_padding
     apply_ui_scale_fonts(window)
