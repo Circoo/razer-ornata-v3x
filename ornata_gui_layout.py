@@ -802,6 +802,8 @@ def build_gui(
             root.minsize(310, 510)
             root.maxsize(9999, 9999)
             root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
+        if callable(getattr(root, "_dock_reflow", None)):
+            root.after(20, root._dock_reflow)
         for w in list(getattr(root, "_docked_children", [])):
             if w.winfo_exists():
                 apply_ui_scale_fonts(w, tier)

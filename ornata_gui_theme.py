@@ -640,8 +640,14 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
             try:
                 w.update_idletasks()
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
-                w.minsize(1, 1)
-                w.maxsize(9999, 9999)
+                if is_compact_mode():
+                    w.minsize(cw, ch)
+                    w.maxsize(cw, ch)
+                    w.resizable(False, False)
+                else:
+                    w.resizable(True, True)
+                    w.minsize(1, 1)
+                    w.maxsize(9999, 9999)
                 w.geometry(f"{cw}x{ch}+{cur_r}+{y}")
                 cur_r += cw + gap
             finally:
@@ -659,8 +665,14 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
                 cw = _slot_w(w)
                 ch = rh if match_height else (w.winfo_height() if w.winfo_height() > 1 else w.winfo_reqheight())
                 cur_l -= cw + gap
-                w.minsize(1, 1)
-                w.maxsize(9999, 9999)
+                if is_compact_mode():
+                    w.minsize(cw, ch)
+                    w.maxsize(cw, ch)
+                    w.resizable(False, False)
+                else:
+                    w.resizable(True, True)
+                    w.minsize(1, 1)
+                    w.maxsize(9999, 9999)
                 w.geometry(f"{cw}x{ch}+{cur_l}+{y}")
             finally:
                 st["syncing"] = False
@@ -768,8 +780,10 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
         if state["side"] == "right" and root.winfo_x() + _w_width(root) + gap + used_r + cw > scr_w:
             new_rx = max(0, scr_w - _w_width(root) - gap - used_r - cw)
             root.geometry(f"{_w_width(root)}x{root.winfo_height()}+{new_rx}+{root.winfo_y()}")
-        elif state["side"] == "left" and root.winfo_x() - cw - gap < 0 and root.winfo_x() + _w_width(root) + gap + used_r + cw <= scr_w:
-            state["side"] = "right"
+        elif state["side"] == "left" and root.winfo_x() - cw - gap < 0:
+            new_rx = min(max(0, scr_w - _w_width(root) - used_r), cw + gap)
+            root.geometry(f"{_w_width(root)}x{root.winfo_height()}+{new_rx}+{root.winfo_y()}")
+        root._dock_reflow = _reflow_all
         _reflow_all()
         child.after(120, _reflow_all)
         child.after(400, lambda: state.update({"ready": True}))
