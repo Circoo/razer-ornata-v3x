@@ -370,6 +370,17 @@ def attach_normal_resize_grip(root):
         drag["x0"] = ev.x_root
         drag["y0"] = ev.y_root
         drag["m0"] = getattr(root, "_normal_scale_mult", 1.0)
+        for target in [root] + [w for w in root.winfo_children() if isinstance(w, tk.Toplevel) and w.winfo_exists()]:
+            min_w = int(round(get_base_width(target) * NORMAL_MIN_SCALE))
+            min_h = int(round(BASE_HEIGHT * NORMAL_MIN_SCALE))
+            max_w = int(round(get_base_width(target) * NORMAL_MAX_SCALE))
+            max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
+            target.minsize(min_w, min_h)
+            target.maxsize(max_w, max_h)
+        try:
+            grip.grab_set()
+        except Exception:
+            pass
 
     def _on_drag(ev):
         if not drag["active"] or is_compact_mode() or getattr(root, "_gui_locked", False):
@@ -385,6 +396,10 @@ def attach_normal_resize_grip(root):
             drag["job"] = root.after(16, _flush_drag)
 
     def _on_release(_ev):
+        try:
+            grip.grab_release()
+        except Exception:
+            pass
         drag["active"] = False
         if drag["job"] is not None:
             try:
