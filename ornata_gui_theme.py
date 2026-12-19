@@ -451,23 +451,53 @@ def apply_dynamic_scale_factor(win, mult):
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     win.resizable(True, True)
-    win.minsize(min(280, int(base_w * 0.85)), min(220, int(base_h * 0.85)))
-    win.maxsize(9999, 9999)
-    state = {"job": None, "last": (0, 0)}
+    win.minsize(int(base_w * 0.80), int(base_h * 0.80))
+    win.maxsize(int(base_w * 1.45), int(base_h * 1.45))
+    state = {"job": None, "last": (0, 0), "syncing": False}
+
+    def _root_win():
+        return win if win.master is None else win.master
 
     def _do_scale():
         state["job"] = None
-        if not win.winfo_exists():
+        if state["syncing"] or not win.winfo_exists() or is_compact_mode():
             return
         w, h = win.winfo_width(), win.winfo_height()
         if w <= 120 or h <= 120 or (w, h) == state["last"]:
             return
-        state["last"] = (w, h)
-        mult = min(w / float(base_w), h / float(base_h))
-        apply_dynamic_scale_factor(win, mult)
+        lw, lh = state["last"]
+        if lw > 0 and lh > 0:
+            dw = abs(w - lw) / float(base_w)
+            dh = abs(h - lh) / float(base_h)
+            mult = (w / float(base_w)) if dw >= dh else (h / float(base_h))
+        else:
+            mult = max(w / float(base_w), h / float(base_h))
+        mult = max(0.80, min(1.45, mult))
+        root_w = _root_win()
+        root_w._normal_scale_mult = mult
+        all_wins = [root_w] + [c for c in getattr(root_w, "_docked_children", []) if c.winfo_exists()]
+        for target in all_wins:
+            t_bw = MACROS_BASE_WIDTH if "Macros" in target.title() else MAIN_BASE_WIDTH
+            tw = int(round(t_bw * mult))
+            th = int(round(BASE_HEIGHT * mult))
+            st = getattr(target, "_prop_resize_state", None)
+            if st is not None:
+                st["syncing"] = True
+                st["last"] = (tw, th)
+            try:
+                if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
+                    target.geometry(f"{tw}x{th}")
+                apply_dynamic_scale_factor(target, mult)
+            finally:
+                if st is not None:
+                    target.after(120, lambda s=st: s.update({"syncing": False}))
+        if callable(getattr(root_w, "_dock_reflow", None)):
+            root_w.after(40, root_w._dock_reflow)
+
+    win._prop_resize_state = state
 
     def _on_cfg(event):
-        if event.widget is not win:
+        if event.widget is not win or state["syncing"] or is_compact_mode():
             return
         if state["job"] is not None:
             try:
@@ -580,7 +610,10 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
     def _w_width(w):
         if match_height:
             base_w = MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH
-            return get_scaled_window_size(root, base_w, BASE_HEIGHT)[0]
+            bw = get_scaled_window_size(root, base_w, BASE_HEIGHT)[0]
+            if not is_compact_mode():
+                bw = int(round(bw * getattr(root, "_normal_scale_mult", 1.0)))
+            return bw
         w.update_idletasks()
         cw = w.winfo_width()
         return cw if cw > 1 else w.winfo_reqwidth()
@@ -634,6 +667,8 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
         root.update_idletasks()
         rx, y = _outer_xy(root)
         _, _scaled_h = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
+        if not is_compact_mode():
+            _scaled_h = int(round(_scaled_h * getattr(root, "_normal_scale_mult", 1.0)))
         rh = _scaled_h if match_height else (root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight())
         if match_height and abs(root.winfo_height() - rh) > 2:
             root.geometry(f"{_w_width(root)}x{rh}+{rx}+{y}")
