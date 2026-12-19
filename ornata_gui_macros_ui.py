@@ -146,13 +146,10 @@ def open_macros_manager(root, status_callback=None):
     _, _save_btns = create_button_row(right_frame, [("save", "Save Changes")])
     save_btn = _save_btns["save"]
 
-    footer_top_row = tk.Frame(main_frame)
-    footer_top_row.pack(fill="x", pady=(8, 1))
+    macro_footer_status_var = tk.StringVar(value="Idle")
 
-    tk.Label(
-        footer_top_row,
-        text="Status"
-    ).pack(side="left", anchor="w")
+    footer_top_row = tk.Frame(main_frame)
+    footer_top_row.pack(fill="x", pady=(6, 1))
 
     fn_var = getattr(root, "fn_hotkeys_var", None)
     if fn_var is None:
@@ -166,13 +163,6 @@ def open_macros_manager(root, status_callback=None):
 
     footer_bottom_row = tk.Frame(main_frame)
     footer_bottom_row.pack(fill="x", pady=(0, 0))
-
-    macro_footer_status_var = tk.StringVar(value="Idle")
-    tk.Label(
-        footer_bottom_row,
-        textvariable=macro_footer_status_var,
-        anchor="w"
-    ).pack(side="left", anchor="w")
 
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
     def _on_toggle_disable_macros():
