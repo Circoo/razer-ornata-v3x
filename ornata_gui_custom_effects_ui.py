@@ -342,7 +342,7 @@ def open_custom_effects(
         build_settings()
         apply_current_effect()
         save_current_settings()
-        status_var.set(f"Speed: {speed_var.get()}")
+        status_var.set(f"Generator: {_chosen_gen}")
 
     generator_canvas.bind(
         "<Button-1>",
