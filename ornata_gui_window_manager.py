@@ -340,7 +340,9 @@ def attach_normal_resize_grip(root):
                 target.resizable(True, True)
                 target.minsize(min_w, min_h)
                 target.maxsize(max_w, max_h)
-                target.geometry(f"{tw}x{th}+{tx}+{ry}")
+                if target is not root:
+                    target.pack_propagate(False)
+                target.wm_geometry(f"{tw}x{th}+{tx}+{ry}")
 
             if abs(mult - drag["last_font_m"]) >= 0.04 or not drag["active"]:
                 drag["last_font_m"] = mult
