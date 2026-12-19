@@ -104,9 +104,11 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                 cy = max(32, ((win.winfo_screenheight() or 800) - ch) // 2)
                 win.after(60, lambda: win.geometry(f"{cw}x{ch}+{cx}+{cy}") if not getattr(win, "_docked_children", []) else None)
             win.after(50, _wait_and_center)
-        else:
+        elif win.winfo_ismapped() and win.state() == "normal":
             rx, ry = _outer_xy(win)
             win.geometry(f"{w}x{h}+{rx}+{ry}")
+        else:
+            win.geometry(f"{w}x{h}")
     else:
         win.geometry(f"{w}x{h}")
     if compact:
