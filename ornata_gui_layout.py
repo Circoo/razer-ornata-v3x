@@ -580,6 +580,7 @@ def build_gui(
     # Razer Ornata V3 X status
 
     status_container = create_section_frame(root, "Status", outer_padx=14)
+    status_container.pack_configure(expand=False)
 
     status_body = tk.Frame(status_container)
     status_body.pack(fill="x", padx=12, pady=4)
@@ -845,7 +846,7 @@ def build_gui(
 
     bottom_button_frame.pack(
         fill="x",
-        pady=(4, 0)
+        pady=(0, 0)
     )
     for _col in (0, 1, 2):
         bottom_button_frame.columnconfigure(_col, weight=1, uniform="bottom_btns")
