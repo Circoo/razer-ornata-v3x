@@ -1,4 +1,4 @@
-from ornata_gui_theme import get_uniform_layout, pack_section_control, style_labelframe
+from ornata_gui_theme import create_warning_label, get_uniform_layout, pack_section_control, style_labelframe
 from ornata_gui_utils import _style_and_scale_popup_editor
 import tkinter as tk
 from tkinter import colorchooser, messagebox
@@ -480,13 +480,14 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         accent2_duration_var
     )
 
-    tk.Label(
+    create_warning_label(
         frame,
-        text="WARNING: Photosensitivity: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
-        fg="#b45309",
+        "WARNING: Photosensitivity: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
         wraplength=295,
-        justify="left"
-    ).pack(anchor="w", padx=10, pady=(2, 6))
+        anchor="w",
+        padx=4,
+        pady=(2, 6),
+    )
 
     interp_box = tk.LabelFrame(
         frame,

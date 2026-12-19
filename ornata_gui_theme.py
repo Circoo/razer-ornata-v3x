@@ -590,6 +590,21 @@ def _style_and_scale_popup_editor(editor):
         pass
 
 
+def create_warning_label(parent, text, wraplength=330, **pack_kwargs):
+    import tkinter as tk
+    sizes = get_ui_font_sizes(parent)
+    lbl = tk.Label(
+        parent,
+        text=text,
+        fg="#b45309",
+        wraplength=wraplength,
+        justify="left",
+        font=(sizes["family"], sizes["small"]),
+    )
+    if pack_kwargs:
+        lbl.pack(**pack_kwargs)
+    return lbl
+
 def create_action_button(parent, text, command, state="normal", width=None, padx=None):
     import tkinter as tk
     btn = tk.Button(parent, text=text, command=command, state=state)
