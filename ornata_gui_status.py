@@ -23,6 +23,7 @@ def _describe_widget_click(w, x=0):
                     txt = str(sib.cget("text") or "").strip()
                     if txt:
                         break
+        txt = txt.replace(" (Off recommended)", "").strip()
         return f"Toggled: {txt}" if txt else None
 
     if cls == "Canvas":
@@ -42,7 +43,8 @@ def _describe_widget_click(w, x=0):
             for sib in parent.winfo_children():
                 if sib is not w and sib.winfo_class() in ("Checkbutton", "TCheckbutton"):
                     txt = str(w.cget("text") or "").strip()
-                    return f"Toggled: {txt}" if txt else None
+                    txt = txt.replace(" (Off recommended)", "").strip()
+        return f"Toggled: {txt}" if txt else None
     return None
 
 def register_status_root(root, status_var):
