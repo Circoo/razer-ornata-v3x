@@ -78,9 +78,9 @@ def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=Fa
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     return
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
-    win.resizable(True, True)
     win.minsize(w, h)
     win.maxsize(w, h)
+    win.resizable(False, False)
     state = {"job": None, "last": (base_w, base_h), "syncing": False}
     win._prop_resize_state = state
 
@@ -168,9 +168,9 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
             win.geometry(f"{w}x{h}")
     else:
         win.geometry(f"{w}x{h}")
-    win.resizable(True, True)
     win.minsize(w, h)
     win.maxsize(w, h)
+    win.resizable(False, False)
     return w, h
 
 def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
@@ -344,17 +344,13 @@ def attach_normal_resize_grip(root):
                 max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
                 if target is not root:
                     target.pack_propagate(False)
-                if drag["active"]:
-                    target.resizable(True, True)
-                    target.minsize(min_w, min_h)
-                    target.maxsize(max_w, max_h)
-                else:
-                    target.minsize(tw, th)
-                    target.maxsize(tw, th)
+                target.minsize(tw, th)
+                target.maxsize(tw, th)
                 if target is root:
                     target.geometry(f"{tw}x{th}")
                 else:
                     target.geometry(f"{tw}x{th}+{tx}+{ry}")
+                target.resizable(False, False)
 
 
             if True:

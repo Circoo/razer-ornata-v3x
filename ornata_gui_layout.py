@@ -753,7 +753,16 @@ def build_gui(
         command=_on_gui_size_selected
     )
     size_bar.canvas.configure(width=205)
-    root._sync_size_bar_lock = lambda locked: size_bar.canvas.configure(state="disabled" if locked else "normal")
+    def _sync_size_bar_lock(locked):
+        if locked:
+            if size_box.winfo_ismapped():
+                size_box.pack_forget()
+        else:
+            if not size_box.winfo_ismapped():
+                size_box.pack(side="right", anchor="s")
+    root._sync_size_bar_lock = _sync_size_bar_lock
+    if _init_locked:
+        _sync_size_bar_lock(True)
 
     bottom_frame = tk.Frame(root)
 
@@ -854,27 +863,21 @@ def build_gui(
         root.event_generate("<Configure>")
 
     def _apply_continuous_scale(mult):
-        t = max(0.0, min(1.0, (1.0 - mult) / 0.20))
-        if t <= 0.01 and not compact_scale_var.get():
-            return
-        title.configure(font=(_pick_ui_font_family(root), int(round(22 - 8 * t)), "bold"))
-        title.pack_configure(pady=(int(round(12 - 6 * t)), int(round(10 - 4 * t))))
-        b_pad_x = max(2, int(round(10 - 6 * t)))
-        b_pad_y = max(2, int(round(4 - 2 * t)))
-        b_font = (_pick_ui_font_family(root), max(7, int(round(9 - 2 * t))))
+        m = float(mult)
+        title.configure(font=(_pick_ui_font_family(root), max(12, int(round(22 * m))), "bold"))
+        title.pack_configure(pady=(max(4, int(round(12 * m))), max(4, int(round(10 * m)))))
+        color_entry.configure(width=max(8, int(round(16 * m))))
+        set_color_button.configure(width=max(6, int(round(10 * m))), padx=max(4, int(round(10 * m))))
+        choose_color_button.configure(width=max(5, int(round(8 * m))), padx=max(4, int(round(10 * m))))
+        size_bar.canvas.configure(width=max(165, int(round(205 * m))))
         for _b in (custom_effects_button, macros_button, exit_button):
-            _b.configure(width=0, font=b_font, padx=max(1, int(round(8 - 7 * t))), pady=b_pad_y)
-        for _sec in (color_frame, effect_frame):
-            for _eb in _sec.winfo_children():
-                for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
-                    if _btn.winfo_class() == "Button":
-                        _btn.configure(width=0, padx=max(2, int(round(10 - 8 * t))))
-        out_p = max(8, int(round(14 - 6 * t)))
-        gap_p = max(4, int(round(10 - 6 * t)))
+            _b.configure(width=0, padx=max(4, int(round(10 * m))), pady=max(2, int(round(4 * m))))
+        out_p = max(6, int(round(14 * m)))
+        gap_p = max(3, int(round(8 * m)))
         for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_container, status_row):
             _frm.pack_configure(padx=out_p, pady=(0, gap_p))
-        bottom_frame.pack_configure(padx=out_p, pady=(max(1, int(round(4 - 3 * t))), max(3, int(round(6 - 3 * t)))))
-        _resize_360_widgets(root, int(round(360 - 90 * t)))
+        status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=max(2, int(round(4 * m))))
+        bottom_frame.pack_configure(padx=out_p, pady=(max(2, int(round(4 * m))), max(3, int(round(6 * m)))))
 
     root._apply_continuous_scale = _apply_continuous_scale
 
