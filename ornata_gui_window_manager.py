@@ -1,11 +1,11 @@
 import re, sys, time
 
-MAIN_BASE_WIDTH = 415
-MACROS_BASE_WIDTH = 415
+MAIN_BASE_WIDTH = 398
+MACROS_BASE_WIDTH = 398
 BASE_HEIGHT = 755
 COMPACT_TIER = "Very Small"
 COMPACT_SCALE = 0.68
-COMPACT_FACTORS = {"window_w": 0.785, "window_h": 0.80, "font": 0.72, "padding": 0.50}
+COMPACT_FACTORS = {"window_w": 0.82, "window_h": 0.80, "font": 0.72, "padding": 0.50}
 NORMAL_MIN_SCALE = 0.84
 NORMAL_MAX_SCALE = 1.35
 
@@ -26,7 +26,7 @@ def get_base_width(win):
         return MAIN_BASE_WIDTH
 
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
-    scr_w, scr_h = (root.winfo_screenwidth() or 1280), (root.winfo_screenheight() or 800)
+    scr_w, scr_h = root.winfo_screenwidth(), root.winfo_screenheight()
     if compact:
         w, h = int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
     else:
@@ -100,15 +100,15 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                     return
                 cw = win.winfo_width() if win.winfo_width() > 1 else w
                 ch = win.winfo_height() if win.winfo_height() > 1 else h
-                cx = max(0, ((win.winfo_screenwidth() or 1280) - cw) // 2)
-                cy = max(32, ((win.winfo_screenheight() or 800) - ch) // 2)
+                cx = max(0, (win.winfo_screenwidth() - cw) // 2)
+                cy = max(0, (win.winfo_screenheight() - ch) // 2)
                 def _do_center():
                     if not win.winfo_exists() or getattr(win, "_docked_children", []):
                         return
                     w2 = win.winfo_width() if win.winfo_width() > 1 else cw
                     h2 = win.winfo_height() if win.winfo_height() > 1 else ch
-                    x2 = max(0, ((win.winfo_screenwidth() or 1280) - w2) // 2)
-                    y2 = max(32, ((win.winfo_screenheight() or 800) - h2) // 2)
+                    x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
+                    y2 = max(0, (win.winfo_screenheight() - h2) // 2)
                     win.geometry(f"{w2}x{h2}+{x2}+{y2}")
                 _do_center()
                 win.after(60, _do_center)
@@ -157,7 +157,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
             rx, ry = _outer_xy(root)
             rw, rh = _slot_size(root)
             compact = is_compact_mode()
-            gap = 2 if sys.platform == "win32" else 14
+            gap = 2 if sys.platform == "win32" else 12
             if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
                 root.geometry(f"{rw}x{rh}+{rx}+{ry}")
             cur_r, cur_l = rx + rw + gap, rx
@@ -214,8 +214,8 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         apply_ui_scale_fonts(child)
         apply_dynamic_scale_factor(child, COMPACT_SCALE if compact else getattr(root, "_normal_scale_mult", 1.0))
         child.update_idletasks()
-        scr_w = root.winfo_screenwidth() or 1280
-        gap = 2 if sys.platform == "win32" else 14
+        scr_w = root.winfo_screenwidth()
+        gap = 2 if sys.platform == "win32" else 12
         cw, _ = _slot_size(child)
         rw, rh = _slot_size(root)
         rx, ry = _outer_xy(root)
@@ -233,3 +233,4 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
 
     child.after(20, _init_dock)
     return _reflow_all
+
