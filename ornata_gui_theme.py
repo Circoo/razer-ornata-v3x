@@ -661,7 +661,7 @@ class SegmentedBar:
         sz = base_sz
         while sz > 6 and tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 6):
             sz -= 1
-        need_wrap = tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 4)
+        need_wrap = tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 14)
         if need_wrap and h < 28:
             c.configure(height=30)
             h = 30
