@@ -324,6 +324,8 @@ def open_macros_manager(root, status_callback=None):
         dlg.resizable(False, False)
         dlg.transient(window)
         dlg.grab_set()
+        from ornata_gui_utils import _style_and_scale_popup_editor
+        dlg.after(10, lambda d=dlg: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
         frm = tk.Frame(dlg, padx=16, pady=12)
         frm.pack(fill="both", expand=True)
@@ -527,6 +529,8 @@ def open_macros_manager(root, status_callback=None):
         dlg.resizable(False, False)
         dlg.transient(window)
         dlg.grab_set()
+        from ornata_gui_utils import _style_and_scale_popup_editor
+        dlg.after(10, lambda d=dlg: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
 
         frm = tk.Frame(dlg, padx=18, pady=14)
         frm.pack(fill="both", expand=True)

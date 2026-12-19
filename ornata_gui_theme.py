@@ -536,17 +536,30 @@ def _style_and_scale_popup_editor(editor):
 
     try:
         editor.update_idletasks()
-        top_master = editor.master.winfo_toplevel() if editor.master is not None else None
-        pw = top_master.winfo_width() if top_master is not None else 0
-        w = (COMPACT_MAIN_WIDTH if is_c else MAIN_BASE_WIDTH) if pw <= 120 else pw
-        h = max(255 if is_c else 320, editor.winfo_reqheight() + (65 if is_c else 80))
+        root_win = editor.winfo_toplevel()
+        while getattr(root_win, "master", None) is not None:
+            root_win = root_win.master
+        pw = root_win.winfo_width() if root_win is not None else 0
+        w = MAIN_BASE_WIDTH if pw <= 120 else pw
+        def _fix_wraps(node):
+            for ch in node.winfo_children():
+                if ch.winfo_class() == "Label":
+                    try:
+                        if int(ch.cget("wraplength") or 0) > 0:
+                            ch.configure(wraplength=max(200, w - 52))
+                    except Exception:
+                        pass
+                _fix_wraps(ch)
+        _fix_wraps(editor)
+        editor.update_idletasks()
+        h = max(260, editor.winfo_reqheight() + 24)
+        top_master = editor.master.winfo_toplevel() if editor.master is not None else root_win
         px = top_master.winfo_x() if top_master is not None else 100
         py = top_master.winfo_y() if top_master is not None else 80
-        editor.resizable(True, True)
-        editor.minsize(280, 220)
-        editor.maxsize(9999, 9999)
+        editor.minsize(w, h)
+        editor.maxsize(w, h)
         editor.geometry(f"{w}x{h}+{px}+{py}")
-        bind_proportional_resize(editor, w, h)
+        editor.resizable(False, False)
     except Exception:
         pass
 
