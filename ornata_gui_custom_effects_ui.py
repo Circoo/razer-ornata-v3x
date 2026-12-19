@@ -83,7 +83,7 @@ def refresh_typing_color():
     if typing_color_refresh is not None:
         typing_color_refresh()
 
-from ornata_gui_utils import _is_low_res_display, _style_and_scale_popup_editor, _pick_ui_font_family, apply_ui_scale_fonts, attach_dockable_window, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, style_push_button
+from ornata_gui_utils import _is_low_res_display, _style_and_scale_popup_editor, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, attach_dockable_window, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, style_push_button
 
 
 def open_custom_effects(
@@ -1261,150 +1261,155 @@ def open_custom_effects(
             )
 
     def build_generator_info():
-        effect = effect_var.get()
+        def _render():
+            effect = effect_var.get()
 
-        if generator_var.get() == "Palette":
-            palette = get_palette(effect)
+            if generator_var.get() == "Palette":
+                palette = get_palette(effect)
 
-            if not palette:
-                definition = None
+                if not palette:
+                    definition = None
+                else:
+                    colors = palette["colors"]
+                    interpolation = palette.get("interpolation", "rgb")
+
+                    definition = {
+                        "type": "palette",
+                        "controls": ["speed"],
+                        "status": "json",
+                        "math": f"{interpolation.upper()} interpolation",
+                        "details": [
+                            f"Palette colors: {len(colors)}",
+                            *colors,
+                        ],
+                    }
             else:
-                colors = palette["colors"]
-                interpolation = palette.get("interpolation", "rgb")
+                definition = get_effect_definition(effect)
 
-                definition = {
-                    "type": "palette",
-                    "controls": ["speed"],
-                    "status": "json",
-                    "math": f"{interpolation.upper()} interpolation",
-                    "details": [
-                        f"Palette colors: {len(colors)}",
-                        *colors,
-                    ],
-                }
-        else:
-            definition = get_effect_definition(effect)
+            for widget in info_frame.winfo_children():
+                widget.destroy()
 
-        for widget in info_frame.winfo_children():
-            widget.destroy()
+            if not definition:
+                return
 
-        if not definition:
-            return
+            for widget in info_frame.winfo_children():
+                widget.destroy()
 
-        for widget in info_frame.winfo_children():
-            widget.destroy()
+            if not definition:
+                return
 
-        if not definition:
-            return
-
-        tk.Label(
-            info_frame,
-            text=effect,
-            font=("TkDefaultFont", 10, "bold"),
-            anchor="w"
-        ).pack(fill="x")
-
-        generator = definition["type"].replace("procedural", "Procedural")
-        generator = generator.replace("palette", "Palette")
-        generator = generator.replace("wow-theme", "Wow").replace("signal", "Signal")
-
-        tk.Label(
-            info_frame,
-            text=f"Generator: {generator}",
-            anchor="w"
-        ).pack(fill="x")
-
-        if effect == "Audio Reactive":
-            tk.Label(info_frame, text=f"Mode: {audio_mode_var.get()}", anchor="w").pack(fill="x")
-            if audio_mode_var.get() == "Effect Pulse":
-                t_gen, t_eff = get_last_target_effect()
-                tk.Label(info_frame, text=f"Target Effect: {t_eff} ({t_gen})", anchor="w").pack(fill="x")
-            _audio_ms = {"Very Slow": "65ms", "Slow": "50ms", "Normal": "38ms", "Fast": "28ms", "Very Fast": "20ms"}.get(speed_var.get(), "38ms")
-            tk.Label(info_frame, text=f"Speed: {speed_var.get()} ({_audio_ms})", anchor="w").pack(fill="x")
-            tk.Label(info_frame, text="Speed Role: Sampling rate & attack/decay responsiveness", anchor="w").pack(fill="x")
-            _audio_src = "Windows Core Audio Output" if os.name == "nt" else "GhostBSD / FreeBSD Audio Output (parec)"
-            tk.Label(info_frame, text=f"Source: {_audio_src}", anchor="w").pack(fill="x")
-            return
-        if definition.get("type") == "signal":
-            _sig_ms = (
-                {"Very Slow": "500ms", "Slow": "320ms", "Normal": "180ms", "Fast": "100ms", "Very Fast": "50ms"}
-                if effect == "Typing"
-                else {"Very Slow": "320ms", "Slow": "220ms", "Normal": "140ms", "Fast": "90ms", "Very Fast": "55ms"}
-            ).get(speed_var.get(), "")
-            _sp_txt = f"{speed_var.get()} ({_sig_ms})" if _sig_ms else speed_var.get()
-            tk.Label(info_frame, text=f"Speed: {_sp_txt}", anchor="w").pack(fill="x")
-
-        if effect == "Typing":
             tk.Label(
                 info_frame,
-                text=f"Mode: {typing_mode_var.get()}",
+                text=effect,
+                font=("TkDefaultFont", 10, "bold"),
                 anchor="w"
             ).pack(fill="x")
 
-        if definition["type"] == "procedural":
+            generator = definition["type"].replace("procedural", "Procedural")
+            generator = generator.replace("palette", "Palette")
+            generator = generator.replace("wow-theme", "Wow").replace("signal", "Signal")
+
             tk.Label(
                 info_frame,
-                text=f"Math: {definition['math']}",
+                text=f"Generator: {generator}",
                 anchor="w"
             ).pack(fill="x")
 
-            for detail in definition.get("details", []):
-                if detail.startswith("Hue ="):
+            if effect == "Audio Reactive":
+                tk.Label(info_frame, text=f"Mode: {audio_mode_var.get()}", anchor="w").pack(fill="x")
+                if audio_mode_var.get() == "Effect Pulse":
+                    t_gen, t_eff = get_last_target_effect()
+                    tk.Label(info_frame, text=f"Target Effect: {t_eff} ({t_gen})", anchor="w").pack(fill="x")
+                _audio_ms = {"Very Slow": "65ms", "Slow": "50ms", "Normal": "38ms", "Fast": "28ms", "Very Fast": "20ms"}.get(speed_var.get(), "38ms")
+                tk.Label(info_frame, text=f"Speed: {speed_var.get()} ({_audio_ms})", anchor="w").pack(fill="x")
+                tk.Label(info_frame, text="Speed Role: Sampling rate & attack/decay responsiveness", anchor="w").pack(fill="x")
+                _audio_src = "Windows Core Audio Output" if os.name == "nt" else "GhostBSD / FreeBSD Audio Output (parec)"
+                tk.Label(info_frame, text=f"Source: {_audio_src}", anchor="w").pack(fill="x")
+                return
+            if definition.get("type") == "signal":
+                _sig_ms = (
+                    {"Very Slow": "500ms", "Slow": "320ms", "Normal": "180ms", "Fast": "100ms", "Very Fast": "50ms"}
+                    if effect == "Typing"
+                    else {"Very Slow": "320ms", "Slow": "220ms", "Normal": "140ms", "Fast": "90ms", "Very Fast": "55ms"}
+                ).get(speed_var.get(), "")
+                _sp_txt = f"{speed_var.get()} ({_sig_ms})" if _sig_ms else speed_var.get()
+                tk.Label(info_frame, text=f"Speed: {_sp_txt}", anchor="w").pack(fill="x")
+
+            if effect == "Typing":
+                tk.Label(
+                    info_frame,
+                    text=f"Mode: {typing_mode_var.get()}",
+                    anchor="w"
+                ).pack(fill="x")
+
+            if definition["type"] == "procedural":
+                tk.Label(
+                    info_frame,
+                    text=f"Math: {definition['math']}",
+                    anchor="w"
+                ).pack(fill="x")
+
+                for detail in definition.get("details", []):
+                    if detail.startswith("Hue ="):
+                        tk.Label(
+                            info_frame,
+                            text=detail,
+                            anchor="w"
+                        ).pack(fill="x")
+
+            elif definition["type"] == "palette":
+                details = definition.get("details", [])
+
+                for detail in details:
+                    if detail.startswith("Palette colors:"):
+                        tk.Label(
+                            info_frame,
+                            text=f"Colors: {detail.split(':', 1)[1].strip()}",
+                            anchor="w"
+                        ).pack(fill="x")
+
+                tk.Label(
+                    info_frame,
+                    text=f"Interpolation: {definition['math']}",
+                    anchor="w"
+                ).pack(fill="x")
+
+            elif definition["type"] == "wow-theme":
+                for detail in definition.get("details", []):
                     tk.Label(
                         info_frame,
                         text=detail,
                         anchor="w"
                     ).pack(fill="x")
 
-        elif definition["type"] == "palette":
-            details = definition.get("details", [])
-
-            for detail in details:
-                if detail.startswith("Palette colors:"):
-                    tk.Label(
-                        info_frame,
-                        text=f"Colors: {detail.split(':', 1)[1].strip()}",
-                        anchor="w"
-                    ).pack(fill="x")
-
             tk.Label(
                 info_frame,
-                text=f"Interpolation: {definition['math']}",
+                text=f"Speed: {speed_var.get()}",
                 anchor="w"
             ).pack(fill="x")
 
-        elif definition["type"] == "wow-theme":
-            for detail in definition.get("details", []):
-                tk.Label(
-                    info_frame,
-                    text=detail,
-                    anchor="w"
-                ).pack(fill="x")
+            if definition.get("type") in ("procedural", "palette", "wow-theme"):
+                tk.Label(info_frame, text="Speed Role: Theme speed", anchor="w").pack(fill="x")
 
-        tk.Label(
-            info_frame,
-            text=f"Speed: {speed_var.get()}",
-            anchor="w"
-        ).pack(fill="x")
+            if definition["status"] == "investigation":
+                status_var.set(
+                    f"{effect} — Under investigation"
+                )
+            else:
+                status_var.set(
+                    f"Selected: {effect}"
+                )
 
-        if definition.get("type") in ("procedural", "palette", "wow-theme"):
-            tk.Label(info_frame, text="Speed Role: Theme speed", anchor="w").pack(fill="x")
+            update_wow_theme_buttons()
+            window.update_idletasks()
 
-        if definition["status"] == "investigation":
-            status_var.set(
-                f"{effect} — Under investigation"
-            )
-        else:
-            status_var.set(
-                f"Selected: {effect}"
-            )
-
-        update_wow_theme_buttons()
-        window.update_idletasks()
-
-    auto_apply_var = tk.BooleanVar(
-        value=bool(saved_custom_effects.get("auto_apply", False))
-    )
+        auto_apply_var = tk.BooleanVar(
+            value=bool(saved_custom_effects.get("auto_apply", False))
+        )
+        _render()
+        _t = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
+        apply_ui_scale_fonts(info_frame, _t)
+        apply_dynamic_scale_factor(info_frame, 0.68 if _t == "Very Small" else 1.00)
 
     def apply_selected_effect():
         effect = effect_var.get()
