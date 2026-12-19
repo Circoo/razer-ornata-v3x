@@ -62,7 +62,8 @@ def get_effective_max_scale(root):
     scr_w = max(800, int(root.winfo_screenwidth() or 1280))
     scr_h = max(600, int(root.winfo_screenheight() or 1080))
     max_h_scale = (scr_h - 48) / float(BASE_HEIGHT)
-    open_sides = [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+    import tkinter as _tk
+    open_sides = [w for w in root.winfo_children() if isinstance(w, _tk.Toplevel) and w.winfo_exists() and w.winfo_width() > 220]
     n_wins = 1 + len(open_sides)
     gap = 2 if sys.platform == "win32" else 13
     max_w_scale = (scr_w - max(0, n_wins - 1) * gap) / float(n_wins * MAIN_BASE_WIDTH)
@@ -358,7 +359,7 @@ def attach_normal_resize_grip(root):
                 if target is root:
                     tx = rx
                 else:
-                    side = getattr(target, "_dock_state", {}).get("side", "right")
+                    side = "left" if (getattr(target, "_dock_state", {}).get("side") == "left" or "Custom Effects" in target.title()) else "right"
                     if side == "left":
                         cur_l -= tw + gap
                         tx = cur_l
