@@ -101,6 +101,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                 h2 = win.winfo_height() if win.winfo_height() > 1 else h
                 x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
                 y2 = max(0, (win.winfo_screenheight() - h2) // 2)
+                win.wm_positionfrom("user")
                 win.geometry(f"+{x2}+{y2}")
             def _on_map(ev):
                 if ev.widget is win and not getattr(win, "_centered_done", False):
@@ -153,7 +154,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
             compact = is_compact_mode()
             gap = 2 if sys.platform == "win32" else 12
             if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
-                root.geometry(f"{rw}x{rh}+{rx}+{ry}")
+                root.geometry(f"{rw}x{rh}")
             cur_r, cur_l = rx + rw + gap, rx
             for side in ("right", "left"):
                 for w in _side_docked(side):
