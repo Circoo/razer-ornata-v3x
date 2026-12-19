@@ -715,7 +715,7 @@ def build_gui(
 
     tk.Label(
         status_left,
-        text="Status",
+        text="Last Action",
         font=("TkDefaultFont", 8 if _tier == "Very Small" else 10, "bold")
     ).pack(anchor="w", pady=(0, 1))
 
