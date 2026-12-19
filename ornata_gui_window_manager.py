@@ -62,7 +62,7 @@ def get_effective_max_scale(root):
     scr_h = max(600, int(root.winfo_screenheight() or 1080))
     return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, (scr_h - 48) / float(BASE_HEIGHT)))
 
-SCALE_STOPS = (0.80, 0.90, 1.00, 1.15, 1.30)
+SCALE_STOPS = (0.85, 0.90, 1.00, 1.15, 1.30)
 
 def _snap_scale_stop(root, raw_mult):
     max_s = get_effective_max_scale(root)

@@ -726,8 +726,8 @@ def build_gui(
     ).pack(fill="x", pady=(0, 2))
 
     compact_scale_var = tk.BooleanVar(value=False)
-    _size_map = {"80%": 0.80, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
-    _rev_size_map = {0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
+    _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
+    _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
     _init_label = _rev_size_map.get(round(float(_init_m if _init_locked else 1.0), 2), "100%")
     gui_size_var = tk.StringVar(value=_init_label)
 
