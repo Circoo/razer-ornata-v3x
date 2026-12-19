@@ -255,26 +255,46 @@ def attach_normal_resize_grip(root):
 
     def _apply_scale_step(mult):
         root._normal_scale_mult = mult
-        all_wins = [root] + [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
-        rx, ry = _outer_xy(root)
-        for target in all_wins:
-            tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
-            target.minsize(tw, th)
-            target.maxsize(tw, th)
-            if target is root:
-                target.geometry(f"{tw}x{th}+{rx}+{ry}")
-            else:
-                target.geometry(f"{tw}x{th}")
-            apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
-            t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
-            font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
-            apply_dynamic_scale_factor(target, font_mult)
-            if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
-                root._apply_continuous_scale(mult)
-            target.update_idletasks()
-        if callable(getattr(root, "_dock_reflow", None)):
-            root._dock_reflow()
-        grip.lift()
+        root._reflowing = True
+        try:
+            rx, ry = _outer_xy(root)
+            rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=mult)
+            gap = 2 if sys.platform == "win32" else 13
+            cur_r, cur_l = rx + rw + gap, rx
+            children = [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+            ordered = [root] + sorted(children, key=lambda w: (0 if getattr(w, "_dock_state", {}).get("side") == "right" else 1, getattr(w, "_dock_state", {}).get("order", 1.0)))
+            for target in ordered:
+                tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
+                if target is root:
+                    tx = rx
+                else:
+                    side = getattr(target, "_dock_state", {}).get("side", "right")
+                    if side == "left":
+                        cur_l -= tw + gap
+                        tx = cur_l
+                    else:
+                        tx = cur_r
+                        cur_r += tw + gap
+                target.minsize(tw, th)
+                target.maxsize(tw, th)
+                target.geometry(f"{tw}x{th}+{tx}+{ry}")
+                apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
+                t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+                font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
+                apply_dynamic_scale_factor(target, font_mult)
+                if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
+                    root._apply_continuous_scale(mult)
+                def _redraw_bars(node):
+                    for ch in node.winfo_children():
+                        sb = getattr(ch, "_seg_bar", None)
+                        if sb is not None and callable(getattr(sb, "draw", None)):
+                            sb.draw()
+                        _redraw_bars(ch)
+                _redraw_bars(target)
+                target.update_idletasks()
+            grip.lift()
+        finally:
+            root._reflowing = False
 
     def _flush_drag():
         drag["job"] = None
