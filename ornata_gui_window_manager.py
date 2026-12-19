@@ -395,8 +395,6 @@ def attach_normal_resize_grip(root):
             sy = max(0, (root.winfo_screenheight() - rh) // 2)
             root.geometry(f"{rw}x{rh}+{sx}+{sy}")
             _apply_scale_step(m, persist=False)
-            if callable(getattr(root, "_dock_reflow", None)):
-                root._dock_reflow()
         root.after(150, _restore_saved)
     _sync_visibility()
     return grip
