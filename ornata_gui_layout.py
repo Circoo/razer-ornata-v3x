@@ -267,11 +267,7 @@ def build_gui(
     root.title("Razer Ornata V3 X")
     _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
     apply_ui_scale_fonts(root, _tier)
-    mw, mh = setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
-    if _tier == "Very Small":
-        root.minsize(mw, mh)
-        root.maxsize(mw, mh)
-        root.resizable(False, False)
+    setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
 
     title = tk.Label(
         root,
@@ -803,18 +799,7 @@ def build_gui(
                 apply_ui_scale_fonts(w, tier)
                 apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
                 apply_even_padding(w, tier)
-                w.update_idletasks()
-                cw = get_scaled_window_size(root, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)[0]
-                if is_c:
-                    w.minsize(cw, nh)
-                    w.maxsize(cw, nh)
-                    w.resizable(False, False)
-                    w.geometry(f"{cw}x{nh}")
-                else:
-                    w.resizable(True, True)
-                    w.minsize(MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH, BASE_HEIGHT)
-                    w.maxsize(9999, 9999)
-                    w.geometry(f"{cw}x{nh}")
+                setup_uniform_window(w, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)
         root.event_generate("<Configure>")
 
     compact_scale_check.configure(command=_on_toggle_compact_scale)

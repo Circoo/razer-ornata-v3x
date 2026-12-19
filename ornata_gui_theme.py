@@ -670,18 +670,6 @@ def create_segmented_section(parent, title, options, variable=None, value=None, 
     bar = SegmentedBar(frame, options, variable=variable, value=value, command=command)
     return frame, bar
 
-def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
-    w, h = get_scaled_window_size(win, base_w, base_h, tier)
-    win.geometry(f"{w}x{h}")
-    if is_compact_mode(tier):
-        win.minsize(w, h)
-        win.maxsize(w, h)
-        win.resizable(False, False)
-    else:
-        win.resizable(True, True)
-        bind_proportional_resize(win, base_w, base_h)
-    return w, h
-
 CHECKBOX_STYLE = {
     "label_pad_normal": 6,
     "label_pad_compact": 4,
