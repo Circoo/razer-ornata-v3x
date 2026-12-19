@@ -100,7 +100,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                 w2 = win.winfo_width() if win.winfo_width() > 1 else w
                 h2 = win.winfo_height() if win.winfo_height() > 1 else h
                 x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
-                y2 = max(0, (win.winfo_screenheight() - h2) // 2)
+                y2 = max(36, (win.winfo_screenheight() - h2) // 2)
                 win.wm_positionfrom("user")
                 win.geometry(f"+{x2}+{y2}")
             win.after(80, _do_center)
@@ -146,6 +146,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         try:
             root.update_idletasks()
             rx, ry = _outer_xy(root)
+            ry = max(36, ry)
             rw, rh = _slot_size(root)
             compact = is_compact_mode()
             gap = 2 if sys.platform == "win32" else 12
@@ -210,6 +211,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         cw, _ = _slot_size(child)
         rw, rh = _slot_size(root)
         rx, ry = _outer_xy(root)
+        ry = max(36, ry)
         used_r = sum(_slot_size(w)[0] + gap for w in _side_docked("right") if w is not child and _is_onscreen(w))
         if state["side"] == "right" and rx + rw + gap + used_r + cw > scr_w:
             rx = max(0, scr_w - rw - gap - used_r - cw)
