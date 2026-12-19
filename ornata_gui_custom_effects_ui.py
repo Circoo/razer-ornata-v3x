@@ -113,7 +113,7 @@ def open_custom_effects(
     )
 
 
-    _is_compact_ce = (load_ui_scale_name() == "Very Small" or _is_low_res_display(root))
+    _is_compact_ce = (load_ui_scale_name() == "Very Small")
     frame = tk.Frame(
         window,
         padx=(8 if _is_compact_ce else 14),

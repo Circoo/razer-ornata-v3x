@@ -85,14 +85,15 @@ def _scale_child_layout(win, mult):
     for root_f in win.winfo_children():
         if root_f.winfo_class() == "Frame":
             try:
-                root_f.pack_configure(padx=out_p, pady=(out_p, out_p))
+                root_f.configure(padx=out_p, pady=out_p)
+                root_f.pack_configure(padx=0, pady=0, fill="both", expand=True)
             except Exception:
                 pass
             for ch in root_f.winfo_children():
                 cls = ch.winfo_class()
                 if cls in ("LabelFrame", "Frame"):
                     try:
-                        ch.pack_configure(pady=(0, gap_p))
+                        ch.pack_configure(fill="x", pady=(0, gap_p))
                     except Exception:
                         pass
                 if cls == "LabelFrame":
@@ -100,6 +101,15 @@ def _scale_child_layout(win, mult):
                         ch.configure(padx=lf_px, pady=lf_py)
                     except Exception:
                         pass
+    def _unify_buttons(node):
+        for w in node.winfo_children():
+            if w.winfo_class() == "Button":
+                try:
+                    w.configure(pady=max(2, int(round(4 * m))))
+                except Exception:
+                    pass
+            _unify_buttons(w)
+    _unify_buttons(win)
 
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
     if compact:
@@ -470,6 +480,8 @@ def attach_normal_resize_grip(root):
         sy = max(0, (root.winfo_screenheight() - rh) // 2)
         root.geometry(f"{rw}x{rh}+{sx}+{sy}")
         _apply_scale_step(m, persist=False)
+        if callable(getattr(root, "_dock_reflow", None)):
+            root._dock_reflow()
     root.after(150, lambda m=effective_m: _restore_saved(m))
     _sync_visibility()
     return grip
