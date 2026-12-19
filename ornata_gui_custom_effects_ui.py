@@ -1061,10 +1061,11 @@ def open_custom_effects(
             sf,
             text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
-            wraplength=max(240, int(window.winfo_width() - 48) if window.winfo_width() > 100 else (275 if _is_compact_ce else 348)),
+            wraplength=260,
             justify="left",
             font=("TkDefaultFont", 7 if _is_compact_ce else 8)
         )
+        sf.bind("<Configure>", lambda e, l=_warn_lbl: l.configure(wraplength=max(180, e.width - 24)), add="+")
         _warn_lbl.pack(anchor="w", padx=10, pady=(0, 2 if _is_compact_ce else 8))
         _warn_lbl.master.bind("<Configure>", lambda e, l=_warn_lbl: l.configure(wraplength=max(220, e.width - 16)), add="+")
 
