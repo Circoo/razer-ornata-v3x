@@ -1851,91 +1851,18 @@ def open_palette_editor(parent, name=None, on_saved=None):
         pady=(10, 10)
     )
 
-    interpolation_frame = create_section_frame(main_frame, "Interpolation")
-
-    interpolation_canvas = tk.Canvas(
-        interpolation_frame,
-        height=24,
-        highlightthickness=0,
-        bd=0
+    interpolation_frame, _interp_bar = create_segmented_section(
+        main_frame,
+        "Interpolation",
+        ("RGB", "HSV", "HSL"),
+        variable=interpolation_var,
     )
-
-    interpolation_canvas.pack(fill="x")
-
-    interpolation_modes = (
-        "rgb",
-        "hsv",
-        "hsl"
-    )
-
-    def draw_interpolation_toggle():
-        interpolation_canvas.delete("all")
-
-        width = interpolation_canvas.winfo_width()
-        height = interpolation_canvas.winfo_height()
-        if width <= 1 or height <= 1:
-            return
-        segment_width = width / 3
-
-        interpolation_canvas.create_rectangle(
-            0,
-            0,
-            width,
-            height,
-            outline="",
-            fill="#d9d9d9"
-        )
-
-        selected = interpolation_modes.index(
-            interpolation_var.get()
-        )
-
-        interpolation_canvas.create_rectangle(
-            selected * segment_width,
-            0,
-            (selected + 1) * segment_width,
-            height,
-            outline="",
-            fill="#4a4a4a"
-        )
-
-        for index, mode in enumerate(interpolation_modes):
-            interpolation_canvas.create_text(
-                index * segment_width + segment_width / 2,
-                height / 2,
-                text=mode.upper(),
-                font=get_toggle_bar_font(window),
-                fill=(
-                    "white"
-                    if index == selected
-                    else "black"
-                )
-            )
-
-    def select_interpolation(event):
-        width = interpolation_canvas.winfo_width()
-        if width <= 1:
-            return
-        segment_width = width / 3
-        index = int(event.x / segment_width)
-
-        if index < 0:
-            index = 0
-        elif index > 2:
-            index = 2
-
-        interpolation_var.set(
-            interpolation_modes[index]
-        )
-
-        draw_interpolation_toggle()
-
-    interpolation_canvas.bind(
-        "<Button-1>",
-        select_interpolation
-    )
-    interpolation_canvas.bind("<Configure>", lambda e: draw_interpolation_toggle())
-    interpolation_canvas.after(1, draw_interpolation_toggle)
+    def _sync_interp_case(*_a):
+        v = interpolation_var.get()
+        if v in ("rgb", "hsv", "hsl"):
+            interpolation_var.set(v.upper())
+    interpolation_var.trace_add("write", _sync_interp_case)
+    _sync_interp_case()
 
     from ornata_gui_theme import create_dialog_buttons, create_toggle_bar
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
