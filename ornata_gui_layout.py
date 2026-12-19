@@ -582,7 +582,7 @@ def build_gui(
     status_container = create_section_frame(root, "Status", outer_padx=14)
 
     status_body = tk.Frame(status_container)
-    status_body.pack(fill="both", expand=True, padx=14, pady=8)
+    status_body.pack(fill="x", padx=12, pady=4)
 
     tk.Label(
         status_body,
@@ -697,7 +697,7 @@ def build_gui(
         status_left,
         textvariable=status_var,
         anchor="w"
-    ).pack(fill="x", pady=(2, 6))
+    ).pack(fill="x", pady=(0, 2))
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
     _compact_row, compact_scale_check, _ = create_right_checkbox(
@@ -720,7 +720,7 @@ def build_gui(
         after=status_row,
         fill="x",
         padx=14,
-        pady=(2, 6)
+        pady=(0, 4)
     )
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
