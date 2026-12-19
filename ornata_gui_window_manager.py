@@ -168,18 +168,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                             w.resizable(True, True)
                             w.minsize(int(round(get_base_width(w) * NORMAL_MIN_SCALE)), int(round(BASE_HEIGHT * NORMAL_MIN_SCALE)))
                             w.maxsize(int(round(get_base_width(w) * NORMAL_MAX_SCALE)), int(round(BASE_HEIGHT * NORMAL_MAX_SCALE)))
-                        if w._dock_state.get("locked_offset") is not None and w._dock_state.get("locked_size") == (cw, ch):
-                            ox, oy = w._dock_state["locked_offset"]
-                            w.geometry(f"+{rx + ox}+{ry + oy}")
-                        else:
-                            w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
-                            w.update_idletasks()
-                            dy = w.winfo_rooty() - root.winfo_rooty()
-                            target_y = (ry - dy) if (0 < abs(dy) <= 32) else ry
-                            if target_y != ry:
-                                w.geometry(f"{cw}x{ch}+{x_pos}+{target_y}")
-                            w._dock_state["locked_offset"] = (x_pos - rx, target_y - ry)
-                            w._dock_state["locked_size"] = (cw, ch)
+                        w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
                         if side == "right":
                             cur_r += cw + gap
                     finally:
