@@ -395,8 +395,8 @@ def build_gui(
 
     control_frame.pack(
         fill="x",
-        padx=30,
-        pady=2
+        padx=14,
+        pady=4
     )
 
     control_frame.grid_columnconfigure(
