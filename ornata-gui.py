@@ -246,9 +246,7 @@ def update_toggle_status(message):
         message
     )
 
-root.update_status = update_toggle_status
 
-root.update_status = update_toggle_status
 
 def set_lock_state(lock_name, enabled):
     if updating_controls:
@@ -857,6 +855,7 @@ def sync_device_status():
 
 update_lock_states()
 sync_device_status()
+root.update_status = update_toggle_status
 update_toggle_status("Ready")
 root.after(400, sync_game_led)
 
