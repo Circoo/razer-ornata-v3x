@@ -612,12 +612,12 @@ pid_t win32_fork(const char*, int) {
     return pid;
 }
 
-int win32_execl(const char* path, const char*, ...) {
+int win32_execl(const char* path, const char* arg0, ...) {
     std::string exe = path ? path : "";
     if (exe.size() < 4 || exe.substr(exe.size() - 4) != ".exe") exe += ".exe";
     std::string cmd = "\"" + exe + "\"";
     va_list ap;
-    va_start(ap, path);
+    va_start(ap, arg0);
     while (const char* arg = va_arg(ap, const char*)) { cmd += " \""; cmd += arg; cmd += "\""; }
     va_end(ap);
     STARTUPINFOA si{};
