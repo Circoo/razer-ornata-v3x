@@ -451,9 +451,9 @@ def apply_dynamic_scale_factor(win, mult):
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     win.resizable(True, True)
-    win.minsize(int(base_w * 0.80), int(base_h * 0.80))
-    win.maxsize(int(base_w * 1.45), int(base_h * 1.45))
-    state = {"job": None, "last": (0, 0), "syncing": False}
+    win.minsize(base_w, base_h)
+    win.maxsize(int(base_w * 1.35), int(base_h * 1.35))
+    state = {"job": None, "last": (base_w, base_h), "syncing": False}
 
     def _root_win():
         return win if win.master is None else win.master
@@ -463,16 +463,15 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
         if state["syncing"] or not win.winfo_exists() or is_compact_mode():
             return
         w, h = win.winfo_width(), win.winfo_height()
-        if w <= 120 or h <= 120 or (w, h) == state["last"]:
+        if w < base_w or h < base_h or (w, h) == state["last"]:
             return
         lw, lh = state["last"]
-        if lw > 0 and lh > 0:
-            dw = abs(w - lw) / float(base_w)
-            dh = abs(h - lh) / float(base_h)
-            mult = (w / float(base_w)) if dw >= dh else (h / float(base_h))
-        else:
-            mult = max(w / float(base_w), h / float(base_h))
-        mult = max(0.80, min(1.45, mult))
+        dw = abs(w - lw) / float(base_w)
+        dh = abs(h - lh) / float(base_h)
+        if dw < 0.01 and dh < 0.01:
+            return
+        mult = (w / float(base_w)) if dw >= dh else (h / float(base_h))
+        mult = max(1.00, min(1.35, mult))
         root_w = _root_win()
         root_w._normal_scale_mult = mult
         all_wins = [root_w] + [c for c in getattr(root_w, "_docked_children", []) if c.winfo_exists()]
@@ -481,18 +480,22 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
             tw = int(round(t_bw * mult))
             th = int(round(BASE_HEIGHT * mult))
             st = getattr(target, "_prop_resize_state", None)
+            dst = getattr(target, "_dock_state", None)
             if st is not None:
                 st["syncing"] = True
                 st["last"] = (tw, th)
-            try:
-                if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
-                    target.geometry(f"{tw}x{th}")
-                apply_dynamic_scale_factor(target, mult)
-            finally:
-                if st is not None:
-                    target.after(120, lambda s=st: s.update({"syncing": False}))
+            if dst is not None:
+                dst["syncing"] = True
+                dst["sync_until"] = time.monotonic() + 0.4
+            if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
+                target.geometry(f"{tw}x{th}")
+            apply_dynamic_scale_factor(target, mult)
+            if st is not None:
+                target.after(250, lambda s=st: s.update({"syncing": False}))
+            if dst is not None:
+                target.after(250, lambda d=dst: d.update({"syncing": False}))
         if callable(getattr(root_w, "_dock_reflow", None)):
-            root_w.after(40, root_w._dock_reflow)
+            root_w.after(80, root_w._dock_reflow)
 
     win._prop_resize_state = state
 
@@ -504,7 +507,7 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
                 win.after_cancel(state["job"])
             except Exception:
                 pass
-        state["job"] = win.after(60, _do_scale)
+        state["job"] = win.after(150, _do_scale)
 
     win.bind("<Configure>", _on_cfg, add="+")
 
