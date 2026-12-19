@@ -66,7 +66,7 @@ def get_effective_max_scale(root):
     open_sides = [w for w in root.winfo_children() if isinstance(w, _tk.Toplevel) and w.winfo_exists() and w.winfo_width() > 220]
     n_wins = 1 + len(open_sides)
     gap = 2 if sys.platform == "win32" else 13
-    max_w_scale = (scr_w - max(0, n_wins - 1) * gap) / float(n_wins * MAIN_BASE_WIDTH)
+    max_w_scale = (scr_w - max(0, n_wins - 1) * gap - n_wins * 10) / float(n_wins * MAIN_BASE_WIDTH)
     return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, max_h_scale, max_w_scale))
 
 SCALE_STOPS = (0.85, 0.90, 1.00, 1.15, 1.30)
