@@ -3,7 +3,7 @@ import os
 import tkinter as tk
 from tkinter import colorchooser, messagebox, ttk
 
-from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, create_right_checkbox, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, setup_uniform_window, style_labelframe
+from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, SegmentedBar, create_button_row, create_right_checkbox, create_section_frame, create_segmented_section, create_toggle_bar, get_toggle_bar_font, pack_section_control, pack_section_frame, setup_uniform_window, style_labelframe
 from ornata_gui_utils import attach_dockable_window, style_push_button
 from ornata_gui_wow_themes import get_wow_theme_names
 from ornata_gui_typing import update_typing_speed
@@ -1605,49 +1605,15 @@ def open_custom_effects(
     )
     _aa_row.pack(side="right", anchor="s")
 
-    button_frame = tk.Frame(
-        frame
+    button_frame, _ss_btns = create_button_row(
+        frame,
+        [("start", "Start"), ("stop", "Stop")],
+        pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8),
     )
-
-    button_frame.pack(
-        before=info_frame,
-        fill="x",
-        pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
-    )
-
-    start_button = tk.Button(
-        button_frame,
-        text="Start",
-        padx=10,
-        pady=4,
-        command=apply_selected_effect
-    )
-
-    style_push_button(start_button)
-
-    start_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(0, 5)
-    )
-
-    stop_button = tk.Button(
-        button_frame,
-        text="Stop",
-        padx=10,
-        pady=4,
-        command=stop_selected_effect
-    )
-
-    style_push_button(stop_button)
-
-    stop_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(5, 0)
-    )
+    button_frame.pack_configure(before=info_frame)
+    start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
+    start_button.config(command=apply_selected_effect)
+    stop_button.config(command=stop_selected_effect)
 
     def close_window():
         global custom_effects_window
