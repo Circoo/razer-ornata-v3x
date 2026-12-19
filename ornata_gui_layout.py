@@ -699,7 +699,7 @@ def build_gui(
         status_left,
         textvariable=status_var,
         anchor="w"
-    ).pack(fill="x", pady=(0, 3))
+    ).pack(fill="x", pady=(0, 5))
 
     compact_scale_var = tk.BooleanVar(value=(_tier == "Very Small"))
     _compact_row, compact_scale_check, _ = create_right_checkbox(
@@ -793,16 +793,9 @@ def build_gui(
         _scale_toggle_btns(root)
         _resize_360_widgets(root, 270 if tier == "Very Small" else 360)
         root.update_idletasks()
-        if is_c:
-            root.minsize(nw, nh)
-            root.maxsize(nw, nh)
-            root.resizable(False, False)
-            root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
-        else:
-            root.resizable(True, True)
-            root.minsize(MAIN_BASE_WIDTH, BASE_HEIGHT)
-            root.maxsize(9999, 9999)
-            root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
+        if not is_c:
+            root._normal_scale_mult = 1.0
+        setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         if callable(getattr(root, "_dock_reflow", None)):
             root.after(20, root._dock_reflow)
         for w in list(getattr(root, "_docked_children", [])):

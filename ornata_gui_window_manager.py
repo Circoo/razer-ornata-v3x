@@ -1,0 +1,203 @@
+import re, sys, time
+
+MAIN_BASE_WIDTH = 415
+MACROS_BASE_WIDTH = 415
+BASE_HEIGHT = 755
+COMPACT_TIER = "Very Small"
+COMPACT_SCALE = 0.68
+COMPACT_FACTORS = {"window_w": 0.785, "window_h": 0.80, "font": 0.72, "padding": 0.50}
+NORMAL_MIN_SCALE = 0.84
+NORMAL_MAX_SCALE = 1.35
+
+def _outer_xy(win):
+    m = re.search(r"[+-](-?\d+)[+-](-?\d+)$", win.wm_geometry())
+    return (int(m.group(1)), int(m.group(2))) if m else (win.winfo_x(), win.winfo_y())
+
+def _is_onscreen(win):
+    try:
+        return win.winfo_exists() and win.state() == "normal" and win.winfo_x() > -10000
+    except Exception:
+        return False
+
+def get_base_width(win):
+    try:
+        return MACROS_BASE_WIDTH if "Macros" in win.title() else MAIN_BASE_WIDTH
+    except Exception:
+        return MAIN_BASE_WIDTH
+
+def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
+    scr_w, scr_h = (root.winfo_screenwidth() or 1280), (root.winfo_screenheight() or 800)
+    if compact:
+        w, h = int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
+    else:
+        w, h = int(round(base_w * normal_mult)), int(round(base_h * normal_mult))
+    return min(w, scr_w - 16), min(h, scr_h - 48)
+
+def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
+    from ornata_gui_theme import apply_dynamic_scale_factor, is_compact_mode
+    win.resizable(True, True)
+    win.minsize(int(round(base_w * NORMAL_MIN_SCALE)), int(round(base_h * NORMAL_MIN_SCALE)))
+    win.maxsize(int(round(base_w * NORMAL_MAX_SCALE)), int(round(base_h * NORMAL_MAX_SCALE)))
+    state = {"job": None, "last": (base_w, base_h), "syncing": False}
+    win._prop_resize_state = state
+
+    def _root():
+        return win if win.master is None else win.master
+
+    def _apply_scale_all():
+        state["job"] = None
+        rw = _root()
+        if state["syncing"] or not win.winfo_exists() or is_compact_mode():
+            return
+        w, h = win.winfo_width(), win.winfo_height()
+        if w <= 120 or h <= 120 or (w, h) == state["last"]:
+            return
+        lw, lh = state["last"]
+        dw, dh = abs(w - lw) / float(base_w), abs(h - lh) / float(base_h)
+        if dw < 0.008 and dh < 0.008:
+            return
+        mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, (w / float(base_w)) if dw >= dh else (h / float(base_h))))
+        rw._normal_scale_mult = mult
+        for target in [rw] + [c for c in getattr(rw, "_docked_children", []) if c.winfo_exists()]:
+            tw, th = get_window_size(rw, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
+            st, dst = getattr(target, "_prop_resize_state", None), getattr(target, "_dock_state", None)
+            if st: st.update({"syncing": True, "last": (tw, th)})
+            if dst: dst.update({"syncing": True, "sync_until": time.monotonic() + 0.35})
+            if abs(target.winfo_width() - tw) > 2 or abs(target.winfo_height() - th) > 2:
+                target.geometry(f"{tw}x{th}")
+            apply_dynamic_scale_factor(target, mult)
+            if st: target.after(220, lambda s=st: s.update({"syncing": False}))
+            if dst: target.after(220, lambda d=dst: d.update({"syncing": False}))
+        if callable(getattr(rw, "_dock_reflow", None)):
+            rw.after(60, rw._dock_reflow)
+
+    def _on_cfg(event):
+        rw = _root()
+        if event.widget is not win or state["syncing"] or getattr(rw, "_reflowing", False) or is_compact_mode():
+            return
+        if state["job"]:
+            try: win.after_cancel(state["job"])
+            except Exception: pass
+        state["job"] = win.after(180, _apply_scale_all)
+
+    win.bind("<Configure>", _on_cfg, add="+")
+
+def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
+    from ornata_gui_theme import is_compact_mode
+    compact = is_compact_mode(tier)
+    rw = win if win.master is None else win.master
+    mult = 1.0 if compact else getattr(rw, "_normal_scale_mult", 1.0)
+    w, h = get_window_size(rw, base_w, base_h, compact=compact, normal_mult=mult)
+    win.geometry(f"{w}x{h}")
+    if compact:
+        win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
+    else:
+        bind_proportional_resize(win, base_w, base_h)
+    return w, h
+
+def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
+    from ornata_gui_theme import apply_dynamic_scale_factor, apply_ui_scale_fonts, is_compact_mode
+    docked = root.__dict__.setdefault("_docked_children", [])
+    if child not in docked:
+        docked.append(child)
+
+    def _side_docked(side):
+        root._docked_children = [w for w in getattr(root, "_docked_children", []) if w.winfo_exists()]
+        return sorted([w for w in root._docked_children if getattr(w, "_dock_state", {}).get("side") == side],
+                      key=lambda w: getattr(w, "_dock_state", {}).get("order", 1.0))
+
+    def _slot_size(w):
+        compact = is_compact_mode()
+        return get_window_size(root, get_base_width(w), BASE_HEIGHT, compact=compact,
+                               normal_mult=(1.0 if compact else getattr(root, "_normal_scale_mult", 1.0)))
+
+    side0 = preferred_side if preferred_side in ("left", "right") else "right"
+    state = {"side": side0, "order": float(slot) if slot is not None else float(len(_side_docked(side0)) + 1),
+             "syncing": False, "sync_until": 0.0, "ready": False, "last_xy": None}
+    child._dock_state = state
+
+    def _reflow_all():
+        if getattr(root, "_reflowing", False) or not _is_onscreen(root):
+            return
+        root._reflowing = True
+        try:
+            root.update_idletasks()
+            rx, ry = _outer_xy(root)
+            rw, rh = _slot_size(root)
+            compact = is_compact_mode()
+            gap = 2 if sys.platform == "win32" else 10
+            if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
+                root.geometry(f"{rw}x{rh}+{rx}+{ry}")
+            cur_r, cur_l = rx + rw + gap, rx
+            for side in ("right", "left"):
+                for w in _side_docked(side):
+                    if not _is_onscreen(w):
+                        continue
+                    cw, ch = _slot_size(w)
+                    if side == "left":
+                        cur_l -= cw + gap
+                    x_pos = cur_r if side == "right" else cur_l
+                    w._dock_state.update({"syncing": True, "sync_until": time.monotonic() + 0.3})
+                    try:
+                        if compact:
+                            w.minsize(cw, ch); w.maxsize(cw, ch); w.resizable(False, False)
+                        else:
+                            w.resizable(True, True)
+                            w.minsize(int(round(get_base_width(w) * NORMAL_MIN_SCALE)), int(round(BASE_HEIGHT * NORMAL_MIN_SCALE)))
+                            w.maxsize(int(round(get_base_width(w) * NORMAL_MAX_SCALE)), int(round(BASE_HEIGHT * NORMAL_MAX_SCALE)))
+                        w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
+                        if side == "right":
+                            cur_r += cw + gap
+                    finally:
+                        w._dock_state["syncing"] = False
+        finally:
+            root._reflowing = False
+
+    def _on_root_cfg(event):
+        if event.widget is root and not getattr(root, "_reflowing", False):
+            xy = _outer_xy(root)
+            if state["last_xy"] != xy:
+                state["last_xy"] = xy
+                _reflow_all()
+
+    def _on_child_cfg(event):
+        if event.widget is child and not state["syncing"] and state["ready"] and time.monotonic() >= state["sync_until"]:
+            if state["side"] and abs(_outer_xy(child)[1] - _outer_xy(root)[1]) > 100:
+                state["side"] = None
+
+    def _cleanup(event):
+        if event.widget is child:
+            try: root.unbind("<Configure>", bind_r)
+            except Exception: pass
+            if child in getattr(root, "_docked_children", []):
+                root._docked_children.remove(child)
+            root.after(20, _reflow_all)
+
+    bind_r = root.bind("<Configure>", _on_root_cfg, add="+")
+    child.bind("<Configure>", _on_child_cfg, add="+")
+    child.bind("<Destroy>", _cleanup, add="+")
+
+    def _init_dock():
+        compact = is_compact_mode()
+        apply_ui_scale_fonts(child)
+        apply_dynamic_scale_factor(child, COMPACT_SCALE if compact else getattr(root, "_normal_scale_mult", 1.0))
+        child.update_idletasks()
+        scr_w = root.winfo_screenwidth() or 1280
+        gap = 2 if sys.platform == "win32" else 10
+        cw, _ = _slot_size(child)
+        rw, rh = _slot_size(root)
+        rx, ry = _outer_xy(root)
+        used_r = sum(_slot_size(w)[0] + gap for w in _side_docked("right") if w is not child and _is_onscreen(w))
+        if state["side"] == "right" and rx + rw + gap + used_r + cw > scr_w:
+            rx = max(0, scr_w - rw - gap - used_r - cw)
+            root.geometry(f"{rw}x{rh}+{rx}+{ry}")
+        elif state["side"] == "left" and rx - cw - gap < 0:
+            rx = min(max(0, scr_w - rw - used_r), cw + gap)
+            root.geometry(f"{rw}x{rh}+{rx}+{ry}")
+        root._dock_reflow = _reflow_all
+        _reflow_all()
+        child.after(120, _reflow_all)
+        child.after(350, lambda: state.update({"ready": True}))
+
+    child.after(20, _init_dock)
+    return _reflow_all
