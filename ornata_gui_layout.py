@@ -713,14 +713,14 @@ def build_gui(
         after=status_container,
         fill="x",
         padx=14,
-        pady=(4, 6)
+        pady=(2, 2)
     )
 
     bottom_frame.pack(
         after=status_row,
         fill="x",
         padx=14,
-        pady=(4, 8)
+        pady=(2, 6)
     )
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
@@ -758,7 +758,7 @@ def build_gui(
         _lay = get_uniform_layout(tier)
         for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
             _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
-        bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(4 if is_c else 10, 6 if is_c else 12))
+        bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(2 if is_c else 4, 4 if is_c else 6))
         for _eb in effect_frame.winfo_children():
             _eb.pack_configure(fill="x", padx=0)
             for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
