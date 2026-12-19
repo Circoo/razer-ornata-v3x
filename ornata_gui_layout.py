@@ -824,6 +824,8 @@ def build_gui(
         root.event_generate("<Configure>")
 
     compact_scale_check.configure(command=_on_toggle_compact_scale)
+    if compact_scale_var.get():
+        root.after(10, _on_toggle_compact_scale)
 
     if sys.platform == "win32":
         minimize_to_tray_check = tk.Checkbutton(
