@@ -887,17 +887,17 @@ def open_custom_effects(
         )
 
         mode_options = (
-            "Hue Shift -60°",
-            "Hue Shift -30°",
-            "Hue Shift +30°",
-            "Hue Shift +60°"
+            "Hue -60°",
+            "Hue -30°",
+            "Hue +30°",
+            "Hue +60°"
         )
 
         mode_values = {
-            "Hue Shift -60°": "Hue Shift -60°",
-            "Hue Shift -30°": "Hue Shift -30°",
-            "Hue Shift +30°": "Hue Shift +30°",
-            "Hue Shift +60°": "Hue Shift +60°",
+            "Hue -60°": "Hue Shift -60°",
+            "Hue -30°": "Hue Shift -30°",
+            "Hue +30°": "Hue Shift +30°",
+            "Hue +60°": "Hue Shift +60°",
         }
 
         def draw_mode_toggle():
