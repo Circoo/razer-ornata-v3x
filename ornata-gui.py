@@ -241,10 +241,10 @@ def read_lock_states():
             "scroll": False,
         }
 
+from ornata_gui_status import register_status_root, set_status
+
 def update_toggle_status(message):
-    status_var.set(
-        message
-    )
+    set_status(message)
 
 
 
@@ -855,7 +855,7 @@ def sync_device_status():
 
 update_lock_states()
 sync_device_status()
-root.update_status = update_toggle_status
+register_status_root(root, status_var)
 update_toggle_status("Ready")
 root.after(400, sync_game_led)
 

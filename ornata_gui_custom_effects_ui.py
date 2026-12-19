@@ -1497,7 +1497,7 @@ def open_custom_effects(
             success, message = update_typing_speed(
                 speed_var.get()
             )
-            status_var.set(f"Started: {effect}" if explicit_start else message)
+            status_var.set(f"Speed: {speed_var.get()}")
             if success and on_effect_applied is not None:
                 on_effect_applied(f"Typing ({speed_var.get()}, {typing_mode_var.get()})")
             save_current_settings()
@@ -1525,9 +1525,9 @@ def open_custom_effects(
 
     def stop_selected_effect():
         success, message = stop_effect()
-        status_var.set(f"Started: {effect}" if explicit_start else message)
         if on_effect_applied is not None:
             on_effect_applied("")
+        status_var.set("Stopped" if success else message)
 
     def on_auto_apply_toggled():
         if auto_apply_var.get():
@@ -1545,7 +1545,7 @@ def open_custom_effects(
         build_settings()
         apply_current_effect()
         save_current_settings()
-        status_var.set(f"Speed: {speed_var.get()}")
+        status_var.set(f"Selected: {effect}")
 
     effect_combo.bind(
         "<<ComboboxSelected>>",
