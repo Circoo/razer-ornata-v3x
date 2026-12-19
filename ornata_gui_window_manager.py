@@ -92,28 +92,22 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
         if not getattr(win, "_startup_centered", False):
             win._startup_centered = True
             win.geometry(f"{w}x{h}")
-            def _wait_and_center():
-                if not win.winfo_exists():
+            def _do_center():
+                if not win.winfo_exists() or getattr(win, "_docked_children", []):
                     return
                 if not win.winfo_ismapped() or win.state() != "normal":
-                    win.after(50, _wait_and_center)
                     return
-                cw = win.winfo_width() if win.winfo_width() > 1 else w
-                ch = win.winfo_height() if win.winfo_height() > 1 else h
-                cx = max(0, (win.winfo_screenwidth() - cw) // 2)
-                cy = max(0, (win.winfo_screenheight() - ch) // 2)
-                def _do_center():
-                    if not win.winfo_exists() or getattr(win, "_docked_children", []):
-                        return
-                    w2 = win.winfo_width() if win.winfo_width() > 1 else cw
-                    h2 = win.winfo_height() if win.winfo_height() > 1 else ch
-                    x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
-                    y2 = max(0, (win.winfo_screenheight() - h2) // 2)
-                    win.geometry(f"{w2}x{h2}+{x2}+{y2}")
-                _do_center()
-                win.after(60, _do_center)
-                win.bind("<Map>", lambda e: win.after(40, _do_center) if e.widget is win else None, add="+")
-            win.after(50, _wait_and_center)
+                w2 = win.winfo_width() if win.winfo_width() > 1 else w
+                h2 = win.winfo_height() if win.winfo_height() > 1 else h
+                x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
+                y2 = max(0, (win.winfo_screenheight() - h2) // 2)
+                win.geometry(f"+{x2}+{y2}")
+            def _on_map(ev):
+                if ev.widget is win and not getattr(win, "_centered_done", False):
+                    win._centered_done = True
+                    win.after(40, _do_center)
+                    win.after(180, _do_center)
+            win.bind("<Map>", _on_map, add="+")
         elif win.winfo_ismapped() and win.state() == "normal":
             rx, ry = _outer_xy(win)
             win.geometry(f"{w}x{h}+{rx}+{ry}")
