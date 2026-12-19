@@ -1197,7 +1197,7 @@ def open_custom_effects(
         if generator_var.get() == "Wow":
             wow_theme_button_frame.pack(
                 fill="x",
-                after=info_frame,
+                before=button_frame,
                 pady=(3 if _is_compact_ce else 8, 0)
             )
             add_wow_theme_button.pack(
@@ -1230,7 +1230,7 @@ def open_custom_effects(
         elif generator_var.get() == "Palette":
             palette_button_frame.pack(
                 fill="x",
-                after=info_frame,
+                before=button_frame,
                 pady=(3 if _is_compact_ce else 8, 0)
             )
             add_palette_button.pack(
