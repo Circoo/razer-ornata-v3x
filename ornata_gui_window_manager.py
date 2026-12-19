@@ -324,7 +324,6 @@ def attach_normal_resize_grip(root):
                 target.minsize(tw, th)
                 target.maxsize(tw, th)
                 target.geometry(f"{tw}x{th}+{tx}+{ry}")
-                target.resizable(False, False)
                 if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
@@ -340,6 +339,8 @@ def attach_normal_resize_grip(root):
                             _redraw_bars(ch)
                     _redraw_bars(target)
                 target.update_idletasks()
+                if target is not root:
+                    target.update()
             if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
                 drag["last_font_m"] = mult
             grip.lift()
