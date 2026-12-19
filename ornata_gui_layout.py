@@ -742,7 +742,9 @@ def build_gui(
         if callable(getattr(root, "_apply_scale_step", None)):
             root._apply_scale_step(mult, persist=True)
         from ornata_gui_status import set_status
+        import time
         set_status(f"GUI Size: {lbl}", root, force=True)
+        root._status_lock_until = time.monotonic() + 0.25
 
     size_bar = SegmentedBar(
         size_box,
@@ -750,7 +752,7 @@ def build_gui(
         variable=gui_size_var,
         command=_on_gui_size_selected
     )
-    size_bar.canvas.configure(width=185)
+    size_bar.canvas.configure(width=205)
     root._sync_size_bar_lock = lambda locked: size_bar.canvas.configure(state="disabled" if locked else "normal")
 
     bottom_frame = tk.Frame(root)
