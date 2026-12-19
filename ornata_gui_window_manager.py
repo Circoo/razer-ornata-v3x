@@ -149,7 +149,8 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
             ry = max(36, ry)
             rw, rh = _slot_size(root)
             compact = is_compact_mode()
-            gap = 2 if sys.platform == "win32" else 13
+            border_w = 0 if sys.platform == "win32" else max(0, root.winfo_rootx() - rx)
+            gap = 2 if sys.platform == "win32" else (8 + 2 * border_w)
             if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
                 root.geometry(f"{rw}x{rh}")
             cur_r, cur_l = rx + rw + gap, rx
