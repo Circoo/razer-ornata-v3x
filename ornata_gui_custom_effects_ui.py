@@ -1324,20 +1324,13 @@ def open_custom_effects(
             if not definition:
                 return
 
-            tk.Label(
-                info_frame,
-                text=effect,
-                font=("TkDefaultFont", 10, "bold"),
-                anchor="w"
-            ).pack(fill="x")
-
             generator = definition["type"].replace("procedural", "Procedural")
             generator = generator.replace("palette", "Palette")
             generator = generator.replace("wow-theme", "Wow").replace("signal", "Signal")
 
             tk.Label(
                 info_frame,
-                text=f"Generator: {generator}",
+                text=f"Generator: {generator} - {effect}",
                 anchor="w"
             ).pack(fill="x")
 
