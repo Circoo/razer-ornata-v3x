@@ -62,6 +62,13 @@ def get_effective_max_scale(root):
     scr_h = max(600, int(root.winfo_screenheight() or 1080))
     return max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, (scr_h - 48) / float(BASE_HEIGHT)))
 
+SCALE_STOPS = (0.80, 0.90, 1.00, 1.15, 1.30)
+
+def _snap_scale_stop(root, raw_mult):
+    max_s = get_effective_max_scale(root)
+    stops = [min(max_s, s) for s in SCALE_STOPS]
+    return min(stops, key=lambda s: abs(s - float(raw_mult)))
+
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
     if compact:
         return int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
@@ -292,7 +299,7 @@ def attach_normal_resize_grip(root):
         _sync_visibility()
 
     def _apply_scale_step(mult, persist=True):
-        mult = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), round(float(mult), 3)))
+        mult = _snap_scale_stop(root, mult)
         root._normal_scale_mult = mult
         if persist:
             save_gui_window_state(mult=mult)
@@ -388,8 +395,9 @@ def attach_normal_resize_grip(root):
         dx = (ev.x_root - drag["x0"]) / float(MAIN_BASE_WIDTH)
         dy = (ev.y_root - drag["y0"]) / float(BASE_HEIGHT)
         delta = 0.5 * (dx + dy)
-        mult = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), round(drag["m0"] + delta, 3)))
-        if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.004:
+        raw_m = max(NORMAL_MIN_SCALE, min(get_effective_max_scale(root), drag["m0"] + delta))
+        mult = _snap_scale_stop(root, raw_m)
+        if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.001:
             return
         drag["pending"] = mult
         if drag["job"] is None:
