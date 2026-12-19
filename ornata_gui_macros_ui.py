@@ -151,8 +151,7 @@ def open_macros_manager(root, status_callback=None):
 
     tk.Label(
         footer_top_row,
-        text="Status",
-        font=("TkDefaultFont", 10, "bold")
+        text="Status"
     ).pack(side="left", anchor="w")
 
     fn_var = getattr(root, "fn_hotkeys_var", None)

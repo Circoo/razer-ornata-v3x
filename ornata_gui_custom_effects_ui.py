@@ -605,8 +605,7 @@ def open_custom_effects(
 
         tk.Label(
             settings_frame,
-            text="Color",
-            font=("TkDefaultFont", 11, "bold")
+            text="Color"
         ).pack(
             anchor="w",
             pady=(0, 5)
@@ -746,7 +745,6 @@ def open_custom_effects(
         speed_frame = tk.LabelFrame(
             settings_frame,
             text="Morse Speed",
-            font=("TkDefaultFont", 11),
             bd=2,
             relief="groove"
         )
@@ -857,8 +855,7 @@ def open_custom_effects(
             text="WARNING: Photosensitivity: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
             wraplength=max(220, int(window.winfo_width() - 44) if window.winfo_width() > 100 else 330),
-            justify="left",
-            font=("TkDefaultFont", 8)
+            justify="left"
         )
         _morse_warn.pack(anchor="w", padx=4, pady=(0, 6))
         settings_frame.bind("<Configure>", lambda e, l=_morse_warn: l.configure(wraplength=max(200, e.width - 12)), add="+")
@@ -867,7 +864,6 @@ def open_custom_effects(
         mode_frame = tk.LabelFrame(
             settings_frame,
             text="Mode",
-            font=("TkDefaultFont", 11),
             bd=2,
             relief="groove"
         )
@@ -988,7 +984,6 @@ def open_custom_effects(
         message_frame = tk.LabelFrame(
             settings_frame,
             text="Message",
-            font=("TkDefaultFont", 11),
             bd=2,
             relief="groove"
         )
@@ -1067,8 +1062,7 @@ def open_custom_effects(
             text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
             wraplength=max(220, int(window.winfo_width() - 44) if window.winfo_width() > 100 else 330),
-            justify="left",
-            font=("TkDefaultFont", 8)
+            justify="left"
         )
         _warn_lbl.pack(anchor="w", padx=4, pady=(0, 6))
         settings_frame.bind("<Configure>", lambda e, l=_warn_lbl: l.configure(wraplength=max(200, e.width - 12)), add="+")

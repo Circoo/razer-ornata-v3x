@@ -346,12 +346,14 @@ def _scale_widget_tree_fonts(widget, mult, fam):
 
     if cls == "LabelFrame":
         try:
-            is_c = mult < 0.72
+            m = float(mult)
+            lf_pt = max(7, min(13, int(round(10 * m))))
             widget.configure(
+                font=(fam, lf_pt, "normal"),
                 bd=FRAME_BORDER,
                 relief=FRAME_RELIEF,
-                padx=(6 if is_c else 10),
-                pady=(2 if is_c else 5),
+                padx=max(4, int(round(10 * m))),
+                pady=max(2, int(round(5 * m))),
             )
         except Exception:
             pass
