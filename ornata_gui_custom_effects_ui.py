@@ -1545,6 +1545,8 @@ def open_custom_effects(
         build_settings()
         apply_current_effect()
         save_current_settings()
+        import time
+        root._status_lock_until = time.monotonic() + 0.35
         status_var.set(f"Selected: {effect}")
 
     effect_combo.bind(
