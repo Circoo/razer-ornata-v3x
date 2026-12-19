@@ -623,15 +623,23 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
         finally:
             root._reflowing = False
 
+    def _frame_offsets():
+        if sys.platform == "win32":
+            return 0, 0
+        bx = max(0, root.winfo_rootx() - root.winfo_x())
+        by = max(0, root.winfo_rooty() - root.winfo_y())
+        return bx, by
+
     def _reflow_all_inner():
         root.update_idletasks()
-        y = root.winfo_y()
+        bx, by = _frame_offsets()
+        y = max(0, root.winfo_y() - by)
         _, _scaled_h = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
         rh = _scaled_h if match_height else (root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight())
         if match_height and abs(root.winfo_height() - rh) > 2:
-            root.geometry(f"{_w_width(root)}x{rh}+{root.winfo_x()}+{y}")
+            root.geometry(f"{_w_width(root)}x{rh}+{max(0, root.winfo_x() - bx)}+{y}")
 
-        gap = 2 if sys.platform == "win32" else 6
+        gap = 2 if sys.platform == "win32" else (6 + 2 * bx)
         cur_r = root.winfo_x() + _w_width(root) + gap
         for w in list(_side_docked("right")):
             if not _is_normal_onscreen(w):
