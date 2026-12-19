@@ -159,6 +159,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
             win.geometry(f"{w}x{h}")
     else:
         win.geometry(f"{w}x{h}")
+    win.pack_propagate(False)
     win.resizable(True, True)
     win.minsize(w, h)
     win.maxsize(w, h)
@@ -332,6 +333,7 @@ def attach_normal_resize_grip(root):
                                 sb.draw()
                             _redraw_bars(ch)
                     _redraw_bars(target)
+                target.pack_propagate(False)
                 target.resizable(True, True)
                 target.minsize(1, 1)
                 target.maxsize(4000, 4000)
