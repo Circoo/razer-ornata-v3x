@@ -404,7 +404,7 @@ def apply_ui_scale_fonts(root, name=None):
 
 def apply_dynamic_scale_factor(win, mult):
     mult = max(0.54, min(1.80, float(mult)))
-    pt = 7 if mult < 0.72 else max(7, int(round(10 * mult)))
+    pt = 7 if mult < 0.72 else max(6, int(round(10 * mult)))
     pad = 0 if mult < 0.72 else (1 if mult < 0.90 else 2)
     fam = _pick_ui_font_family(win)
     try:
@@ -434,7 +434,7 @@ def apply_dynamic_scale_factor(win, mult):
                         w.configure(width=max(56, int(round(w._orig_cw * mult))))
                     if w._orig_ch > 10:
                         w.configure(height=max(18, int(round(w._orig_ch * mult))))
-                    c_pt = max(7, int(round(10 * mult)))
+                    c_pt = max(6, int(round(10 * mult)))
                     for iid in w.find_all():
                         if w.type(iid) == "text":
                             w.itemconfigure(iid, font=(fam, c_pt, "normal"))

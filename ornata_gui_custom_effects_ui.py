@@ -1200,6 +1200,7 @@ def open_custom_effects(
                 before=button_frame,
                 pady=(3 if _is_compact_ce else 8, 0)
             )
+            add_wow_theme_button.configure(width=0, padx=2)
             add_wow_theme_button.pack(
                 side="left",
                 expand=True,
@@ -1207,6 +1208,7 @@ def open_custom_effects(
                 padx=(0, 5)
             )
 
+            edit_wow_theme_button.configure(width=0, padx=2)
             edit_wow_theme_button.pack(
                 side="left",
                 expand=True,
@@ -1214,6 +1216,7 @@ def open_custom_effects(
                 padx=5
             )
 
+            remove_wow_theme_button.configure(width=0, padx=2)
             remove_wow_theme_button.pack(
                 side="left",
                 expand=True,
@@ -1239,6 +1242,7 @@ def open_custom_effects(
                 before=button_frame,
                 pady=(3 if _is_compact_ce else 8, 0)
             )
+            add_palette_button.configure(width=0, padx=2)
             add_palette_button.pack(
                 side="left",
                 expand=True,
@@ -1246,6 +1250,7 @@ def open_custom_effects(
                 padx=(0, 5)
             )
 
+            edit_palette_button.configure(width=0, padx=2)
             edit_palette_button.pack(
                 side="left",
                 expand=True,
@@ -1253,6 +1258,7 @@ def open_custom_effects(
                 padx=5
             )
 
+            remove_palette_button.configure(width=0, padx=2)
             remove_palette_button.pack(
                 side="left",
                 expand=True,
