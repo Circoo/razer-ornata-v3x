@@ -853,7 +853,7 @@ def open_custom_effects(
             speed_frame,
             text="WARNING: Photosensitivity: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
-            wraplength=420,
+            wraplength=max(240, int(window.winfo_width() - 48) if window.winfo_width() > 100 else (275 if _is_compact_ce else 348)),
             justify="left",
             font=("TkDefaultFont", 8)
         ).pack(anchor="w", padx=10, pady=(0, 2 if _is_compact_ce else 8))
@@ -1061,7 +1061,7 @@ def open_custom_effects(
             sf,
             text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
             fg="#b45309",
-            wraplength=(275 if _is_compact_ce else 420),
+            wraplength=max(240, int(window.winfo_width() - 48) if window.winfo_width() > 100 else (275 if _is_compact_ce else 348)),
             justify="left",
             font=("TkDefaultFont", 7 if _is_compact_ce else 8)
         )
@@ -1554,7 +1554,7 @@ def open_custom_effects(
     )
 
     status_row = tk.Frame(frame)
-    status_row.pack(fill="x", pady=(4 if _is_compact_ce else 8, 0))
+    status_row.pack(fill="x", pady=(2, 0))
 
     status_left = tk.Frame(status_row)
     status_left.pack(side="left", fill="x", expand=True)
