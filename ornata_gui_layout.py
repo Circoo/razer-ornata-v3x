@@ -876,7 +876,7 @@ def build_gui(
         gap_p = max(3, int(round(8 * m)))
         for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_row):
             _frm.pack_configure(padx=out_p, pady=(0, gap_p))
-        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="both", expand=True)
+        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill=("both" if m > 0.85 else "x"), expand=(m > 0.85))
         status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=max(2, int(round(4 * m))))
         bottom_frame.pack_configure(padx=out_p, pady=(max(2, int(round(4 * m))), max(3, int(round(6 * m)))))
 
