@@ -248,6 +248,8 @@ def update_toggle_status(message):
 
 root.update_status = update_toggle_status
 
+root.update_status = update_toggle_status
+
 def set_lock_state(lock_name, enabled):
     if updating_controls:
         return
