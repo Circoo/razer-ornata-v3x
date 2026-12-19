@@ -342,6 +342,7 @@ def open_custom_effects(
         build_settings()
         apply_current_effect()
         save_current_settings()
+        status_var.set(f"Speed: {speed_var.get()}")
 
     generator_canvas.bind(
         "<Button-1>",
@@ -1040,7 +1041,7 @@ def open_custom_effects(
             "Audio Mode",
             ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash"),
             variable=audio_mode_var,
-            command=lambda _m: (save_current_settings(), apply_current_effect() if auto_apply_var.get() else None)
+            command=lambda _m: (save_current_settings(), apply_current_effect() if auto_apply_var.get() else None, status_var.set(f"Audio Mode: {_m}"))
         )
 
     def build_audio_sensitivity_control():
@@ -1511,6 +1512,7 @@ def open_custom_effects(
 
         apply_current_effect()
         save_current_settings()
+        status_var.set(f"Speed: {speed_var.get()}")
 
     def _refresh_typing_or_morse_color():
         if effect_var.get() == "Audio Reactive":
@@ -1542,6 +1544,7 @@ def open_custom_effects(
         build_settings()
         apply_current_effect()
         save_current_settings()
+        status_var.set(f"Speed: {speed_var.get()}")
 
     effect_combo.bind(
         "<<ComboboxSelected>>",
