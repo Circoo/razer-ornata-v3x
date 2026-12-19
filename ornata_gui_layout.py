@@ -800,7 +800,7 @@ def build_gui(
             root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
         else:
             root.resizable(True, True)
-            root.minsize(310, 510)
+            root.minsize(MAIN_BASE_WIDTH, BASE_HEIGHT)
             root.maxsize(9999, 9999)
             root.geometry(f"{nw}x{nh}+{root.winfo_x()}+{root.winfo_y()}")
         if callable(getattr(root, "_dock_reflow", None)):
@@ -819,7 +819,7 @@ def build_gui(
                     w.geometry(f"{cw}x{nh}")
                 else:
                     w.resizable(True, True)
-                    w.minsize(310, 510)
+                    w.minsize(MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH, BASE_HEIGHT)
                     w.maxsize(9999, 9999)
                     w.geometry(f"{cw}x{nh}")
         root.event_generate("<Configure>")

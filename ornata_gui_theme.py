@@ -500,14 +500,15 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
     win._prop_resize_state = state
 
     def _on_cfg(event):
-        if event.widget is not win or state["syncing"] or is_compact_mode():
+        root_w = _root_win()
+        if event.widget is not win or state["syncing"] or getattr(root_w, "_reflowing", False) or is_compact_mode():
             return
         if state["job"] is not None:
             try:
                 win.after_cancel(state["job"])
             except Exception:
                 pass
-        state["job"] = win.after(150, _do_scale)
+        state["job"] = win.after(260, _do_scale)
 
     win.bind("<Configure>", _on_cfg, add="+")
 
