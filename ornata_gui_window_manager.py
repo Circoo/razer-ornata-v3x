@@ -88,7 +88,8 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     rw = win if win.master is None else win.master
     mult = 1.0 if compact else getattr(rw, "_normal_scale_mult", 1.0)
     w, h = get_window_size(rw, base_w, base_h, compact=compact, normal_mult=mult)
-    if win.master is None and "+0+0" in win.wm_geometry():
+    if win.master is None and not getattr(win, "_startup_centered", False):
+        win._startup_centered = True
         scr_w = win.winfo_screenwidth() or 1280
         scr_h = win.winfo_screenheight() or 800
         cx = max(0, (scr_w - w) // 2)
