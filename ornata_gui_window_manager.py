@@ -6,7 +6,7 @@ BASE_HEIGHT = 755
 COMPACT_TIER = "Very Small"
 COMPACT_SCALE = 0.68
 COMPACT_FACTORS = {"window_w": 0.82, "window_h": 0.80, "font": 0.72, "padding": 0.50}
-NORMAL_MIN_SCALE = 0.84
+NORMAL_MIN_SCALE = 1.00
 NORMAL_MAX_SCALE = 1.35
 
 def _outer_xy(win):
