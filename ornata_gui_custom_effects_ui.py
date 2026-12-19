@@ -1818,7 +1818,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
             save_palette(
                 palette_name,
                 colors,
-                interpolation_var.get()
+                interpolation_var.get().lower()
             )
         except ValueError as error:
             tk.messagebox.showerror(
@@ -1858,7 +1858,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
         variable=interpolation_var,
     )
     def _sync_interp_case(*_a):
-        v = interpolation_var.get()
+        v = interpolation_var.get().lower()
         if v in ("rgb", "hsv", "hsl"):
             interpolation_var.set(v.upper())
     interpolation_var.trace_add("write", _sync_interp_case)
