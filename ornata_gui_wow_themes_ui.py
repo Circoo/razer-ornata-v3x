@@ -489,7 +489,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         frame,
         text="WARNING: Photosensitivity: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
         fg="#b45309",
-        wraplength=320,
+        wraplength=295,
         justify="left",
         font=("TkDefaultFont", 8)
     ).pack(anchor="w", padx=10, pady=(2, 6))
