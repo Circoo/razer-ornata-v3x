@@ -623,24 +623,23 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
         finally:
             root._reflowing = False
 
-    def _frame_offsets():
-        if sys.platform == "win32":
-            return 0, 0
-        bx = max(0, root.winfo_rootx() - root.winfo_x())
-        by = max(0, root.winfo_rooty() - root.winfo_y())
-        return bx, by
+    def _outer_xy(w):
+        import re as _re
+        m = _re.search(r"[+-](-?\d+)[+-](-?\d+)$", w.wm_geometry())
+        if m:
+            return int(m.group(1)), int(m.group(2))
+        return w.winfo_x(), w.winfo_y()
 
     def _reflow_all_inner():
         root.update_idletasks()
-        bx, by = _frame_offsets()
-        y = max(0, root.winfo_y() - by)
+        rx, y = _outer_xy(root)
         _, _scaled_h = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT)
         rh = _scaled_h if match_height else (root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight())
         if match_height and abs(root.winfo_height() - rh) > 2:
-            root.geometry(f"{_w_width(root)}x{rh}+{max(0, root.winfo_x() - bx)}+{y}")
+            root.geometry(f"{_w_width(root)}x{rh}+{rx}+{y}")
 
-        gap = 2 if sys.platform == "win32" else (6 + 2 * bx)
-        cur_r = root.winfo_x() + _w_width(root) + gap
+        gap = 2 if sys.platform == "win32" else 12
+        cur_r = rx + _w_width(root) + gap
         for w in list(_side_docked("right")):
             if not _is_normal_onscreen(w):
                 continue
@@ -664,7 +663,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
             finally:
                 st["syncing"] = False
 
-        cur_l = root.winfo_x()
+        cur_l = rx
         for w in _side_docked("left"):
             if not _is_normal_onscreen(w):
                 continue
@@ -719,7 +718,7 @@ def attach_dockable_window(root, child, match_height=True, slot=1, preferred_sid
             cur_r += _w_width(w) + gap
             targets.append((cur_r, "right", w._dock_state["order"] + 1.0))
 
-        cur_l = root.winfo_x()
+        cur_l = rx
         for w in l_list:
             cur_l -= _w_width(w) + gap
             targets.append((cur_l - cw - gap, "left", w._dock_state["order"] + 1.0))
