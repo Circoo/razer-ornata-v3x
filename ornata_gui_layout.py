@@ -805,6 +805,29 @@ def build_gui(
                 setup_uniform_window(w, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)
         root.event_generate("<Configure>")
 
+    def _apply_continuous_scale(mult):
+        t = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+        if t <= 0.01 and not compact_scale_var.get():
+            return
+        title.configure(font=(_pick_ui_font_family(root), int(round(22 - 8 * t)), "bold"))
+        title.pack_configure(pady=(int(round(12 - 6 * t)), int(round(10 - 4 * t))))
+        b_pad_x = max(2, int(round(10 - 6 * t)))
+        b_pad_y = max(2, int(round(4 - 2 * t)))
+        for _b in (custom_effects_button, macros_button, exit_button):
+            _b.configure(width=0, padx=b_pad_x, pady=b_pad_y)
+        for _eb in effect_frame.winfo_children():
+            for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
+                if _btn.winfo_class() == "Button":
+                    _btn.configure(width=0, padx=max(2, int(round(10 - 8 * t))))
+        out_p = max(8, int(round(14 - 6 * t)))
+        gap_p = max(4, int(round(10 - 6 * t)))
+        for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
+            _frm.pack_configure(padx=out_p, pady=(0, gap_p))
+        bottom_frame.pack_configure(padx=out_p, pady=(max(1, int(round(4 - 3 * t))), max(3, int(round(6 - 3 * t)))))
+        _resize_360_widgets(root, int(round(360 - 90 * t)))
+
+    root._apply_continuous_scale = _apply_continuous_scale
+
     compact_scale_check.configure(command=_on_toggle_compact_scale)
     if compact_scale_var.get():
         root.after(10, _on_toggle_compact_scale)

@@ -68,6 +68,8 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
                 target.geometry(f"{tw}x{th}")
             apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
             apply_dynamic_scale_factor(target, mult)
+            if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
+                root._apply_continuous_scale(mult)
             if st: target.after(220, lambda s=st: s.update({"syncing": False}))
             if dst: target.after(220, lambda d=dst: d.update({"syncing": False}))
         if callable(getattr(rw, "_dock_reflow", None)):
@@ -271,6 +273,8 @@ def attach_normal_resize_grip(root):
                 target.geometry(f"{tw}x{th}")
             apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
             apply_dynamic_scale_factor(target, mult)
+            if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
+                root._apply_continuous_scale(mult)
         if callable(getattr(root, "_dock_reflow", None)):
             root._dock_reflow()
         grip.lift()
