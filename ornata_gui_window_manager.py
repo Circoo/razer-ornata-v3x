@@ -69,6 +69,31 @@ def _snap_scale_stop(root, raw_mult):
     stops = [min(max_s, s) for s in SCALE_STOPS]
     return min(stops, key=lambda s: abs(s - float(raw_mult)))
 
+def _scale_child_layout(win, mult):
+    m = float(mult)
+    out_p = max(6, int(round(14 * m)))
+    gap_p = max(3, int(round(8 * m)))
+    lf_px = max(4, int(round(10 * m)))
+    lf_py = max(2, int(round(5 * m)))
+    for root_f in win.winfo_children():
+        if root_f.winfo_class() == "Frame":
+            try:
+                root_f.pack_configure(padx=out_p, pady=(out_p, out_p))
+            except Exception:
+                pass
+            for ch in root_f.winfo_children():
+                cls = ch.winfo_class()
+                if cls in ("LabelFrame", "Frame"):
+                    try:
+                        ch.pack_configure(pady=(0, gap_p))
+                    except Exception:
+                        pass
+                if cls == "LabelFrame":
+                    try:
+                        ch.configure(padx=lf_px, pady=lf_py)
+                    except Exception:
+                        pass
+
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
     if compact:
         return int(round(base_w * COMPACT_FACTORS["window_w"])), int(round(base_h * COMPACT_FACTORS["window_h"]))
@@ -255,7 +280,10 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
     def _init_dock():
         compact = is_compact_mode()
         apply_ui_scale_fonts(child)
-        apply_dynamic_scale_factor(child, COMPACT_SCALE if compact else getattr(root, "_normal_scale_mult", 1.0))
+        _cur_m = COMPACT_SCALE if compact else getattr(root, "_normal_scale_mult", 1.0)
+        apply_dynamic_scale_factor(child, _cur_m)
+        if not compact:
+            _scale_child_layout(child, _cur_m)
         child.update_idletasks()
         scr_w = root.winfo_screenwidth()
         gap = 2 if sys.platform == "win32" else 13
@@ -331,6 +359,8 @@ def attach_normal_resize_grip(root):
                     apply_dynamic_scale_factor(target, font_mult)
                     if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
                         root._apply_continuous_scale(mult)
+                    elif target is not root:
+                        _scale_child_layout(target, mult)
                     def _redraw_bars(node):
                         for ch in node.winfo_children():
                             sb = getattr(ch, "_seg_bar", None)
