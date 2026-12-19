@@ -610,13 +610,6 @@ def build_gui(
     status_body = tk.Frame(status_container)
     status_body.pack(fill="x", padx=12, pady=4)
 
-    tk.Label(
-        status_body,
-        text="Razer Ornata V3 X",
-        font=(_pick_ui_font_family(root), 7 if load_ui_scale_name() == "Very Small" else (9 if _is_low_res_display(root) else 10)),
-        anchor="w"
-    ).pack(fill="x", pady=(0, 4))
-
     color_row = tk.Frame(status_body)
     color_row.pack(fill="x", pady=1)
     tk.Label(color_row, text="Color:", anchor="w").pack(side="left")
@@ -711,7 +704,7 @@ def build_gui(
     status_row = tk.Frame(root)
 
     status_left = tk.Frame(status_row)
-    status_left.pack(side="left", fill="x", expand=True)
+    status_left.pack(side="left", anchor="n", fill="x", expand=True)
 
     tk.Label(
         status_left,
@@ -722,7 +715,8 @@ def build_gui(
     tk.Label(
         status_left,
         textvariable=status_var,
-        anchor="w"
+        anchor="w",
+        width=1
     ).pack(fill="x", pady=(0, 2))
 
     compact_scale_var = tk.BooleanVar(value=False)
@@ -731,9 +725,11 @@ def build_gui(
     _init_label = _rev_size_map.get(round(float(_init_m if _init_locked else 1.0), 2), "100%")
     gui_size_var = tk.StringVar(value=_init_label)
 
-    size_box = tk.Frame(status_row)
-    size_box.pack(side="right", anchor="s")
-    tk.Label(size_box, text="GUI Size", font=("TkDefaultFont", 8, "bold")).pack(anchor="e")
+    right_col = tk.Frame(status_row)
+    right_col.pack(side="right", anchor="n", before=status_left)
+
+    size_box = tk.Frame(right_col)
+    size_box.pack(side="top", anchor="e")
 
     def _on_gui_size_selected(lbl):
         if getattr(root, "_gui_locked", False):
@@ -753,16 +749,30 @@ def build_gui(
         command=_on_gui_size_selected
     )
     size_bar.canvas.configure(width=205)
+
+    minimize_to_tray_var = tk.BooleanVar(value=True)
+    minimize_to_tray_check = None
+    if sys.platform == "win32":
+        minimize_to_tray_check = tk.Frame(right_col)
+        _tray_lbl = tk.Label(minimize_to_tray_check, text="Minimize to tray on Exit", cursor="hand2")
+        _tray_lbl.pack(side="left")
+        _tray_box = tk.Checkbutton(minimize_to_tray_check, text=" ", width=2, variable=minimize_to_tray_var, padx=0, pady=0, highlightthickness=0, takefocus=False)
+        _tray_box.pack(side="right", padx=(4, 0))
+        _tray_lbl.bind("<Button-1>", lambda _e: _tray_box.invoke())
+
     def _sync_size_bar_lock(locked):
         if locked:
             if size_box.winfo_ismapped():
                 size_box.pack_forget()
+            if minimize_to_tray_check is not None and not minimize_to_tray_check.winfo_ismapped():
+                minimize_to_tray_check.pack(side="top", anchor="e", pady=(0, 0))
         else:
+            if minimize_to_tray_check is not None and minimize_to_tray_check.winfo_ismapped():
+                minimize_to_tray_check.pack_forget()
             if not size_box.winfo_ismapped():
-                size_box.pack(side="right", anchor="s")
+                size_box.pack(side="top", anchor="e")
     root._sync_size_bar_lock = _sync_size_bar_lock
-    if _init_locked:
-        _sync_size_bar_lock(True)
+    _sync_size_bar_lock(bool(_init_locked))
 
     bottom_frame = tk.Frame(root)
 
@@ -770,21 +780,17 @@ def build_gui(
         after=status_container,
         fill="x",
         padx=14,
-        pady=(2, 2)
+        pady=(2, 4)
     )
 
     bottom_frame.pack(
         after=status_row,
         fill="x",
         padx=14,
-        pady=(0, 4)
+        pady=(2, 6)
     )
 
-    minimize_to_tray_var = tk.BooleanVar(value=True)
 
-    tray_option_frame = tk.Frame(bottom_frame)
-    if sys.platform == "win32":
-        tray_option_frame.pack(fill="x", pady=(0, 6))
 
 
 
@@ -860,37 +866,45 @@ def build_gui(
                 apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
                 apply_even_padding(w, tier)
                 setup_uniform_window(w, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)
+        if not is_c and callable(getattr(root, "_apply_continuous_scale", None)):
+            root._apply_continuous_scale(getattr(root, "_normal_scale_mult", 1.0))
         root.event_generate("<Configure>")
 
     def _apply_continuous_scale(mult):
         m = float(mult)
         title.configure(font=(_pick_ui_font_family(root), max(12, int(round(22 * m))), "bold"))
-        title.pack_configure(pady=(max(4, int(round(12 * m))), max(4, int(round(10 * m)))))
+        title.pack_configure(pady=(max(3, int(round((6 if m < 1.0 else 12) * m))), max(3, int(round((5 if m < 1.0 else 10) * m)))))
         color_entry.configure(width=min(15, max(8, int(round(14 * m)))))
         set_color_button.configure(width=min(9, max(6, int(round(9 * m)))), padx=max(4, int(round(8 * m))))
         choose_color_button.configure(width=min(7, max(5, int(round(7 * m)))), padx=max(4, int(round(8 * m))))
         size_bar.canvas.configure(width=max(165, int(round(205 * m))))
+        _btn_font = (_pick_ui_font_family(root), max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
         for _b in (custom_effects_button, macros_button, exit_button):
-            _b.configure(width=0, padx=max(4, int(round(10 * m))), pady=max(2, int(round(4 * m))))
+            _b.configure(width=0, font=_btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))
+        _b_gap = max(2, int(round(4 * m)))
+        custom_effects_button.grid_configure(padx=(0, _b_gap))
+        macros_button.grid_configure(padx=_b_gap)
+        exit_button.grid_configure(padx=(_b_gap, 0))
         out_p = max(6, int(round(14 * m)))
-        gap_p = max(3, int(round(8 * m)))
-        for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_row):
+        gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))
+        for _frm in (color_frame, brightness_frame, effect_frame, control_frame):
             _frm.pack_configure(padx=out_p, pady=(0, gap_p))
-        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill=("both" if m > 0.85 else "x"), expand=(m > 0.85))
-        status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=max(2, int(round(4 * m))))
-        bottom_frame.pack_configure(padx=out_p, pady=(max(2, int(round(4 * m))), max(3, int(round(6 * m)))))
+        status_row.pack_configure(padx=out_p, pady=(0, (1 if m < 1.0 else max(2, int(round(4 * m))))))
+        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="x", expand=False)
+        for _sr in status_body.winfo_children():
+            if _sr is message_pair and not _sr.winfo_ismapped():
+                continue
+            try:
+                _sr.pack_configure(pady=(0, (2 if m < 1.0 else max(4, int(round(6 * m))))) if _sr is macro_pair else (0 if m < 1.0 else 1))
+            except Exception:
+                pass
+        status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=(1 if m < 1.0 else max(2, int(round(4 * m)))))
+        bottom_frame.pack_configure(padx=out_p, pady=((1 if m < 1.0 else max(2, int(round(4 * m)))), (4 if m < 1.0 else max(8, int(round(12 * m))))))
 
     root._apply_continuous_scale = _apply_continuous_scale
 
 
 
-    if sys.platform == "win32":
-        minimize_to_tray_check = tk.Checkbutton(
-            tray_option_frame,
-            text="Minimize to tray on Exit",
-            variable=minimize_to_tray_var
-        )
-        minimize_to_tray_check.pack(side="right")
 
     bottom_button_frame = tk.Frame(bottom_frame)
 
@@ -938,6 +952,7 @@ def build_gui(
     style_push_button(exit_button)
 
     exit_button.grid(row=0, column=2, sticky="ew", padx=(4, 0))
+
 
     _on_toggle_compact_scale()
     root.after(20, _on_toggle_compact_scale)

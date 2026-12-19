@@ -1198,7 +1198,7 @@ def open_custom_effects(
             wow_theme_button_frame.pack(
                 fill="x",
                 before=button_frame,
-                pady=(3 if _is_compact_ce else 8, 0)
+                pady=(3 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
             )
             add_wow_theme_button.configure(width=0, padx=2)
             add_wow_theme_button.pack(
@@ -1240,7 +1240,7 @@ def open_custom_effects(
             palette_button_frame.pack(
                 fill="x",
                 before=button_frame,
-                pady=(3 if _is_compact_ce else 8, 0)
+                pady=(3 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
             )
             add_palette_button.configure(width=0, padx=2)
             add_palette_button.pack(

@@ -340,7 +340,10 @@ def _scale_widget_tree_fonts(widget, mult, fam):
         osz, wt, sl = widget._orig_font_spec
         nsz = max(7, int(round(9 * mult))) if getattr(widget, "_is_warning_label", False) else (7 if mult < 0.72 else max(8, int(round(osz * mult))))
         eff_wt = "normal" if (mult < 0.72 and cls == "Button") else wt
-        widget.configure(font=(fam, nsz, eff_wt) if sl == "roman" else (fam, nsz, eff_wt, sl))
+        _new_f = (fam, nsz, eff_wt) if sl == "roman" else (fam, nsz, eff_wt, sl)
+        if getattr(widget, "_last_applied_font", None) != _new_f:
+            widget._last_applied_font = _new_f
+            widget.configure(font=_new_f)
     except Exception:
         pass
 
@@ -348,13 +351,16 @@ def _scale_widget_tree_fonts(widget, mult, fam):
         try:
             m = float(mult)
             lf_pt = max(7, min(13, int(round(10 * m))))
-            widget.configure(
-                font=(fam, lf_pt, "normal"),
-                bd=FRAME_BORDER,
-                relief=FRAME_RELIEF,
-                padx=max(4, int(round(10 * m))),
-                pady=max(2, int(round(5 * m))),
-            )
+            _lf_state = (fam, lf_pt, max(4, int(round(10 * m))), max(2, int(round(5 * m))))
+            if getattr(widget, "_last_lf_state", None) != _lf_state:
+                widget._last_lf_state = _lf_state
+                widget.configure(
+                    font=(fam, lf_pt, "normal"),
+                    bd=FRAME_BORDER,
+                    relief=FRAME_RELIEF,
+                    padx=_lf_state[2],
+                    pady=_lf_state[3],
+                )
         except Exception:
             pass
     elif cls == "Button":
@@ -362,12 +368,20 @@ def _scale_widget_tree_fonts(widget, mult, fam):
             if not hasattr(widget, "_orig_btn_geom"):
                 widget._orig_btn_geom = (int(widget.cget("width") or 0), int(widget.cget("padx") or 0))
             ow, opx = widget._orig_btn_geom
-            if ow > 3:
-                widget.configure(width=max(3, int(round(ow * (0.72 if mult < 0.8 else 1.0)))))
-            if opx > 2:
-                widget.configure(padx=max(2, int(round(opx * (0.35 if mult < 0.8 else 1.0)))))
             b_pt = 6 if mult < 0.72 else (8 if mult < 0.85 else 10)
-            widget.configure(font=(fam, b_pt, "normal"), pady=(2 if mult < 0.72 else 4))
+            b_py = 2 if mult < 0.72 else 4
+            nw = max(3, int(round(ow * (0.72 if mult < 0.8 else 1.0)))) if ow > 3 else None
+            npx = max(2, int(round(opx * (0.35 if mult < 0.8 else 1.0)))) if opx > 2 else None
+            _b_state = (fam, b_pt, b_py, nw, npx)
+            if getattr(widget, "_last_btn_state", None) != _b_state:
+                widget._last_btn_state = _b_state
+                widget._last_applied_font = (fam, b_pt, "normal")
+                kw = {"font": (fam, b_pt, "normal"), "pady": b_py}
+                if nw is not None:
+                    kw["width"] = nw
+                if npx is not None:
+                    kw["padx"] = npx
+                widget.configure(**kw)
         except Exception:
             pass
     elif cls == "Canvas":
@@ -406,26 +420,30 @@ def apply_ui_scale_fonts(root, name=None):
 
 def apply_dynamic_scale_factor(win, mult):
     win._font_scale_mult = float(mult)
-    try:
-        pt = max(6, min(14, int(round(10 * float(mult)))))
-        for fn in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkCaptionFont", "TkFixedFont"):
-            tkfont.nametofont(fn).configure(size=pt)
-    except Exception:
-        pass
     mult = max(0.54, min(1.80, float(mult)))
     pt = 7 if mult < 0.72 else max(6, int(round(10 * mult)))
     pad = 0 if mult < 0.72 else (1 if mult < 0.90 else 2)
-    fam = _pick_ui_font_family(win)
+    fam = getattr(win.winfo_toplevel(), "_cached_ui_fam", None) or _pick_ui_font_family(win)
     try:
-        for fn in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkCaptionFont"):
-            tkfont.nametofont(fn).configure(family=fam, size=pt)
-        tkfont.nametofont("TkFixedFont").configure(size=pt)
-        win.option_add("*Button.pady", pad)
-        win.option_add("*Checkbutton.pady", pad)
-        win.option_add("*Label.pady", pad)
+        win.winfo_toplevel()._cached_ui_fam = fam
+    except Exception:
+        pass
+    try:
+        _rt = win.winfo_toplevel()
+        if getattr(_rt, "_last_named_font", None) != (fam, pt):
+            _rt._last_named_font = (fam, pt)
+            for fn in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkCaptionFont"):
+                tkfont.nametofont(fn).configure(family=fam, size=pt)
+            tkfont.nametofont("TkFixedFont").configure(size=pt)
+            win.option_add("*Button.pady", pad)
+            win.option_add("*Checkbutton.pady", pad)
+            win.option_add("*Label.pady", pad)
         _scale_widget_tree_fonts(win, mult, fam)
-        apply_even_padding(win, COMPACT_TIER if mult < 0.72 else "Normal")
-        _apply_uniform_white_inputs(win)
+        _tier_tag = COMPACT_TIER if mult < 0.72 else "Normal"
+        if getattr(win, "_last_even_pad_tier", None) != _tier_tag:
+            win._last_even_pad_tier = _tier_tag
+            apply_even_padding(win, _tier_tag)
+            _apply_uniform_white_inputs(win)
 
         def _rescale_widgets(w):
             cls = w.winfo_class()
@@ -476,34 +494,40 @@ def _style_and_scale_popup_editor(editor):
     while getattr(root_w, "master", None) is not None:
         root_w = root_w.master
     mult = COMPACT_SCALE if is_c else float(getattr(root_w, "_normal_scale_mult", 1.0))
+    t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+    font_mult = COMPACT_SCALE if is_c else ((1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult)
     sizes = get_ui_font_sizes(editor)
-    fam = sizes["family"]
-    body_pt = sizes["body"]
-    small_pt = sizes["small"]
+    fam = getattr(root_w, "_cached_ui_fam", None) or sizes["family"]
+    body_pt = max(7, int(round(sizes["body"] * (mult if mult < 1.0 else font_mult))))
+    btn_py = 0 if mult < 0.92 else (1 if mult < 1.0 else max(2, int(round(4 * mult))))
+    btn_px = max(4, int(round(10 * mult)))
 
     def _walk(w):
         cls = w.winfo_class()
         if cls == "Button":
             is_swatch = (str(w.cget("text") or "").strip() == "")
             if is_swatch:
-                w.configure(width=5 if is_c else 6)
+                w.configure(width=max(4, int(round(6 * mult))), pady=(0 if mult < 1.0 else max(1, int(round(2 * mult)))))
             else:
                 style_push_button(w)
+                w.configure(font=(fam, body_pt, "normal"), pady=btn_py, padx=btn_px)
                 if str(w.cget("text")) == "Remove":
-                    w.configure(width=9 if is_c else 10, padx=5)
+                    w.configure(width=max(7, int(round(10 * mult))), padx=max(3, int(round(5 * mult))))
                     w.pack_configure(side="right", padx=(4, 0))
         elif cls == "Scale":
             try:
                 w._fixed_popup_scale = True
-                w.configure(length=max(180, MAIN_BASE_WIDTH - 76))
+                w.configure(length=max(160, int(round((MAIN_BASE_WIDTH - 76) * mult))))
                 w.pack_configure(fill="x", expand=True, padx=0)
             except Exception:
                 pass
         elif cls == "Entry":
             try:
                 w.configure(font=(fam, body_pt))
-                if is_c and int(w.cget("width") or 0) > 22:
-                    w.configure(width=22)
+                if not hasattr(w, "_orig_ew"):
+                    w._orig_ew = int(w.cget("width") or 0)
+                if w._orig_ew > 12:
+                    w.configure(width=max(14, int(round(w._orig_ew * mult))))
             except Exception:
                 pass
         elif cls == "Checkbutton":
@@ -514,23 +538,36 @@ def _style_and_scale_popup_editor(editor):
         elif cls == "LabelFrame":
             style_labelframe(w)
             try:
-                w.pack_configure(pady=(0, 4 if is_c else 8))
+                w.configure(
+                    font=(fam, body_pt, "normal"),
+                    padx=max(4, int(round(10 * mult))),
+                    pady=max(2, int(round(5 * mult))),
+                )
+                w.pack_configure(pady=(0, (2 if mult < 1.0 else max(4, int(round(8 * mult))))))
             except Exception:
                 pass
         elif cls == "Label":
             try:
                 wl = int(w.cget("wraplength") or 0)
                 if wl > 180:
-                    w.configure(wraplength=max(180, int(round((MAIN_BASE_WIDTH - 44) * mult))), font=(fam, max(7, int(round(9 * mult)))))
+                    w.configure(wraplength=max(180, int(round((MAIN_BASE_WIDTH - 44) * mult))), font=(fam, max(7, int(round(9 * font_mult)))))
                 else:
                     w.configure(font=(fam, body_pt))
+            except Exception:
+                pass
+        elif cls == "Canvas":
+            try:
+                sb = getattr(w, "_seg_bar", None)
+                if sb is not None and callable(getattr(sb, "draw", None)):
+                    w.configure(height=max(20, int(round(28 * mult))))
+                    sb.draw()
             except Exception:
                 pass
         for ch in w.winfo_children():
             _walk(ch)
 
-    out_p = max(6, int(round(14 * mult)))
-    gap_p = max(3, int(round(8 * mult)))
+    out_p = max(5, int(round((8 if mult < 1.0 else 14) * mult)))
+    gap_p = max(2, int(round((4 if mult < 1.0 else 8) * mult)))
     for ch in editor.winfo_children():
         if ch.winfo_class() == "Frame":
             ch.configure(padx=out_p, pady=out_p)
@@ -545,13 +582,10 @@ def _style_and_scale_popup_editor(editor):
                     for btn in sub.winfo_children():
                         if btn.winfo_class() == "Button" and str(btn.cget("text") or "").strip():
                             try:
-                                btn.configure(width=0, padx=max(4, int(round(10 * mult))), pady=max(2, int(round(4 * mult))))
+                                btn.configure(width=0, font=(fam, body_pt, "normal"), padx=btn_px, pady=btn_py)
                             except Exception:
                                 pass
 
-    apply_ui_scale_fonts(editor)
-    apply_dynamic_scale_factor(editor, mult)
-    apply_even_padding(editor)
     _walk(editor)
     editor._fixed_popup_fonts = True
 
@@ -578,7 +612,10 @@ def _style_and_scale_popup_editor(editor):
                 _fix_wraps(ch)
         _fix_wraps(editor)
         editor.update_idletasks()
-        h = max(130, editor.winfo_reqheight() + 16)
+        rh = root_win.winfo_height() if root_win is not None else 0
+        h = max(120, editor.winfo_reqheight() + (8 if mult < 1.0 else 16))
+        if rh > 200 and h > rh:
+            h = rh
         top_master = editor.master.winfo_toplevel() if editor.master is not None else root_win
         px = top_master.winfo_x() if top_master is not None else 100
         py = top_master.winfo_y() if top_master is not None else 80

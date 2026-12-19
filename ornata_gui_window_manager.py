@@ -236,19 +236,43 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
              "syncing": False, "sync_until": 0.0, "ready": False, "last_xy": None}
     child._dock_state = state
 
+    def _win32_move_windows(moves):
+        if sys.platform != "win32" or not moves:
+            return False
+        try:
+            import ctypes
+            u32 = ctypes.windll.user32
+            hdwp = u32.BeginDeferWindowPos(len(moves))
+            if not hdwp:
+                return False
+            SWP_NOSIZE = 0x0001
+            SWP_NOZORDER = 0x0004
+            SWP_NOACTIVATE = 0x0010
+            for w, x_pos, y_pos, cw, ch in moves:
+                hwnd = u32.GetParent(w.winfo_id()) or w.winfo_id()
+                flags = SWP_NOZORDER | SWP_NOACTIVATE
+                if abs(w.winfo_width() - cw) <= 1 and abs(w.winfo_height() - ch) <= 1:
+                    flags |= SWP_NOSIZE
+                hdwp = u32.DeferWindowPos(hdwp, hwnd, 0, int(x_pos), int(y_pos), int(cw), int(ch), flags)
+                if not hdwp:
+                    return False
+            u32.EndDeferWindowPos(hdwp)
+            return True
+        except Exception:
+            return False
+
     def _reflow_all():
         if getattr(root, "_reflowing", False) or not _is_onscreen(root):
             return
         root._reflowing = True
         try:
-            root.update_idletasks()
             rx, ry = _outer_xy(root)
             rw, rh = _slot_size(root)
-            compact = is_compact_mode()
             gap = 2 if sys.platform == "win32" else 13
             if abs(root.winfo_width() - rw) > 2 or abs(root.winfo_height() - rh) > 2:
                 root.geometry(f"{rw}x{rh}")
             cur_r, cur_l = rx + rw + gap, rx
+            moves = []
             for side in ("right", "left"):
                 for w in _side_docked(side):
                     if not _is_onscreen(w):
@@ -258,23 +282,29 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                         cur_l -= cw + gap
                     x_pos = cur_r if side == "right" else cur_l
                     w._dock_state.update({"syncing": True, "sync_until": time.monotonic() + 0.3})
-                    try:
-                        w.resizable(True, True)
-                        w.minsize(1, 1); w.maxsize(4000, 4000)
-                        w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
-                        w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
-                        if side == "right":
-                            cur_r += cw + gap
-                    finally:
-                        w._dock_state["syncing"] = False
+                    moves.append((w, x_pos, ry, cw, ch))
+                    if side == "right":
+                        cur_r += cw + gap
+            try:
+                if not _win32_move_windows(moves):
+                    for w, x_pos, y_pos, cw, ch in moves:
+                        if abs(w.winfo_width() - cw) > 1 or abs(w.winfo_height() - ch) > 1:
+                            w.minsize(cw, ch)
+                            w.maxsize(cw, ch)
+                            w.geometry(f"{cw}x{ch}+{x_pos}+{y_pos}")
+                        else:
+                            w.geometry(f"+{x_pos}+{y_pos}")
+            finally:
+                for w, *_ in moves:
+                    w._dock_state["syncing"] = False
         finally:
             root._reflowing = False
 
     def _on_root_cfg(event):
         if event.widget is root and not getattr(root, "_reflowing", False):
             xy = _outer_xy(root)
-            if state["last_xy"] != xy:
-                state["last_xy"] = xy
+            if getattr(root, "_last_dock_xy", None) != xy:
+                root._last_dock_xy = xy
                 _reflow_all()
 
     def _on_child_cfg(event):
@@ -364,19 +394,32 @@ def attach_normal_resize_grip(root):
             ry = max(28, min(ry, max(28, scr_h - rh - 12)))
             cur_r, cur_l = rx + rw + gap, rx
             ordered = [root] + sorted(children, key=lambda w: (0 if getattr(w, "_dock_state", {}).get("side") == "right" else 1, getattr(w, "_dock_state", {}).get("order", 1.0)))
-            for target in ordered:
-                tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
-                if target is root:
-                    tx = rx
-                else:
-                    side = "left" if (getattr(target, "_dock_state", {}).get("side") == "left" or "Custom Effects" in target.title()) else "right"
-                    if side == "left":
-                        cur_l -= tw + gap
-                        tx = cur_l
+            hwnds = []
+            u32 = None
+            if sys.platform == "win32":
+                try:
+                    import ctypes
+                    u32 = ctypes.windll.user32
+                    for t in ordered:
+                        h = u32.GetParent(t.winfo_id()) or t.winfo_id()
+                        hwnds.append(h)
+                        u32.SendMessageW(h, 0x000B, 0, 0)
+                except Exception:
+                    u32 = None
+            try:
+                scale_moves = []
+                for target in ordered:
+                    tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
+                    if target is root:
+                        tx = rx
                     else:
-                        tx = cur_r
-                        cur_r += tw + gap
-                if True:
+                        side = "left" if (getattr(target, "_dock_state", {}).get("side") == "left" or "Custom Effects" in target.title()) else "right"
+                        if side == "left":
+                            cur_l -= tw + gap
+                            tx = cur_l
+                        else:
+                            tx = cur_r
+                            cur_r += tw + gap
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
                     font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
                     apply_dynamic_scale_factor(target, font_mult)
@@ -391,19 +434,38 @@ def attach_normal_resize_grip(root):
                                 sb.draw()
                             _redraw_bars(ch)
                     _redraw_bars(target)
-                min_w = int(round(get_base_width(target) * NORMAL_MIN_SCALE))
-                min_h = int(round(BASE_HEIGHT * NORMAL_MIN_SCALE))
-                max_w = int(round(get_base_width(target) * NORMAL_MAX_SCALE))
-                max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
-                if target is not root:
-                    target.pack_propagate(False)
-                target.minsize(tw, th)
-                target.maxsize(tw, th)
-                if target is root:
-                    target.geometry(f"{tw}x{th}+{tx}+{ry}")
-                else:
-                    target.geometry(f"{tw}x{th}+{tx}+{ry}")
-                target.resizable(False, False)
+                    if target is not root:
+                        target.pack_propagate(False)
+                    target.minsize(tw, th)
+                    target.maxsize(tw, th)
+                    target.resizable(False, False)
+                    scale_moves.append((target, tx, ry, tw, th))
+                batched = False
+                if u32 is not None and scale_moves:
+                    try:
+                        hdwp = u32.BeginDeferWindowPos(len(scale_moves))
+                        if hdwp:
+                            for target, tx, ty, tw, th in scale_moves:
+                                h = u32.GetParent(target.winfo_id()) or target.winfo_id()
+                                hdwp = u32.DeferWindowPos(hdwp, h, 0, int(tx), int(ty), int(tw), int(th), 0x0004 | 0x0010)
+                                if not hdwp:
+                                    break
+                            if hdwp:
+                                u32.EndDeferWindowPos(hdwp)
+                                batched = True
+                    except Exception:
+                        batched = False
+                if not batched:
+                    for target, tx, ty, tw, th in scale_moves:
+                        target.geometry(f"{tw}x{th}+{tx}+{ty}")
+            finally:
+                if u32 is not None and hwnds:
+                    for h in hwnds:
+                        try:
+                            u32.SendMessageW(h, 0x000B, 1, 0)
+                            u32.RedrawWindow(h, None, 0, 0x0001 | 0x0004 | 0x0080 | 0x0100)
+                        except Exception:
+                            pass
 
 
             if True:
