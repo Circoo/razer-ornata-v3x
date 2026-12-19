@@ -419,7 +419,7 @@ def build_gui(
     backlight_frame.grid(
         row=0,
         column=0,
-        sticky="n",
+        sticky="nw",
         pady=(0, 5)
     )
 
@@ -757,7 +757,7 @@ def build_gui(
         title.configure(font=(_pick_ui_font_family(root), 14 if is_c else 22, "bold"))
         title.pack_configure(pady=(6 if is_c else 12, 6 if is_c else 10))
         _lay = get_uniform_layout(tier)
-        for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
+        for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_container, status_row):
             _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
         bottom_frame.pack_configure(padx=_lay["outer_padx"], pady=(2 if is_c else 4, 4 if is_c else 6))
         for _eb in effect_frame.winfo_children():
@@ -824,7 +824,7 @@ def build_gui(
                         _btn.configure(width=0, padx=max(2, int(round(10 - 8 * t))))
         out_p = max(8, int(round(14 - 6 * t)))
         gap_p = max(4, int(round(10 - 6 * t)))
-        for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
+        for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_container, status_row):
             _frm.pack_configure(padx=out_p, pady=(0, gap_p))
         bottom_frame.pack_configure(padx=out_p, pady=(max(1, int(round(4 - 3 * t))), max(3, int(round(6 - 3 * t)))))
         _resize_360_widgets(root, int(round(360 - 90 * t)))
@@ -850,7 +850,7 @@ def build_gui(
         pady=(0, 0)
     )
     for _col in (0, 1, 2):
-        bottom_button_frame.columnconfigure(_col, weight=1, uniform="bottom_btns")
+        bottom_button_frame.columnconfigure(_col, weight=1)
 
     custom_effects_button = tk.Button(
         bottom_button_frame,
