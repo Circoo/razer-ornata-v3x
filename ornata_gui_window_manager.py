@@ -11,19 +11,7 @@ NORMAL_MAX_SCALE = 1.35
 
 def _outer_xy(win):
     m = re.search(r"[+-](-?\d+)[+-](-?\d+)$", win.wm_geometry())
-    if not m:
-        return win.winfo_x(), win.winfo_y()
-    gx, gy = int(m.group(1)), int(m.group(2))
-    if sys.platform != "win32":
-        try:
-            rx, ry = win.winfo_rootx(), win.winfo_rooty()
-            if rx > gx:
-                gx = max(0, gx - (rx - gx))
-            if ry > gy:
-                gy = max(0, gy - (ry - gy))
-        except Exception:
-            pass
-    return gx, gy
+    return (int(m.group(1)), int(m.group(2))) if m else (win.winfo_x(), win.winfo_y())
 
 def _is_onscreen(win):
     try:
@@ -122,9 +110,9 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
                     x2 = max(0, ((win.winfo_screenwidth() or 1280) - w2) // 2)
                     y2 = max(32, ((win.winfo_screenheight() or 800) - h2) // 2)
                     win.geometry(f"{w2}x{h2}+{x2}+{y2}")
-                win.after(80, _do_center)
-                win.after(300, _do_center)
-                win.after(650, _do_center)
+                _do_center()
+                win.after(60, _do_center)
+                win.bind("<Map>", lambda e: win.after(40, _do_center) if e.widget is win else None, add="+")
             win.after(50, _wait_and_center)
         elif win.winfo_ismapped() and win.state() == "normal":
             rx, ry = _outer_xy(win)
