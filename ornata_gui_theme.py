@@ -50,7 +50,7 @@ BASE_PADDING = {
 
 COMPACT_FACTORS = {
     "window_w": 0.785,
-    "window_h": 0.84,
+    "window_h": 0.80,
     "font": 0.72,
     "padding": 0.50,
 }

@@ -276,7 +276,7 @@ def build_gui(
     title = tk.Label(
         root,
         text="Razer Ornata V3 X",
-        font=("DejaVu Sans", 16 if _tier == "Very Small" else 20, "bold")
+        font=(_pick_ui_font_family(root), 14 if _tier == "Very Small" else 22, "bold")
     )
     title.pack(pady=(6 if _tier == "Very Small" else 12, 4 if _tier == "Very Small" else 10))
 
@@ -756,7 +756,8 @@ def build_gui(
             _b.configure(width=0, padx=(4 if is_c else 10), pady=(2 if is_c else 4))
         root.update_idletasks()
         nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
-        title.pack_configure(pady=(6 if is_c else 12, 4 if is_c else 10))
+        title.configure(font=(_pick_ui_font_family(root), 14 if is_c else 22, "bold"))
+        title.pack_configure(pady=(6 if is_c else 12, 6 if is_c else 10))
         _lay = get_uniform_layout(tier)
         for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
             _frm.pack_configure(padx=_lay["outer_padx"], pady=(0, _lay["frame_gap"]))
