@@ -657,8 +657,10 @@ class SegmentedBar:
                 outline="", fill=TOGGLE_BAR_STYLE["active_bg"]
             )
         fam, base_sz = get_toggle_bar_font(c)
-        max_len = max((len(str(x)) for x in self.options), default=0)
-        sz = max(6, base_sz - 1) if max_len >= 11 else base_sz
+        longest = max((str(x) for x in self.options), key=len, default="")
+        sz = base_sz
+        while sz > 6 and tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 6):
+            sz -= 1
         for idx, label in enumerate(self.options):
             c.create_text(
                 idx * seg_w + seg_w / 2,
