@@ -34,6 +34,7 @@ def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=Fa
     return min(w, scr_w - 16), min(h, scr_h - 48)
 
 def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
+    return
     from ornata_gui_theme import apply_dynamic_scale_factor, is_compact_mode
     win.resizable(True, True)
     win.minsize(int(round(base_w * NORMAL_MIN_SCALE)), int(round(base_h * NORMAL_MIN_SCALE)))
@@ -115,7 +116,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     if compact:
         win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
     else:
-        bind_proportional_resize(win, base_w, base_h)
+        win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
     return w, h
 
 def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
@@ -165,9 +166,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                         if compact:
                             w.minsize(cw, ch); w.maxsize(cw, ch); w.resizable(False, False)
                         else:
-                            w.resizable(True, True)
-                            w.minsize(int(round(get_base_width(w) * NORMAL_MIN_SCALE)), int(round(BASE_HEIGHT * NORMAL_MIN_SCALE)))
-                            w.maxsize(int(round(get_base_width(w) * NORMAL_MAX_SCALE)), int(round(BASE_HEIGHT * NORMAL_MAX_SCALE)))
+                            w.minsize(cw, ch); w.maxsize(cw, ch); w.resizable(False, False)
                         w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
                         if side == "right":
                             cur_r += cw + gap
