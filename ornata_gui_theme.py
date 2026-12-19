@@ -819,3 +819,73 @@ def create_button_row(parent, specs, pady=(4, 0)):
     row = tk.Frame(parent)
     row.pack(fill="x", pady=pady)
     return row, populate_button_row(row, specs)
+
+def apply_main_window_layout(root, mult):
+    m = max(0.54, min(1.80, float(mult)))
+    t_comp = max(0.0, min(1.0, (1.0 - m) / 0.20))
+    font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if m < 1.0 else m
+    apply_dynamic_scale_factor(root, font_mult)
+
+    fam = getattr(root, "_cached_ui_fam", None) or _pick_ui_font_family(root)
+    widgets = getattr(root, "_layout_refs", {})
+    if not widgets:
+        return
+
+    title = widgets.get("title")
+    if title is not None:
+        title.configure(font=(fam, max(12, int(round(22 * m))), "bold"))
+        title.pack_configure(pady=(max(3, int(round((6 if m < 1.0 else 12) * m))), max(3, int(round((5 if m < 1.0 else 10) * m)))))
+
+    color_entry = widgets.get("color_entry")
+    if color_entry is not None:
+        color_entry.configure(width=min(15, max(8, int(round(14 * m)))))
+    set_color_button = widgets.get("set_color_button")
+    if set_color_button is not None:
+        set_color_button.configure(width=min(9, max(6, int(round(9 * m)))), padx=max(4, int(round(8 * m))))
+    choose_color_button = widgets.get("choose_color_button")
+    if choose_color_button is not None:
+        choose_color_button.configure(width=min(7, max(5, int(round(7 * m)))), padx=max(4, int(round(8 * m))))
+
+    size_bar = widgets.get("size_bar")
+    if size_bar is not None:
+        size_bar.canvas.configure(width=max(165, int(round(205 * m))))
+
+    btn_font = (fam, max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
+    b_gap = max(2, int(round(4 * m)))
+    for idx, key in enumerate(("custom_effects_button", "macros_button", "exit_button")):
+        btn = widgets.get(key)
+        if btn is not None:
+            btn.configure(width=0, font=btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))
+            btn.grid_configure(padx=(0, b_gap) if idx == 0 else (b_gap if idx == 1 else (b_gap, 0)))
+
+    out_p = max(6, int(round(UNIFORM_LAYOUT["outer_padx"] * m)))
+    gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))
+    for key in ("color_frame", "brightness_frame", "effect_frame", "control_frame"):
+        frm = widgets.get(key)
+        if frm is not None:
+            frm.pack_configure(padx=out_p, pady=(0, gap_p))
+
+    status_row = widgets.get("status_row")
+    if status_row is not None:
+        status_row.pack_configure(padx=out_p, pady=(0, (1 if m < 1.0 else max(2, int(round(4 * m))))))
+
+    status_container = widgets.get("status_container")
+    if status_container is not None:
+        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="x", expand=False)
+
+    status_body = widgets.get("status_body")
+    message_pair = widgets.get("message_pair")
+    macro_pair = widgets.get("macro_pair")
+    if status_body is not None:
+        for sr in status_body.winfo_children():
+            if sr is message_pair and not sr.winfo_ismapped():
+                continue
+            try:
+                sr.pack_configure(pady=(0, (2 if m < 1.0 else max(4, int(round(6 * m))))) if sr is macro_pair else (0 if m < 1.0 else 1))
+            except Exception:
+                pass
+        status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=(1 if m < 1.0 else max(2, int(round(4 * m)))))
+
+    bottom_frame = widgets.get("bottom_frame")
+    if bottom_frame is not None:
+        bottom_frame.pack_configure(padx=out_p, pady=((1 if m < 1.0 else max(2, int(round(4 * m)))), (4 if m < 1.0 else max(8, int(round(12 * m))))))

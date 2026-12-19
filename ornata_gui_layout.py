@@ -267,6 +267,10 @@ def build_gui(
     root.title("Razer Ornata V3 X")
     _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
     apply_ui_scale_fonts(root, _tier)
+    from ornata_gui_window_manager import load_gui_window_state as _early_load_state
+    _em, _el = _early_load_state()
+    root._gui_locked = bool(_el)
+    root._normal_scale_mult = (_em if _el else 1.0)
     setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
     from ornata_gui_window_manager import attach_normal_resize_grip
     attach_normal_resize_grip(root)
@@ -493,6 +497,8 @@ def build_gui(
 
     from ornata_gui_window_manager import load_gui_window_state
     _init_m, _init_locked = load_gui_window_state()
+    root._gui_locked = bool(_init_locked)
+    root._normal_scale_mult = (_init_m if _init_locked else 1.0)
     lock_gui_slider = SegmentedToggle(
         lock_gui_control,
         "OFF",
@@ -722,7 +728,8 @@ def build_gui(
     compact_scale_var = tk.BooleanVar(value=False)
     _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
     _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
-    _init_label = _rev_size_map.get(round(float(_init_m if _init_locked else 1.0), 2), "100%")
+    _target_m = float(_init_m if _init_locked else 1.0)
+    _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
     gui_size_var = tk.StringVar(value=_init_label)
 
     right_col = tk.Frame(status_row)
@@ -771,6 +778,14 @@ def build_gui(
                 minimize_to_tray_check.pack_forget()
             if not size_box.winfo_ismapped():
                 size_box.pack(side="top", anchor="e")
+    def _select_saved_scale_label():
+        _was_locked = bool(getattr(root, "_gui_locked", False))
+        root._gui_locked = False
+        try:
+            _on_gui_size_selected(_init_label)
+        finally:
+            root._gui_locked = _was_locked
+    root._select_saved_scale_label = _select_saved_scale_label
     root._sync_size_bar_lock = _sync_size_bar_lock
     _sync_size_bar_lock(bool(_init_locked))
 
@@ -854,7 +869,8 @@ def build_gui(
         _resize_360_widgets(root, 270 if tier == "Very Small" else 360)
         root.update_idletasks()
         if not is_c:
-            root._normal_scale_mult = 1.0
+            _sm, _sl = load_gui_window_state()
+            root._normal_scale_mult = (_sm if (_sl or getattr(root, "_gui_locked", False)) else 1.0)
         setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         if callable(getattr(root, "_sync_resize_grip", None)):
             root._sync_resize_grip()
@@ -870,38 +886,28 @@ def build_gui(
             root._apply_continuous_scale(getattr(root, "_normal_scale_mult", 1.0))
         root.event_generate("<Configure>")
 
-    def _apply_continuous_scale(mult):
-        m = float(mult)
-        title.configure(font=(_pick_ui_font_family(root), max(12, int(round(22 * m))), "bold"))
-        title.pack_configure(pady=(max(3, int(round((6 if m < 1.0 else 12) * m))), max(3, int(round((5 if m < 1.0 else 10) * m)))))
-        color_entry.configure(width=min(15, max(8, int(round(14 * m)))))
-        set_color_button.configure(width=min(9, max(6, int(round(9 * m)))), padx=max(4, int(round(8 * m))))
-        choose_color_button.configure(width=min(7, max(5, int(round(7 * m)))), padx=max(4, int(round(8 * m))))
-        size_bar.canvas.configure(width=max(165, int(round(205 * m))))
-        _btn_font = (_pick_ui_font_family(root), max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
-        for _b in (custom_effects_button, macros_button, exit_button):
-            _b.configure(width=0, font=_btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))
-        _b_gap = max(2, int(round(4 * m)))
-        custom_effects_button.grid_configure(padx=(0, _b_gap))
-        macros_button.grid_configure(padx=_b_gap)
-        exit_button.grid_configure(padx=(_b_gap, 0))
-        out_p = max(6, int(round(14 * m)))
-        gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))
-        for _frm in (color_frame, brightness_frame, effect_frame, control_frame):
-            _frm.pack_configure(padx=out_p, pady=(0, gap_p))
-        status_row.pack_configure(padx=out_p, pady=(0, (1 if m < 1.0 else max(2, int(round(4 * m))))))
-        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="x", expand=False)
-        for _sr in status_body.winfo_children():
-            if _sr is message_pair and not _sr.winfo_ismapped():
-                continue
-            try:
-                _sr.pack_configure(pady=(0, (2 if m < 1.0 else max(4, int(round(6 * m))))) if _sr is macro_pair else (0 if m < 1.0 else 1))
-            except Exception:
-                pass
-        status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=(1 if m < 1.0 else max(2, int(round(4 * m)))))
-        bottom_frame.pack_configure(padx=out_p, pady=((1 if m < 1.0 else max(2, int(round(4 * m)))), (4 if m < 1.0 else max(8, int(round(12 * m))))))
-
-    root._apply_continuous_scale = _apply_continuous_scale
+    root._layout_refs = {
+        "title": title,
+        "color_entry": color_entry,
+        "set_color_button": set_color_button,
+        "choose_color_button": choose_color_button,
+        "size_bar": size_bar,
+        "custom_effects_button": None,
+        "macros_button": None,
+        "exit_button": None,
+        "color_frame": color_frame,
+        "brightness_frame": brightness_frame,
+        "effect_frame": effect_frame,
+        "control_frame": control_frame,
+        "status_row": status_row,
+        "status_container": status_container,
+        "status_body": status_body,
+        "message_pair": message_pair,
+        "macro_pair": macro_pair,
+        "bottom_frame": bottom_frame,
+    }
+    from ornata_gui_theme import apply_main_window_layout
+    root._apply_continuous_scale = lambda mult: apply_main_window_layout(root, mult)
 
 
 
@@ -952,6 +958,7 @@ def build_gui(
     style_push_button(exit_button)
 
     exit_button.grid(row=0, column=2, sticky="ew", padx=(4, 0))
+    root._layout_refs.update({"custom_effects_button": custom_effects_button, "macros_button": macros_button, "exit_button": exit_button})
 
 
     _on_toggle_compact_scale()

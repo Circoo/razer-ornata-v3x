@@ -367,7 +367,7 @@ def attach_normal_resize_grip(root):
 
     def _set_gui_locked(locked):
         root._gui_locked = bool(locked)
-        save_gui_window_state(locked=root._gui_locked)
+        save_gui_window_state(mult=getattr(root, "_normal_scale_mult", 1.0), locked=root._gui_locked)
         _sync_visibility()
 
     def _apply_scale_step(mult, persist=True):
@@ -537,13 +537,16 @@ def attach_normal_resize_grip(root):
     effective_m = saved_m if root._gui_locked else 1.0
     root._normal_scale_mult = effective_m
     def _restore_saved(m=effective_m):
-        rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=m)
+        if callable(getattr(root, "_select_saved_scale_label", None)):
+            root._select_saved_scale_label()
+        else:
+            _apply_scale_step(m, persist=False)
+        rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=getattr(root, "_normal_scale_mult", m))
         sx = max(0, (root.winfo_screenwidth() - rw) // 2)
         sy = max(0, (root.winfo_screenheight() - rh) // 2)
-        root.geometry(f"{rw}x{rh}+{sx}+{sy}")
-        _apply_scale_step(m, persist=False)
+        root.geometry(f"+{sx}+{sy}")
         if callable(getattr(root, "_dock_reflow", None)):
             root._dock_reflow()
-    root.after(150, lambda m=effective_m: _restore_saved(m))
+    root.after(260, lambda m=effective_m: _restore_saved(m))
     _sync_visibility()
     return grip
