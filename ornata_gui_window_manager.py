@@ -1,3 +1,4 @@
+import os
 import re, sys, time
 
 MAIN_BASE_WIDTH = 396
