@@ -457,72 +457,20 @@ def open_custom_effects(
 
         update_effect_list()
 
-    add_wow_theme_button = tk.Button(
-        wow_theme_button_frame,
-        text="Add Theme",
-        padx=10,
-        pady=4,
-        command=add_wow_theme,
-    )
+    from ornata_gui_theme import populate_button_row
+    _wt_btns = populate_button_row(wow_theme_button_frame, [
+        ("add", "Add Theme", add_wow_theme),
+        ("edit", "Edit Theme", edit_wow_theme),
+        ("remove", "Remove Theme", remove_wow_theme, "disabled"),
+    ])
+    add_wow_theme_button, edit_wow_theme_button, remove_wow_theme_button = _wt_btns["add"], _wt_btns["edit"], _wt_btns["remove"]
 
-    style_push_button(add_wow_theme_button)
-
-
-    edit_wow_theme_button = tk.Button(
-        wow_theme_button_frame,
-        text="Edit Theme",
-        padx=10,
-        pady=4,
-        command=edit_wow_theme,
-    )
-
-    style_push_button(edit_wow_theme_button)
-
-
-    remove_wow_theme_button = tk.Button(
-        wow_theme_button_frame,
-        text="Remove Theme",
-        padx=10,
-        pady=4,
-        command=remove_wow_theme,
-        state="disabled"
-    )
-
-    style_push_button(remove_wow_theme_button)
-
-
-    add_palette_button = tk.Button(
-        palette_button_frame,
-        text="Add Palette",
-        padx=10,
-        pady=4,
-        command=add_palette,
-    )
-
-    style_push_button(add_palette_button)
-
-
-    edit_palette_button = tk.Button(
-        palette_button_frame,
-        text="Edit Palette",
-        padx=10,
-        pady=4,
-        command=edit_palette,
-    )
-
-    style_push_button(edit_palette_button)
-
-
-    remove_palette_button = tk.Button(
-        palette_button_frame,
-        text="Remove Palette",
-        padx=10,
-        pady=4,
-        command=remove_palette,
-        state="disabled"
-    )
-
-    style_push_button(remove_palette_button)
+    _pal_btns = populate_button_row(palette_button_frame, [
+        ("add", "Add Palette", add_palette),
+        ("edit", "Edit Palette", edit_palette),
+        ("remove", "Remove Palette", remove_palette, "disabled"),
+    ])
+    add_palette_button, edit_palette_button, remove_palette_button = _pal_btns["add"], _pal_btns["edit"], _pal_btns["remove"]
 
     saved_settings = saved_custom_effects.get(
         "settings",
