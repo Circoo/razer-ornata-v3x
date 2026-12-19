@@ -25,6 +25,38 @@ def get_base_width(win):
     except Exception:
         return MAIN_BASE_WIDTH
 
+
+def _state_file_path():
+    from ornata_gui_theme import UI_SCALE_FILE
+    return os.path.join(os.path.dirname(UI_SCALE_FILE), "gui_window_state.json")
+
+def load_gui_window_state():
+    import json
+    try:
+        with open(_state_file_path(), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        mult = float(data.get("scale_mult", 1.0))
+        mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(mult, 3)))
+        locked = bool(data.get("locked", False))
+        return mult, locked
+    except Exception:
+        return 1.0, False
+
+def save_gui_window_state(mult=None, locked=None):
+    import json
+    cur_m, cur_l = load_gui_window_state()
+    if mult is not None:
+        cur_m = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(float(mult), 3)))
+    if locked is not None:
+        cur_l = bool(locked)
+    try:
+        path = _state_file_path()
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump({"scale_mult": cur_m, "locked": cur_l}, f)
+    except Exception:
+        pass
+
 def get_window_size(root, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, compact=False, normal_mult=1.0):
     scr_w, scr_h = root.winfo_screenwidth(), root.winfo_screenheight()
     if compact:
@@ -255,6 +287,7 @@ def attach_normal_resize_grip(root):
 
     def _set_gui_locked(locked):
         root._gui_locked = bool(locked)
+        save_gui_window_state(locked=root._gui_locked)
         _sync_visibility()
 
     def _apply_scale_step(mult):
@@ -340,11 +373,16 @@ def attach_normal_resize_grip(root):
             mult = drag["pending"]
             drag["pending"] = None
             _apply_scale_step(mult)
+        save_gui_window_state(mult=getattr(root, "_normal_scale_mult", 1.0))
 
     grip.bind("<ButtonPress-1>", _on_press)
     grip.bind("<B1-Motion>", _on_drag)
     grip.bind("<ButtonRelease-1>", _on_release)
     root._sync_resize_grip = _sync_visibility
     root._set_gui_locked = _set_gui_locked
+    saved_m, saved_l = load_gui_window_state()
+    root._gui_locked = saved_l
+    if abs(saved_m - 1.0) >= 0.004:
+        root.after(25, lambda m=saved_m: _apply_scale_step(m))
     _sync_visibility()
     return grip

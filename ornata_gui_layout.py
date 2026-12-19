@@ -491,11 +491,13 @@ def build_gui(
         from ornata_gui_status import set_status
         set_status(f"Lock GUI: {'ON' if locked else 'OFF'}", root, force=True)
 
+    from ornata_gui_window_manager import load_gui_window_state
+    _init_m, _init_locked = load_gui_window_state()
     lock_gui_slider = SegmentedToggle(
         lock_gui_control,
         "OFF",
         "ON",
-        value=False,
+        value=_init_locked,
         command=_on_lock_gui_toggle
     )
 
