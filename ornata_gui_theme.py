@@ -434,7 +434,7 @@ def apply_dynamic_scale_factor(win, mult):
                         w.configure(width=max(56, int(round(w._orig_cw * mult))))
                     if w._orig_ch > 10:
                         w.configure(height=max(18, int(round(w._orig_ch * mult))))
-                    c_pt = max(6, int(round(10 * mult)))
+                    c_pt = 6 if mult < 0.85 else max(6, int(round(10 * mult)))
                     for iid in w.find_all():
                         if w.type(iid) == "text":
                             w.itemconfigure(iid, font=(fam, c_pt, "normal"))
