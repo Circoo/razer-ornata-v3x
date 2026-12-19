@@ -717,7 +717,7 @@ def build_gui(
     )
 
     bottom_frame.pack(
-        side="bottom",
+        after=status_row,
         fill="x",
         padx=14,
         pady=(4, 8)
