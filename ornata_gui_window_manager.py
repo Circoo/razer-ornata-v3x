@@ -275,7 +275,8 @@ def attach_normal_resize_grip(root):
     import tkinter as tk
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
-    grip = tk.Label(root, text="◢", font=("TkDefaultFont", 9), fg="#666666", cursor="bottom_right_corner", bd=0, padx=1, pady=0)
+    from tkinter import ttk
+    grip = ttk.Sizegrip(root)
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None, "last_font_m": 1.0}
 
     def _sync_visibility(*_a):
@@ -346,8 +347,10 @@ def attach_normal_resize_grip(root):
                 else:
                     target.minsize(tw, th)
                     target.maxsize(tw, th)
-                prefix = "=" if (sys.platform != "win32" and target is not root) else ""
-                target.wm_geometry(f"{prefix}{tw}x{th}+{tx}+{ry}")
+                if target is root:
+                    target.geometry(f"{tw}x{th}")
+                else:
+                    target.geometry(f"{tw}x{th}+{tx}+{ry}")
 
 
             if abs(mult - drag["last_font_m"]) >= 0.015 or not drag["active"]:
@@ -377,10 +380,7 @@ def attach_normal_resize_grip(root):
             max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
             target.minsize(min_w, min_h)
             target.maxsize(max_w, max_h)
-        try:
-            grip.grab_set()
-        except Exception:
-            pass
+
 
     def _on_drag(ev):
         if not drag["active"] or is_compact_mode() or getattr(root, "_gui_locked", False):
@@ -396,10 +396,6 @@ def attach_normal_resize_grip(root):
             drag["job"] = root.after(16, _flush_drag)
 
     def _on_release(_ev):
-        try:
-            grip.grab_release()
-        except Exception:
-            pass
         drag["active"] = False
         if drag["job"] is not None:
             try:
