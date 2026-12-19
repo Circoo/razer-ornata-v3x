@@ -481,7 +481,7 @@ def build_gui(
     num_lock_frame.grid(
         row=1,
         column=0,
-        sticky="n"
+        sticky="nw"
     )
 
     tk.Label(
@@ -533,7 +533,7 @@ def build_gui(
     scroll_lock_frame.grid(
         row=1,
         column=2,
-        sticky="n"
+        sticky="ne"
     )
 
     tk.Label(
