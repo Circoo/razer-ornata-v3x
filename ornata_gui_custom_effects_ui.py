@@ -1590,7 +1590,7 @@ def open_custom_effects(
     )
     button_frame.pack_configure(before=info_frame)
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
-    start_button.config(command=apply_selected_effect)
+    start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
     stop_button.config(command=stop_selected_effect)
 
     def close_window():
