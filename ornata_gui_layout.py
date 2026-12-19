@@ -709,19 +709,18 @@ def build_gui(
 
     bottom_frame = tk.Frame(root)
 
-    bottom_frame.pack(
-        side="bottom",
-        before=status_container,
-        fill="x",
-        padx=14,
-        pady=(4, 8)
-    )
-
     status_row.pack(
-        side="bottom",
+        after=status_container,
         fill="x",
         padx=14,
         pady=(4, 6)
+    )
+
+    bottom_frame.pack(
+        side="bottom",
+        fill="x",
+        padx=14,
+        pady=(4, 8)
     )
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
