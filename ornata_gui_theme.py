@@ -338,7 +338,7 @@ def _scale_widget_tree_fonts(widget, mult, fam):
             else:
                 widget._orig_font_spec = (10, "normal", "roman")
         osz, wt, sl = widget._orig_font_spec
-        nsz = max(6, int(round(7 * mult))) if getattr(widget, "_is_warning_label", False) else (7 if mult < 0.72 else max(8, int(round(osz * mult))))
+        nsz = max(7, int(round(9 * mult))) if getattr(widget, "_is_warning_label", False) else (7 if mult < 0.72 else max(8, int(round(osz * mult))))
         eff_wt = "normal" if (mult < 0.72 and cls == "Button") else wt
         widget.configure(font=(fam, nsz, eff_wt) if sl == "roman" else (fam, nsz, eff_wt, sl))
     except Exception:
@@ -521,7 +521,7 @@ def _style_and_scale_popup_editor(editor):
             try:
                 wl = int(w.cget("wraplength") or 0)
                 if wl > 180:
-                    w.configure(wraplength=max(180, MAIN_BASE_WIDTH - 110), font=(fam, max(6, small_pt - 2)))
+                    w.configure(wraplength=max(180, MAIN_BASE_WIDTH - 92), font=(fam, small_pt))
                 else:
                     w.configure(font=(fam, body_pt))
             except Exception:
@@ -599,7 +599,7 @@ def create_warning_label(parent, text, wraplength=330, **pack_kwargs):
         fg="#b45309",
         wraplength=wraplength,
         justify="left",
-        font=(sizes["family"], max(6, sizes["small"] - 2)),
+        font=(sizes["family"], sizes["small"]),
     )
     lbl._is_warning_label = True
     if pack_kwargs:
