@@ -814,8 +814,9 @@ def build_gui(
         title.pack_configure(pady=(int(round(12 - 6 * t)), int(round(10 - 4 * t))))
         b_pad_x = max(2, int(round(10 - 6 * t)))
         b_pad_y = max(2, int(round(4 - 2 * t)))
+        b_font = (_pick_ui_font_family(root), max(7, int(round(9 - 2 * t))))
         for _b in (custom_effects_button, macros_button, exit_button):
-            _b.configure(width=0, padx=b_pad_x, pady=b_pad_y)
+            _b.configure(width=0, font=b_font, padx=max(1, int(round(8 - 7 * t))), pady=b_pad_y)
         for _sec in (color_frame, effect_frame):
             for _eb in _sec.winfo_children():
                 for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):

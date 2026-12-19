@@ -72,6 +72,7 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
             apply_dynamic_scale_factor(target, font_mult)
             if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
                 root._apply_continuous_scale(mult)
+            target.update_idletasks()
             if st: target.after(220, lambda s=st: s.update({"syncing": False}))
             if dst: target.after(220, lambda d=dst: d.update({"syncing": False}))
         if callable(getattr(rw, "_dock_reflow", None)):
@@ -263,6 +264,7 @@ def attach_normal_resize_grip(root):
             apply_dynamic_scale_factor(target, font_mult)
             if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
                 root._apply_continuous_scale(mult)
+            target.update_idletasks()
         if callable(getattr(root, "_dock_reflow", None)):
             root._dock_reflow()
         grip.lift()
