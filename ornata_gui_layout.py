@@ -815,10 +815,11 @@ def build_gui(
         b_pad_y = max(2, int(round(4 - 2 * t)))
         for _b in (custom_effects_button, macros_button, exit_button):
             _b.configure(width=0, padx=b_pad_x, pady=b_pad_y)
-        for _eb in effect_frame.winfo_children():
-            for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
-                if _btn.winfo_class() == "Button":
-                    _btn.configure(width=0, padx=max(2, int(round(10 - 8 * t))))
+        for _sec in (color_frame, effect_frame):
+            for _eb in _sec.winfo_children():
+                for _btn in (_eb.winfo_children() if _eb.winfo_class() == "Frame" else [_eb]):
+                    if _btn.winfo_class() == "Button":
+                        _btn.configure(width=0, padx=max(2, int(round(10 - 8 * t))))
         out_p = max(8, int(round(14 - 6 * t)))
         gap_p = max(4, int(round(10 - 6 * t)))
         for _frm in (color_frame, brightness_frame, effect_frame, status_container, status_row):
