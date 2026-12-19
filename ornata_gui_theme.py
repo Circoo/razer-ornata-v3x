@@ -521,7 +521,7 @@ def _style_and_scale_popup_editor(editor):
             try:
                 wl = int(w.cget("wraplength") or 0)
                 if wl > 180:
-                    w.configure(wraplength=max(180, MAIN_BASE_WIDTH - 110), font=(fam, small_pt))
+                    w.configure(wraplength=max(180, MAIN_BASE_WIDTH - 110), font=(fam, max(6, small_pt - 1)))
                 else:
                     w.configure(font=(fam, body_pt))
             except Exception:
@@ -599,7 +599,7 @@ def create_warning_label(parent, text, wraplength=330, **pack_kwargs):
         fg="#b45309",
         wraplength=wraplength,
         justify="left",
-        font=(sizes["family"], sizes["small"]),
+        font=(sizes["family"], max(6, sizes["small"] - 1)),
     )
     if pack_kwargs:
         lbl.pack(**pack_kwargs)
