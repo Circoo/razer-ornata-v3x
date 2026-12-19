@@ -268,6 +268,8 @@ def build_gui(
     _tier = "Very Small" if load_ui_scale_name() == "Very Small" else "Normal"
     apply_ui_scale_fonts(root, _tier)
     setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
+    from ornata_gui_window_manager import attach_normal_resize_grip
+    attach_normal_resize_grip(root)
 
     title = tk.Label(
         root,
@@ -792,6 +794,8 @@ def build_gui(
         if not is_c:
             root._normal_scale_mult = 1.0
         setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
+        if callable(getattr(root, "_sync_resize_grip", None)):
+            root._sync_resize_grip()
         if callable(getattr(root, "_dock_reflow", None)):
             root.after(20, root._dock_reflow)
         for w in list(getattr(root, "_docked_children", [])):

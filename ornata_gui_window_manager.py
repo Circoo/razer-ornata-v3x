@@ -225,3 +225,60 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
     child.after(20, _init_dock)
     return _reflow_all
 
+def attach_normal_resize_grip(root):
+    import tkinter as tk
+    from tkinter import ttk
+    from ornata_gui_theme import apply_dynamic_scale_factor, is_compact_mode
+
+    grip = ttk.Sizegrip(root)
+    drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0}
+
+    def _sync_visibility(*_a):
+        if is_compact_mode():
+            grip.place_forget()
+        else:
+            grip.place(relx=1.0, rely=1.0, anchor="se")
+            grip.lift()
+
+    def _on_press(ev):
+        if is_compact_mode():
+            return
+        drag["active"] = True
+        drag["x0"] = ev.x_root
+        drag["y0"] = ev.y_root
+        drag["m0"] = getattr(root, "_normal_scale_mult", 1.0)
+
+    def _on_drag(ev):
+        if not drag["active"] or is_compact_mode():
+            return
+        dx = (ev.x_root - drag["x0"]) / float(MAIN_BASE_WIDTH)
+        dy = (ev.y_root - drag["y0"]) / float(BASE_HEIGHT)
+        delta = dx if abs(dx) >= abs(dy) else dy
+        mult = max(NORMAL_MIN_SCALE, min(NORMAL_MAX_SCALE, round(drag["m0"] + delta, 3)))
+        if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.005:
+            return
+        root._normal_scale_mult = mult
+        all_wins = [root] + [c for c in getattr(root, "_docked_children", []) if c.winfo_exists()]
+        for target in all_wins:
+            tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
+            target.minsize(tw, th)
+            target.maxsize(tw, th)
+            if target is root:
+                rx, ry = _outer_xy(root)
+                target.geometry(f"{tw}x{th}+{rx}+{ry}")
+            else:
+                target.geometry(f"{tw}x{th}")
+            apply_dynamic_scale_factor(target, mult)
+        if callable(getattr(root, "_dock_reflow", None)):
+            root._dock_reflow()
+        grip.lift()
+
+    def _on_release(_ev):
+        drag["active"] = False
+
+    grip.bind("<ButtonPress-1>", _on_press)
+    grip.bind("<B1-Motion>", _on_drag)
+    grip.bind("<ButtonRelease-1>", _on_release)
+    root._sync_resize_grip = _sync_visibility
+    _sync_visibility()
+    return grip
