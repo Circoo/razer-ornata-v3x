@@ -102,7 +102,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
             cx = max(0, (scr_w - cw) // 2)
             cy = max(32, (scr_h - ch) // 2)
             win.geometry(f"{cw}x{ch}+{cx}+{cy}")
-        win.after(60, _center_once)
+        win.after(140, _center_once)
     if compact:
         win.minsize(w, h); win.maxsize(w, h); win.resizable(False, False)
     else:
