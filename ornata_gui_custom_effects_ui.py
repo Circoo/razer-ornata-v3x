@@ -1555,25 +1555,8 @@ def open_custom_effects(
     status_row = tk.Frame(frame)
     status_row.pack(fill="x", pady=(2, 0))
 
-    status_left = tk.Frame(status_row)
-    status_left.pack(side="left", fill="x", expand=True)
-
-    tk.Label(
-        status_left,
-        text="Status",
-        font=("TkDefaultFont", 8 if _is_compact_ce else 10, "bold")
-    ).pack(
-        anchor="w",
-        pady=(0, 1)
-    )
-
-    tk.Label(
-        status_left,
-        textvariable=status_var,
-        anchor="w"
-    ).pack(
-        fill="x"
-    )
+    if callable(getattr(root, "update_status", None)):
+        status_var.trace_add("write", lambda *_a: root.update_status(status_var.get()))
 
     _aa_row, auto_apply_check, _ = create_right_checkbox(
         status_row,
