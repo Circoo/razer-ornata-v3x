@@ -160,7 +160,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                         continue
                     cw, ch = _slot_size(w)
                     if side == "left":
-                        cur_l -= cw + (2 if sys.platform == "win32" else 4)
+                        cur_l -= cw + (2 if sys.platform == "win32" else (4 - border_w))
                     x_pos = cur_r if side == "right" else cur_l
                     w._dock_state.update({"syncing": True, "sync_until": time.monotonic() + 0.3})
                     try:
