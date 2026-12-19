@@ -490,7 +490,7 @@ def _style_and_scale_popup_editor(editor):
         elif cls == "Scale":
             try:
                 w._fixed_popup_scale = True
-                w.configure(length=(300 if is_c else 430))
+                w.configure(length=max(180, MAIN_BASE_WIDTH - 76))
                 w.pack_configure(fill="x", expand=True, padx=0)
             except Exception:
                 pass
@@ -546,7 +546,12 @@ def _style_and_scale_popup_editor(editor):
                 if ch.winfo_class() == "Label":
                     try:
                         if int(ch.cget("wraplength") or 0) > 0:
-                            ch.configure(wraplength=max(180, w - 84))
+                            ch.configure(wraplength=max(180, w - 64))
+                    except Exception:
+                        pass
+                elif ch.winfo_class() == "Scale":
+                    try:
+                        ch.configure(length=max(180, w - 76))
                     except Exception:
                         pass
                 _fix_wraps(ch)

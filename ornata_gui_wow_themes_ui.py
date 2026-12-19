@@ -431,7 +431,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             orient="horizontal",
             variable=duration_var,
             showvalue=False,
-            length=415
+            length=320
         )
 
         scale.pack(
@@ -520,7 +520,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         orient="horizontal",
         variable=interpolation_duration_var,
         showvalue=False,
-        length=415
+        length=320
     )
 
     interpolation_scale.pack(
