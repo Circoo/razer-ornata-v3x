@@ -211,7 +211,6 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
                         w.resizable(True, True)
                         w.minsize(1, 1); w.maxsize(4000, 4000)
                         w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
-                        w.minsize(cw, ch); w.maxsize(cw, ch)
                         w.geometry(f"{cw}x{ch}+{x_pos}+{ry}")
                         if side == "right":
                             cur_r += cw + gap
@@ -326,7 +325,7 @@ def attach_normal_resize_grip(root):
                 if not drag["active"]:
                     target.minsize(tw, th)
                     target.maxsize(tw, th)
-                if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
+                if abs(mult - drag["last_font_m"]) >= 0.04 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
                     font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
@@ -340,10 +339,8 @@ def attach_normal_resize_grip(root):
                                 sb.draw()
                             _redraw_bars(ch)
                     _redraw_bars(target)
-                target.update_idletasks()
-                if target is not root:
-                    target.update()
-            if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
+
+            if abs(mult - drag["last_font_m"]) >= 0.04 or not drag["active"]:
                 drag["last_font_m"] = mult
             grip.lift()
         finally:
@@ -375,7 +372,7 @@ def attach_normal_resize_grip(root):
             return
         drag["pending"] = mult
         if drag["job"] is None:
-            drag["job"] = root.after(8, _flush_drag)
+            drag["job"] = root.after(16, _flush_drag)
 
     def _on_release(_ev):
         drag["active"] = False
