@@ -451,13 +451,12 @@ def attach_normal_resize_grip(root):
     root._gui_locked = bool(saved_l)
     effective_m = saved_m if root._gui_locked else 1.0
     root._normal_scale_mult = effective_m
-    if abs(effective_m - 1.0) >= 0.004:
-        def _restore_saved(m=saved_m):
-            rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=m)
-            sx = max(0, (root.winfo_screenwidth() - rw) // 2)
-            sy = max(0, (root.winfo_screenheight() - rh) // 2)
-            root.geometry(f"{rw}x{rh}+{sx}+{sy}")
-            _apply_scale_step(m, persist=False)
-        root.after(150, lambda m=effective_m: _restore_saved(m))
+    def _restore_saved(m=effective_m):
+        rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=m)
+        sx = max(0, (root.winfo_screenwidth() - rw) // 2)
+        sy = max(0, (root.winfo_screenheight() - rh) // 2)
+        root.geometry(f"{rw}x{rh}+{sx}+{sy}")
+        _apply_scale_step(m, persist=False)
+    root.after(150, lambda m=effective_m: _restore_saved(m))
     _sync_visibility()
     return grip
