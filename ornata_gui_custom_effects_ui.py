@@ -1202,16 +1202,22 @@ def open_custom_effects(
             )
             add_wow_theme_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=(0, 5)
             )
 
             edit_wow_theme_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=5
             )
 
             remove_wow_theme_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=(5, 0)
             )
 
@@ -1235,16 +1241,22 @@ def open_custom_effects(
             )
             add_palette_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=(0, 5)
             )
 
             edit_palette_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=5
             )
 
             remove_palette_button.pack(
                 side="left",
+                expand=True,
+                fill="x",
                 padx=(5, 0)
             )
 
