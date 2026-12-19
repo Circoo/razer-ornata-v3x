@@ -321,9 +321,12 @@ def attach_normal_resize_grip(root):
                         tx = cur_r
                         cur_r += tw + gap
                 target.resizable(True, True)
+                target.minsize(1, 1)
+                target.maxsize(4000, 4000)
+                target.geometry(f"{tw}x{th}+{tx}+{ry}")
+                target.update_idletasks()
                 target.minsize(tw, th)
                 target.maxsize(tw, th)
-                target.geometry(f"{tw}x{th}+{tx}+{ry}")
                 if abs(mult - drag["last_font_m"]) >= 0.025 or not drag["active"]:
                     apply_even_padding(target, "Very Small" if mult < 0.88 else "Normal")
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
