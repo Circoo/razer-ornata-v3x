@@ -590,7 +590,9 @@ def _style_and_scale_popup_editor(editor):
         pass
 
 
-def create_warning_label(parent, text, wraplength=330, **pack_kwargs):
+PHOTOSENSITIVITY_WARNING = "WARNING: Rapid flashes may trigger seizures in people with photosensitive epilepsy."
+
+def create_warning_label(parent, text=PHOTOSENSITIVITY_WARNING, wraplength=330, **pack_kwargs):
     import tkinter as tk
     sizes = get_ui_font_sizes(parent)
     lbl = tk.Label(

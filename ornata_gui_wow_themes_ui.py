@@ -482,7 +482,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
 
     create_warning_label(
         frame,
-        "WARNING: Photosensitivity: Fast accent flashes may trigger seizures in people with photosensitive epilepsy.",
+        
         wraplength=295,
         anchor="w",
         padx=4,

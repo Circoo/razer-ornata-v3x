@@ -848,14 +848,13 @@ def open_custom_effects(
             draw_morse_speed
         )
 
-        _morse_warn = tk.Label(
+        _morse_warn = create_warning_label(
             settings_frame,
-            text="WARNING: Photosensitivity: Rapid Morse flashing may trigger seizures in people with photosensitive epilepsy.",
-            fg="#b45309",
             wraplength=max(220, int(window.winfo_width() - 44) if window.winfo_width() > 100 else 330),
-            justify="left"
+            anchor="w",
+            padx=4,
+            pady=(0, 6),
         )
-        _morse_warn.pack(anchor="w", padx=4, pady=(0, 6))
         settings_frame.bind("<Configure>", lambda e, l=_morse_warn: l.configure(wraplength=max(200, e.width - 12)), add="+")
 
     def build_typing_mode_control():
@@ -1053,14 +1052,13 @@ def open_custom_effects(
         sc = tk.Scale(row, from_=30, to=250, orient="horizontal", showvalue=False, variable=audio_sens_var, command=on_slide)
         sc.pack(side="left", fill="x", expand=True)
 
-        _warn_lbl = tk.Label(
+        _warn_lbl = create_warning_label(
             settings_frame,
-            text="WARNING: Photosensitivity: Rapid audio-reactive flashes may trigger seizures in people with photosensitive epilepsy.",
-            fg="#b45309",
             wraplength=max(220, int(window.winfo_width() - 44) if window.winfo_width() > 100 else 330),
-            justify="left"
+            anchor="w",
+            padx=4,
+            pady=(0, 6),
         )
-        _warn_lbl.pack(anchor="w", padx=4, pady=(0, 6))
         settings_frame.bind("<Configure>", lambda e, l=_warn_lbl: l.configure(wraplength=max(200, e.width - 12)), add="+")
 
     def build_settings():
