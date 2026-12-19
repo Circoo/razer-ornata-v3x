@@ -48,155 +48,68 @@ def open_macros_manager(root, status_callback=None):
         "last_helper_state": "idle",
     }
 
-    main_frame = tk.Frame(window, padx=18, pady=14)
+    from ornata_gui_theme import create_button_row, create_section_frame
+    lay = get_uniform_layout() if "get_uniform_layout" in dir() else __import__("ornata_gui_theme").get_uniform_layout()
+
+    main_frame = tk.Frame(window, padx=lay["outer_padx"], pady=lay["outer_padx"])
     main_frame.pack(fill="both", expand=True)
 
-    top_bar = tk.LabelFrame(
-        main_frame,
-        text="Recorder & Playback (Hardware: Fn + F9)",
-        bd=2,
-        relief="groove",
-        padx=10,
-        pady=8,
-    )
-    top_bar.pack(fill="x", pady=(0, 10))
+    top_bar = create_section_frame(main_frame, "Recorder & Playback (Hardware: Fn + F9)")
+    _, _tbtns = create_button_row(top_bar, [("record", "Record"), ("stop", "Stop")], pady=(0, 0))
+    record_btn, stop_btn = _tbtns["record"], _tbtns["stop"]
 
-    transport_row = tk.Frame(top_bar)
-    transport_row.pack(fill="x")
-
-    record_btn = tk.Button(transport_row, text="Record", width=12, pady=3)
-    style_push_button(record_btn)
-    record_btn.pack(side="left", padx=(0, 4))
-
-    stop_btn = tk.Button(transport_row, text="Stop", width=12, pady=3)
-    style_push_button(stop_btn)
-    stop_btn.pack(side="left")
-
-    body_frame = tk.Frame(main_frame)
-    body_frame.pack(fill="both", expand=True)
-
-    left_frame = tk.LabelFrame(
-        body_frame,
-        text="Saved Macros",
-        bd=2,
-        relief="groove",
-        padx=8,
-        pady=8,
-    )
-    left_frame.pack(side="left", fill="y", padx=(0, 10))
-
-    macro_listbox = tk.Listbox(
-        left_frame,
-        width=9,
-        height=15,
-        bg="white",
-        exportselection=False,
-    )
-    macro_listbox.pack(fill="both", expand=True)
-
-    list_btn_row = tk.Frame(left_frame)
-    list_btn_row.pack(fill="x", pady=(8, 0))
-
-    new_btn = tk.Button(list_btn_row, text="New", width=6, pady=2)
+    left_frame = create_section_frame(main_frame, "Saved Macros")
+    saved_row = tk.Frame(left_frame)
+    saved_row.pack(fill="x")
+    macro_listbox = tk.Listbox(saved_row, height=3, bg="white", exportselection=False)
+    macro_listbox.pack(side="left", fill="both", expand=True, padx=(0, lay["frame_gap"]))
+    list_btn_col = tk.Frame(saved_row)
+    list_btn_col.pack(side="right", fill="y")
+    new_btn = tk.Button(list_btn_col, text="New", width=7)
     style_push_button(new_btn)
-    new_btn.pack(side="left", padx=(0, 4))
-
-    delete_macro_btn = tk.Button(list_btn_row, text="Delete", width=6, pady=2)
+    new_btn.pack(fill="x", pady=(0, 3))
+    delete_macro_btn = tk.Button(list_btn_col, text="Delete", width=7)
     style_push_button(delete_macro_btn)
-    delete_macro_btn.pack(side="left")
+    delete_macro_btn.pack(fill="x")
 
-    right_frame = tk.LabelFrame(
-        body_frame,
-        text="Macro Editor",
-        bd=2,
-        relief="groove",
-        padx=10,
-        pady=8,
-    )
-    right_frame.pack(side="left", fill="both", expand=True)
+    right_frame = create_section_frame(main_frame, "Macro Editor")
+    right_frame.pack_configure(fill="both", expand=True)
 
     meta_grid = tk.Frame(right_frame)
     meta_grid.pack(fill="x")
+    meta_grid.columnconfigure(1, weight=1)
 
-    tk.Label(meta_grid, text="Name:").grid(row=0, column=0, sticky="w", pady=3)
+    tk.Label(meta_grid, text="Name:").grid(row=0, column=0, sticky="w", pady=2)
     name_var = tk.StringVar()
-    name_entry = tk.Entry(meta_grid, textvariable=name_var, width=16, bg="white")
-    name_entry.grid(
-        row=0, column=1, columnspan=2, sticky="we", padx=(6, 0), pady=3
-    )
+    name_entry = tk.Entry(meta_grid, textvariable=name_var, bg="white")
+    name_entry.grid(row=0, column=1, columnspan=2, sticky="we", padx=(6, 0), pady=2)
 
-    tk.Label(meta_grid, text="Trigger Key:").grid(
-        row=1, column=0, sticky="w", pady=3
-    )
+    tk.Label(meta_grid, text="Trigger Key:").grid(row=1, column=0, sticky="w", pady=2)
     trigger_var = tk.StringVar(value="None")
-    tk.Label(
-        meta_grid,
-        textvariable=trigger_var,
-        width=14,
-        anchor="w",
-        relief="sunken",
-        bg="white",
-        padx=2,
-        pady=2,
-    ).grid(row=1, column=1, sticky="w", padx=(6, 4), pady=3)
-
-    trigger_btn_box = tk.Frame(meta_grid)
-    trigger_btn_box.grid(row=1, column=2, sticky="w", pady=3)
-
-    capture_trigger_btn = tk.Button(
-        trigger_btn_box, text="Set Key", width=6, pady=1
-    )
+    tk.Label(meta_grid, textvariable=trigger_var, anchor="w", relief="sunken", bg="white", padx=4).grid(row=1, column=1, sticky="we", padx=(6, 4), pady=2)
+    tbox = tk.Frame(meta_grid)
+    tbox.grid(row=1, column=2, sticky="e", pady=2)
+    capture_trigger_btn = tk.Button(tbox, text="Set Key")
     style_push_button(capture_trigger_btn)
-    capture_trigger_btn.pack(side="left", padx=(0, 4))
-
-    clear_trigger_btn = tk.Button(
-        trigger_btn_box, text="Clear", width=5, pady=1
-    )
+    capture_trigger_btn.pack(side="left", padx=(0, 3))
+    clear_trigger_btn = tk.Button(tbox, text="Clear")
     style_push_button(clear_trigger_btn)
     clear_trigger_btn.pack(side="left")
 
-    tk.Label(meta_grid, text="Repeat Count:").grid(
-        row=2, column=0, sticky="w", pady=3
-    )
+    tk.Label(meta_grid, text="Repeat:").grid(row=2, column=0, sticky="w", pady=2)
+    rrow = tk.Frame(meta_grid)
+    rrow.grid(row=2, column=1, columnspan=2, sticky="we", padx=(6, 0), pady=2)
     repeat_var = tk.StringVar(value="1")
-    repeat_spin = tk.Spinbox(
-        meta_grid, from_=1, to=999, textvariable=repeat_var, width=7, bg="white"
-    )
-    repeat_spin.grid(row=2, column=1, sticky="w", padx=(6, 0), pady=3)
-
-    start_row = tk.Frame(meta_grid)
-    start_row.grid(row=2, column=2, sticky="w", pady=3)
-    tk.Label(start_row, text="Start (ms):").pack(side="left")
+    tk.Spinbox(rrow, from_=1, to=999, textvariable=repeat_var, width=5, bg="white").pack(side="left")
+    tk.Label(rrow, text="Start (ms):").pack(side="left", padx=(8, 4))
     start_delay_var = tk.StringVar(value="25")
-    start_delay_spin = tk.Spinbox(
-        start_row,
-        from_=0,
-        to=10000,
-        increment=5,
-        textvariable=start_delay_var,
-        width=7,
-        bg="white",
-    )
-    start_delay_spin.pack(side="left", padx=(4, 0))
+    tk.Spinbox(rrow, from_=0, to=10000, increment=5, textvariable=start_delay_var, width=6, bg="white").pack(side="left")
 
-    tk.Label(meta_grid, text="Fixed (ms):").grid(
-        row=3, column=0, sticky="w", pady=3
-    )
-    fixed_row = tk.Frame(meta_grid)
-    fixed_row.grid(
-        row=3, column=1, columnspan=2, sticky="w", padx=(6, 0), pady=3
-    )
+    tk.Label(meta_grid, text="Fixed (ms):").grid(row=3, column=0, sticky="w", pady=2)
+    frow = tk.Frame(meta_grid)
+    frow.grid(row=3, column=1, columnspan=2, sticky="we", padx=(6, 0), pady=2)
     fixed_delay_var = tk.StringVar(value="50")
-    fixed_delay_spin = tk.Spinbox(
-        fixed_row,
-        from_=0,
-        to=60000,
-        increment=10,
-        textvariable=fixed_delay_var,
-        width=7,
-        bg="white",
-    )
-    fixed_delay_spin.pack(side="left")
+    tk.Spinbox(frow, from_=0, to=60000, increment=10, textvariable=fixed_delay_var, width=6, bg="white").pack(side="left")
 
     def _apply_fixed_to_steps():
         if not state["draft"] or not state["draft"]["steps"]:
@@ -209,63 +122,24 @@ def open_macros_manager(root, status_callback=None):
             step["delay_ms"] = 0 if idx == 0 else fix_ms
         _refresh_steps_list()
 
-    apply_fixed_btn = tk.Button(
-        fixed_row, text="Apply", width=6, pady=1, command=_apply_fixed_to_steps
-    )
+    apply_fixed_btn = tk.Button(frow, text="Apply", command=_apply_fixed_to_steps)
     style_push_button(apply_fixed_btn)
     apply_fixed_btn.pack(side="left", padx=(6, 0))
 
-    tk.Label(
-        right_frame,
-        text="Recorded Steps (Key, Action, Delay ms):",
-        anchor="w",
-    ).pack(fill="x", pady=(8, 2))
-
+    tk.Label(right_frame, text="Recorded Steps (Key, Action, Delay ms):", anchor="w").pack(fill="x", pady=(4, 2))
     steps_frame = tk.Frame(right_frame)
     steps_frame.pack(fill="both", expand=True)
-
     steps_scroll = tk.Scrollbar(steps_frame, orient="vertical")
-    steps_listbox = tk.Listbox(
-        steps_frame,
-        width=40,
-        height=9,
-        bg="white",
-        yscrollcommand=steps_scroll.set,
-        exportselection=False,
-    )
+    steps_listbox = tk.Listbox(steps_frame, height=6, bg="white", yscrollcommand=steps_scroll.set, exportselection=False)
     steps_scroll.config(command=steps_listbox.yview)
     steps_listbox.pack(side="left", fill="both", expand=True)
     steps_scroll.pack(side="right", fill="y")
 
-    step_btns = tk.Frame(right_frame)
-    step_btns.pack(fill="x", pady=(6, 0))
+    _, _sbtns = create_button_row(right_frame, [("add", "+ Step"), ("edit", "Edit"), ("del", "Del"), ("up", "Up"), ("dn", "Dn")])
+    add_step_btn, edit_step_btn, del_step_btn, up_step_btn, down_step_btn = _sbtns["add"], _sbtns["edit"], _sbtns["del"], _sbtns["up"], _sbtns["dn"]
 
-    add_step_btn = tk.Button(step_btns, text="+ Step", width=5, padx=1, pady=2)
-    style_push_button(add_step_btn)
-    add_step_btn.pack(side="left", padx=(0, 2))
-
-    edit_step_btn = tk.Button(step_btns, text="Edit", width=3, padx=1, pady=2)
-    style_push_button(edit_step_btn)
-    edit_step_btn.pack(side="left", padx=(0, 2))
-
-    del_step_btn = tk.Button(step_btns, text="Del", width=3, padx=1, pady=2)
-    style_push_button(del_step_btn)
-    del_step_btn.pack(side="left", padx=(0, 2))
-
-    up_step_btn = tk.Button(step_btns, text="Up", width=2, padx=1, pady=2)
-    style_push_button(up_step_btn)
-    up_step_btn.pack(side="left", padx=(0, 2))
-
-    down_step_btn = tk.Button(step_btns, text="Dn", width=3, pady=2)
-    style_push_button(down_step_btn)
-    down_step_btn.pack(side="left")
-
-    save_row = tk.Frame(right_frame)
-    save_row.pack(fill="x", pady=(10, 0))
-
-    save_btn = tk.Button(save_row, text="Save Changes", width=16, pady=3)
-    style_push_button(save_btn)
-    save_btn.pack(side="right")
+    _, _save_btns = create_button_row(right_frame, [("save", "Save Changes")])
+    save_btn = _save_btns["save"]
 
     footer_top_row = tk.Frame(main_frame)
     footer_top_row.pack(fill="x", pady=(8, 1))

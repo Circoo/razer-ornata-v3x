@@ -926,3 +926,17 @@ def create_right_checkbox(parent, text, variable, command=None, tier=None):
     chk.pack(side="right")
     lbl.bind("<Button-1>", lambda _e: chk.invoke())
     return row, chk, lbl
+
+def create_button_row(parent, specs, pady=(4, 0)):
+    import tkinter as tk
+    gap = 2 if is_compact_mode() else 4
+    row = tk.Frame(parent)
+    row.pack(fill="x", pady=pady)
+    btns = {}
+    for idx, (key, label) in enumerate(specs):
+        btn = create_action_button(row, label, None)
+        lp = 0 if idx == 0 else gap
+        rp = 0 if idx == len(specs) - 1 else gap
+        btn.pack(side="left", expand=True, fill="x", padx=(lp, rp))
+        btns[key] = btn
+    return row, btns
