@@ -400,6 +400,7 @@ def open_custom_effects(
         )
 
     def remove_wow_theme():
+        _rem_name = effect_var.get()
         confirm_remove_theme(
             window,
             effect_var.get(),
@@ -1502,7 +1503,7 @@ def open_custom_effects(
 
         if effect_var.get() == "Audio Reactive":
             update_audio_speed(speed_var.get())
-            status_var.set(f"Audio Reactive - {audio_mode_var.get()}")
+            status_var.set(f"Applied: Audio Reactive ({audio_mode_var.get()})")
             if on_effect_applied is not None:
                 on_effect_applied(f"Audio Reactive ({speed_var.get()}, {audio_mode_var.get()})")
             save_current_settings()
