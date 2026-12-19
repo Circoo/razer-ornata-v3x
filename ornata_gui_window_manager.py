@@ -290,8 +290,10 @@ def attach_normal_resize_grip(root):
         save_gui_window_state(locked=root._gui_locked)
         _sync_visibility()
 
-    def _apply_scale_step(mult):
+    def _apply_scale_step(mult, persist=True):
         root._normal_scale_mult = mult
+        if persist:
+            save_gui_window_state(mult=mult)
         root._reflowing = True
         try:
             rx, ry = _outer_xy(root)
@@ -380,9 +382,17 @@ def attach_normal_resize_grip(root):
     grip.bind("<ButtonRelease-1>", _on_release)
     root._sync_resize_grip = _sync_visibility
     root._set_gui_locked = _set_gui_locked
+    from ornata_gui_theme import save_ui_scale_name
+    save_ui_scale_name("Normal")
     saved_m, saved_l = load_gui_window_state()
-    root._gui_locked = saved_l
+    root._gui_locked = bool(saved_l)
     if abs(saved_m - 1.0) >= 0.004:
-        root.after(25, lambda m=saved_m: _apply_scale_step(m))
+        def _restore_saved(m=saved_m):
+            _apply_scale_step(m, persist=False)
+            rw, rh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=False, normal_mult=m)
+            sx = max(0, (root.winfo_screenwidth() - rw) // 2)
+            sy = max(0, (root.winfo_screenheight() - rh) // 2)
+            root.geometry(f"{rw}x{rh}+{sx}+{sy}")
+        root.after(80, _restore_saved)
     _sync_visibility()
     return grip
