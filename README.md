@@ -208,9 +208,10 @@ The GUI does not directly manage the USB device for custom animated themes.
 
 Key GUI capabilities include:
 
-- **Compact mode toggle** in the top-right corner of the main window, switching all windows and popups between **Normal** (`480x770` Main / Custom Effects, `520x770` Macros) and **Compact** (`326x615` / `354x615`) using centralized scaling factors in `ornata_gui_theme.py`.
-- **Proportional edge/corner resizing** across all windows and popup editors.
-- **3-window left/right docking** that keeps **Custom Effects** flush left, **Main** centered, and **Macros** flush right with synchronized height.
+- **5-step GUI Size bar (`80% | 90% | 100% | 115% | 130%`)** next to **Last Action**, scaling **Custom Effects**, **Main**, **Macros**, and all modal editors uniformly (`396x770` base geometry) via `ornata_gui_theme.py` and `ornata_gui_window_manager.py`.
+- **Lock GUI toggle (`OFF | ON`)** next to **Game LED**, hiding the **GUI Size** bar when locked and persisting scale and lock state across sessions (`gui_window_state.json`).
+- **3-window left/right docking** that keeps **Custom Effects** flush left, **Main** centered, and **Macros** flush right with synchronized height and matching `groove` section borders.
+- **Centralized Last Action & Status readout (`ornata_gui_status.py`)** tracking all button, toggle, checkbox, segmented bar, and dialog interactions across every window.
 
 ## Helper
 
@@ -418,8 +419,9 @@ Implemented in `v1.2.0`:
 - Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
 - Configurable **Sensitivity** (30%-250%), sampling **Speed** presets (20ms-65ms), and **Effect Pulse** target theme/effect linking
 - Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio (`parec` + `pactl` `AudioOutput` monitor capture)
-- **Compact** display mode toggle, proportional window resizing, uniform groove sections/inputs, and gapless 3-window left/right docking (`ornata_gui_theme.py`)
-- In-app photosensitivity warnings across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors
+- 5-step **GUI Size** selector (`80%` to `130%`), **Lock GUI** toggle with persistent window state (`ornata_gui_window_manager.py`), uniform `396x770` window/dialog geometry, and gapless 3-window left/right docking (`ornata_gui_theme.py`)
+- Centralized **Last Action** and **Status** tracking across **Main**, **Custom Effects**, **Macros**, and modal editors (`ornata_gui_status.py`)
+- Unified in-app photosensitivity warnings (`create_warning_label`) across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors plus PNG application icon (`ornata.png`)
 - Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead) and Windows-only **Minimize to tray on Exit** option
 ## Trademarks & Disclaimer
 
