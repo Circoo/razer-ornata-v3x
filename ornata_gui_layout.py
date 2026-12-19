@@ -866,16 +866,17 @@ def build_gui(
         m = float(mult)
         title.configure(font=(_pick_ui_font_family(root), max(12, int(round(22 * m))), "bold"))
         title.pack_configure(pady=(max(4, int(round(12 * m))), max(4, int(round(10 * m)))))
-        color_entry.configure(width=max(8, int(round(16 * m))))
-        set_color_button.configure(width=max(6, int(round(10 * m))), padx=max(4, int(round(10 * m))))
-        choose_color_button.configure(width=max(5, int(round(8 * m))), padx=max(4, int(round(10 * m))))
+        color_entry.configure(width=min(15, max(8, int(round(14 * m)))))
+        set_color_button.configure(width=min(9, max(6, int(round(9 * m)))), padx=max(4, int(round(8 * m))))
+        choose_color_button.configure(width=min(7, max(5, int(round(7 * m)))), padx=max(4, int(round(8 * m))))
         size_bar.canvas.configure(width=max(165, int(round(205 * m))))
         for _b in (custom_effects_button, macros_button, exit_button):
             _b.configure(width=0, padx=max(4, int(round(10 * m))), pady=max(2, int(round(4 * m))))
         out_p = max(6, int(round(14 * m)))
         gap_p = max(3, int(round(8 * m)))
-        for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_container, status_row):
+        for _frm in (color_frame, brightness_frame, effect_frame, control_frame, status_row):
             _frm.pack_configure(padx=out_p, pady=(0, gap_p))
+        status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="both", expand=True)
         status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=max(2, int(round(4 * m))))
         bottom_frame.pack_configure(padx=out_p, pady=(max(2, int(round(4 * m))), max(3, int(round(6 * m)))))
 
