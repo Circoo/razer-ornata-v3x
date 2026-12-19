@@ -273,10 +273,9 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
 
 def attach_normal_resize_grip(root):
     import tkinter as tk
-    from tkinter import ttk
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
-    grip = ttk.Sizegrip(root)
+    grip = tk.Label(root, text="◢", font=("TkDefaultFont", 9), fg="#666666", cursor="bottom_right_corner", bd=0, padx=1, pady=0)
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None, "last_font_m": 1.0}
 
     def _sync_visibility(*_a):
@@ -339,8 +338,7 @@ def attach_normal_resize_grip(root):
                 min_h = int(round(BASE_HEIGHT * NORMAL_MIN_SCALE))
                 max_w = int(round(get_base_width(target) * NORMAL_MAX_SCALE))
                 max_h = int(round(BASE_HEIGHT * NORMAL_MAX_SCALE))
-                if target is not root:
-                    target.pack_propagate(False)
+                target.pack_propagate(False)
                 if drag["active"]:
                     target.resizable(True, True)
                     target.minsize(min_w, min_h)
