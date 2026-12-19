@@ -282,8 +282,7 @@ def attach_normal_resize_grip(root):
     import tkinter as tk
     from ornata_gui_theme import apply_dynamic_scale_factor, apply_even_padding, is_compact_mode
 
-    from tkinter import ttk
-    grip = ttk.Sizegrip(root)
+    grip = tk.Label(root, text="◢", font=("TkDefaultFont", 9), fg="#555555", cursor="bottom_right_corner", bd=0, padx=2, pady=0)
     drag = {"active": False, "x0": 0, "y0": 0, "m0": 1.0, "pending": None, "job": None, "last_font_m": 1.0}
 
     def _sync_visibility(*_a):
@@ -328,7 +327,7 @@ def attach_normal_resize_grip(root):
                     else:
                         tx = cur_r
                         cur_r += tw + gap
-                if abs(mult - drag["last_font_m"]) >= 0.015 or not drag["active"]:
+                if True:
                     t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
                     font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
                     apply_dynamic_scale_factor(target, font_mult)
@@ -360,7 +359,7 @@ def attach_normal_resize_grip(root):
                     target.geometry(f"{tw}x{th}+{tx}+{ry}")
 
 
-            if abs(mult - drag["last_font_m"]) >= 0.015 or not drag["active"]:
+            if True:
                 drag["last_font_m"] = mult
             grip.lift()
         finally:
@@ -399,9 +398,8 @@ def attach_normal_resize_grip(root):
         mult = _snap_scale_stop(root, raw_m)
         if abs(mult - getattr(root, "_normal_scale_mult", 1.0)) < 0.001:
             return
-        drag["pending"] = mult
-        if drag["job"] is None:
-            drag["job"] = root.after(16, _flush_drag)
+        drag["pending"] = None
+        _apply_scale_step(mult)
 
     def _on_release(_ev):
         drag["active"] = False
