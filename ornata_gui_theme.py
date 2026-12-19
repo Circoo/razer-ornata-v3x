@@ -536,7 +536,7 @@ def _style_and_scale_popup_editor(editor):
             ch.configure(padx=out_p, pady=out_p)
             ch.pack_configure(padx=0, pady=0, fill="both", expand=True)
             for sub in ch.winfo_children():
-                if sub.winfo_class() in ("LabelFrame", "Frame"):
+                if sub.winfo_manager() == "pack" and sub.winfo_class() in ("LabelFrame", "Frame"):
                     try:
                         sub.pack_configure(fill="x", pady=(0, gap_p))
                     except Exception:
@@ -578,7 +578,7 @@ def _style_and_scale_popup_editor(editor):
                 _fix_wraps(ch)
         _fix_wraps(editor)
         editor.update_idletasks()
-        h = max(260, editor.winfo_reqheight() + 24)
+        h = max(130, editor.winfo_reqheight() + 16)
         top_master = editor.master.winfo_toplevel() if editor.master is not None else root_win
         px = top_master.winfo_x() if top_master is not None else 100
         py = top_master.winfo_y() if top_master is not None else 80
