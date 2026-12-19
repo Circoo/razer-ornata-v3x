@@ -529,9 +529,25 @@ def _style_and_scale_popup_editor(editor):
         for ch in w.winfo_children():
             _walk(ch)
 
+    out_p = max(6, int(round(14 * mult)))
+    gap_p = max(3, int(round(8 * mult)))
     for ch in editor.winfo_children():
         if ch.winfo_class() == "Frame":
-            ch.pack_configure(padx=max(6, int(round(14 * mult))), pady=max(6, int(round(12 * mult))))
+            ch.configure(padx=out_p, pady=out_p)
+            ch.pack_configure(padx=0, pady=0, fill="both", expand=True)
+            for sub in ch.winfo_children():
+                if sub.winfo_class() in ("LabelFrame", "Frame"):
+                    try:
+                        sub.pack_configure(fill="x", pady=(0, gap_p))
+                    except Exception:
+                        pass
+                if sub.winfo_class() == "Frame":
+                    for btn in sub.winfo_children():
+                        if btn.winfo_class() == "Button" and str(btn.cget("text") or "").strip():
+                            try:
+                                btn.configure(width=0, padx=max(4, int(round(10 * mult))), pady=max(2, int(round(4 * mult))))
+                            except Exception:
+                                pass
 
     apply_ui_scale_fonts(editor)
     apply_dynamic_scale_factor(editor, mult)
