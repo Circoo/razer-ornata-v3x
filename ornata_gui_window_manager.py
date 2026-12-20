@@ -418,9 +418,17 @@ def attach_normal_resize_grip(root):
                         child_hwnds.append(ch_hwnd)
                         return True
                     cb = EnumProc(_collect_child)
+                    dwm = getattr(ctypes.windll, "dwmapi", None)
                     for t in ordered:
                         h = u32.GetParent(t.winfo_id()) or t.winfo_id()
                         hwnds.append(h)
+                        if dwm is not None and not getattr(t, "_dwm_no_anim", False):
+                            try:
+                                val = ctypes.c_int(1)
+                                dwm.DwmSetWindowAttribute(h, 3, ctypes.byref(val), ctypes.sizeof(val))
+                                t._dwm_no_anim = True
+                            except Exception:
+                                pass
                         u32.EnumChildWindows(h, cb, 0)
                         u32.SendMessageW(h, 0x000B, 0, 0)
                     for ch_h in child_hwnds:
@@ -484,6 +492,8 @@ def attach_normal_resize_grip(root):
                                 sb.draw()
                             _redraw_bars(ch)
                     _redraw_bars(target)
+                if u32 is not None and hwnds:
+                    root.update_idletasks()
             finally:
                 if u32 is not None and hwnds:
                     for ch_h in child_hwnds:

@@ -430,14 +430,11 @@ def apply_dynamic_scale_factor(win, mult):
         pass
     try:
         _rt = win.winfo_toplevel()
-        if getattr(_rt, "_last_named_font", None) != (fam, pt):
-            _rt._last_named_font = (fam, pt)
+        if getattr(_rt, "_last_named_font", None) is None:
+            _rt._last_named_font = (fam, 10)
             for fn in ("TkDefaultFont", "TkTextFont", "TkMenuFont", "TkCaptionFont"):
-                tkfont.nametofont(fn).configure(family=fam, size=pt)
-            tkfont.nametofont("TkFixedFont").configure(size=pt)
-            win.option_add("*Button.pady", pad)
-            win.option_add("*Checkbutton.pady", pad)
-            win.option_add("*Label.pady", pad)
+                tkfont.nametofont(fn).configure(family=fam, size=10)
+            tkfont.nametofont("TkFixedFont").configure(size=10)
         _scale_widget_tree_fonts(win, mult, fam)
         _tier_tag = COMPACT_TIER if mult < 0.72 else "Normal"
         if getattr(win, "_last_even_pad_tier", None) != _tier_tag:
