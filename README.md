@@ -208,8 +208,7 @@ The GUI does not directly manage the USB device for custom animated themes.
 
 Key GUI capabilities include:
 
-- **5-step GUI Size bar (`80% | 90% | 100% | 115% | 130%`)** next to **Last Action**, scaling **Custom Effects**, **Main**, **Macros**, and all modal editors uniformly (`396x770` base geometry) via `ornata_gui_theme.py` and `ornata_gui_window_manager.py`.
-- **Lock GUI toggle (`OFF | ON`)** next to **Game LED**, hiding the **GUI Size** bar when locked and persisting scale and lock state across sessions (`gui_window_state.json`).
+- **Guided first-run GUI Size & Lock GUI setup** inside **Status**: while **Lock GUI** is `OFF`, **Status** displays a **`Setup Required:`** notice with the 5-step **GUI Size** bar (`80% | 90% | 100% | 115% | 130%`); setting **Lock GUI** to `ON` persists scale and lock state (`gui_window_state.json`) and reveals the live **Color**, **Device**, **Effect**, **Speed**, and **Macro** readouts.
 - **3-window left/right docking** that keeps **Custom Effects** flush left, **Main** centered, and **Macros** flush right with synchronized height and matching `groove` section borders.
 - **Centralized Last Action & Status readout (`ornata_gui_status.py`)** tracking all button, toggle, checkbox, segmented bar, and dialog interactions across every window.
 
