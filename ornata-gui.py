@@ -417,10 +417,7 @@ def set_color():
                 hex_color = None
 
     if hex_color is None:
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            f"Unknown color: {color_name}"
-        )
+        status_var.set(f"Unknown color: {color_name}"); root._status_lock_until = time.monotonic() + 1.5
         return
 
     r = hex_color[1:3]
@@ -957,13 +954,21 @@ def _refresh_color_dropdown(select_name=None):
 
 def filter_colors(event=None):
     typed = color_entry.get().strip().casefold()
-    names = list(getattr(load_colors, "dropdown_names", []))
+    dd_names = list(getattr(load_colors, "dropdown_names", []))
     if not typed:
-        matches = names
+        matches = dd_names
     else:
-        matches = [n for n in names if n.casefold().startswith(typed)]
+        all_disp = list(getattr(load_colors, "display_names", {}).values())
+        seen_k = set()
+        pool = []
+        for n in dd_names + all_disp:
+            k = n.casefold()
+            if k not in seen_k:
+                seen_k.add(k)
+                pool.append(n)
+        matches = [n for n in pool if n.casefold().startswith(typed)]
         if not matches:
-            matches = [n for n in names if typed in n.casefold()]
+            matches = [n for n in pool if typed in n.casefold()]
     color_entry["values"] = matches
 
 def open_macros():
