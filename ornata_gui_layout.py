@@ -710,6 +710,16 @@ def build_gui(
         root._status_lock_until = time.monotonic() + 0.25
 
     lock_tip_pair = tk.Frame(status_body)
+    lock_setup_hdr = tk.Label(
+        lock_tip_pair,
+        text="Setup Required:",
+        fg="#b45309",
+        font=(_pick_ui_font_family(root), 8 if _tier == "Very Small" else 9, "bold"),
+        anchor="w",
+    )
+    lock_setup_hdr._is_warning_label = True
+    lock_setup_hdr.pack(side="top", fill="x")
+
     lock_tip_lbl = tk.Label(
         lock_tip_pair,
         text="Select GUI Size below, then set Lock GUI to ON.",
