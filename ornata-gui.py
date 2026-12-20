@@ -28,6 +28,8 @@ from ornata_gui_controls import (
 )
 from ornata_gui_colors import (
     load_colors,
+    upsert_color_entry,
+    remove_color_entry,
     pivot_rgb,
     rgb_to_lab,
     ciede2000,
@@ -48,9 +50,8 @@ from ornata_gui_macros_ui import open_macros_manager
 backlight_state = True
 game_led_state = False
 
-BASE = "/home/niclas/src/razer-ornata-v3x"
+BASE = os.path.dirname(os.path.abspath(__file__))
 COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
-COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
 
 COLOR_STATE_FILE = os.path.expanduser(
     "~/.config/razer-ornata-v3x/color"
@@ -539,69 +540,430 @@ def update_status_color(r, g, b):
 
 
 def choose_color():
-    global current_color
+    global current_color, colors_db, color_names_by_hex
 
-    color = colorchooser.askcolor(
-        title="Choose Ornata V3 X color",
-        initialcolor=current_color
+    from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, style_push_button
+
+    dlg = tk.Toplevel(root)
+    dlg.title("Choose & Manage Colors")
+    dlg.transient(root)
+    dlg.grab_set()
+
+    outer = tk.Frame(dlg, padx=14, pady=12)
+    outer.pack(fill="both", expand=True)
+
+    sec = create_section_frame(outer, "Color Presets & Custom")
+    sec.pack(fill="both", expand=True, pady=(0, 8))
+
+    search_row = tk.Frame(sec)
+    search_row.pack(fill="x", pady=(2, 4))
+    tk.Label(search_row, text="Search:", width=7, anchor="w").pack(side="left")
+    search_var = tk.StringVar()
+    search_entry = tk.Entry(search_row, textvariable=search_var)
+    search_entry.pack(side="left", fill="x", expand=True)
+
+    list_frame = tk.Frame(sec)
+    list_frame.pack(fill="both", expand=True, pady=(0, 6))
+    scrollbar = tk.Scrollbar(list_frame, orient="vertical")
+    listbox = tk.Listbox(list_frame, height=8, exportselection=False, yscrollcommand=scrollbar.set)
+    scrollbar.config(command=listbox.yview)
+    listbox.pack(side="left", fill="both", expand=True)
+    scrollbar.pack(side="right", fill="y")
+
+    name_row = tk.Frame(sec)
+    name_row.pack(fill="x", pady=(2, 4))
+    tk.Label(name_row, text="Name:", width=7, anchor="w").pack(side="left")
+    name_var = tk.StringVar()
+    name_entry = tk.Entry(name_row, textvariable=name_var)
+    name_entry.pack(side="left", fill="x", expand=True)
+
+    hex_row = tk.Frame(sec)
+    hex_row.pack(fill="x", pady=(2, 4))
+    tk.Label(hex_row, text="Hex:", width=7, anchor="w").pack(side="left")
+    hex_var = tk.StringVar(value=current_color.lower())
+    hex_entry = tk.Entry(hex_row, textvariable=hex_var, width=10)
+    hex_entry.pack(side="left")
+
+    swatch = tk.Button(hex_row, text="", width=4, relief="sunken", bd=1)
+    swatch.pack(side="left", padx=(6, 4))
+
+    def _sync_swatch(*_args):
+        val = hex_var.get().strip()
+        if not val.startswith("#"):
+            val = "#" + val
+        if len(val) == 7:
+            try:
+                int(val[1:], 16)
+                swatch.configure(bg=val, activebackground=val)
+            except ValueError:
+                pass
+
+    def _pick_wheel():
+        cur = hex_var.get().strip()
+        if not cur.startswith("#"):
+            cur = "#" + cur
+        if len(cur) != 7:
+            cur = current_color
+        try:
+            init_r = int(cur[1:3], 16)
+            init_g = int(cur[3:5], 16)
+            init_b = int(cur[5:7], 16)
+        except ValueError:
+            init_r, init_g, init_b = 255, 255, 255
+
+        picker = tk.Toplevel(dlg)
+        picker.title("Pick Custom Color")
+        picker.transient(dlg)
+        picker.grab_set()
+
+        p_outer = tk.Frame(picker, padx=14, pady=12)
+        p_outer.pack(fill="both", expand=True)
+
+        p_sec = create_section_frame(p_outer, "RGB Color")
+        p_sec.pack(fill="x", pady=(0, 8))
+
+        r_var = tk.IntVar(value=init_r)
+        g_var = tk.IntVar(value=init_g)
+        b_var = tk.IntVar(value=init_b)
+        p_hex_var = tk.StringVar(value=f"#{init_r:02x}{init_g:02x}{init_b:02x}")
+        _syncing = [False]
+
+        def _draw_grad(cv, ch_idx):
+            cv.delete("all")
+            w = max(1, cv.winfo_width())
+            h = max(1, cv.winfo_height())
+            rv, gv, bv = r_var.get(), g_var.get(), b_var.get()
+            steps = min(w, 64)
+            seg = w / steps
+            for i in range(steps):
+                val = int(round(255 * i / max(1, steps - 1)))
+                if ch_idx == 0:
+                    c = f"#{val:02x}{gv:02x}{bv:02x}"
+                elif ch_idx == 1:
+                    c = f"#{rv:02x}{val:02x}{bv:02x}"
+                else:
+                    c = f"#{rv:02x}{gv:02x}{val:02x}"
+                cv.create_rectangle(int(i * seg), 0, int((i + 1) * seg) + 1, h, outline="", fill=c)
+
+        grad_canvases = []
+        for ch_idx, (lbl_txt, c_var) in enumerate((("Red:", r_var), ("Green:", g_var), ("Blue:", b_var))):
+            row = tk.Frame(p_sec)
+            row.pack(fill="x", pady=(2, 2))
+            tk.Label(row, text=lbl_txt, width=6, anchor="w").pack(side="left")
+
+            txt_var = tk.StringVar(value=str(c_var.get()))
+            val_entry = tk.Entry(row, textvariable=txt_var, width=4, justify="right")
+            val_entry.pack(side="right")
+
+            def _sync_entry_from_var(*_a, cv=c_var, tv=txt_var):
+                s = str(cv.get())
+                if tv.get() != s:
+                    tv.set(s)
+
+            def _apply_typed_val(_e=None, cv=c_var, tv=txt_var):
+                try:
+                    v = max(0, min(255, int(tv.get().strip())))
+                    cv.set(v)
+                    tv.set(str(v))
+                except ValueError:
+                    tv.set(str(cv.get()))
+
+            c_var.trace_add("write", _sync_entry_from_var)
+            val_entry.bind("<FocusOut>", _apply_typed_val)
+            val_entry.bind("<Return>", lambda e, fn=_apply_typed_val: (fn(e), "break")[1])
+
+            grad = tk.Canvas(p_sec, height=10, highlightthickness=1, highlightbackground="#999999", bd=0)
+            grad.pack(fill="x", pady=(0, 1))
+            grad.bind("<Configure>", lambda _e, cv=grad, idx=ch_idx: _draw_grad(cv, idx))
+            grad_canvases.append((grad, ch_idx))
+
+            sc = tk.Scale(
+                p_sec,
+                from_=0,
+                to=255,
+                orient="horizontal",
+                variable=c_var,
+                showvalue=False,
+                bd=1,
+                sliderlength=16,
+                takefocus=True,
+            )
+            sc.bind("<Left>", lambda _e, cv=c_var: cv.set(max(0, cv.get() - 1)))
+            sc.bind("<Right>", lambda _e, cv=c_var: cv.set(min(255, cv.get() + 1)))
+            sc.pack(fill="x", pady=(0, 4))
+
+        prev_row = tk.Frame(p_sec)
+        prev_row.pack(fill="x", pady=(2, 2))
+        tk.Label(prev_row, text="Hex:", width=6, anchor="w").pack(side="left")
+        p_hex_entry = tk.Entry(prev_row, textvariable=p_hex_var, width=10)
+        p_hex_entry.pack(side="left")
+        p_swatch = tk.Label(prev_row, text="", relief="sunken", bd=1, bg=p_hex_var.get())
+        p_swatch.pack(side="left", fill="both", expand=True, padx=(8, 0))
+
+        def _on_rgb_change(*_args):
+            if _syncing[0]:
+                return
+            _syncing[0] = True
+            hx = f"#{r_var.get():02x}{g_var.get():02x}{b_var.get():02x}"
+            p_hex_var.set(hx)
+            p_swatch.configure(bg=hx)
+            for cv, idx in grad_canvases:
+                _draw_grad(cv, idx)
+            _syncing[0] = False
+
+        def _on_hex_change(*_args):
+            if _syncing[0]:
+                return
+            raw = p_hex_var.get().strip()
+            if not raw.startswith("#"):
+                raw = "#" + raw
+            if len(raw) == 7:
+                try:
+                    rv = int(raw[1:3], 16)
+                    gv = int(raw[3:5], 16)
+                    bv = int(raw[5:7], 16)
+                    _syncing[0] = True
+                    r_var.set(rv)
+                    g_var.set(gv)
+                    b_var.set(bv)
+                    p_swatch.configure(bg=raw.lower())
+                    for cv, idx in grad_canvases:
+                        _draw_grad(cv, idx)
+                    _syncing[0] = False
+                except ValueError:
+                    pass
+
+        r_var.trace_add("write", _on_rgb_change)
+        g_var.trace_add("write", _on_rgb_change)
+        b_var.trace_add("write", _on_rgb_change)
+        p_hex_var.trace_add("write", _on_hex_change)
+
+        p_btns = tk.Frame(p_outer)
+        p_btns.pack(fill="x", pady=(4, 0))
+        p_btns.columnconfigure(0, weight=1)
+        p_btns.columnconfigure(1, weight=1)
+
+        def _confirm_pick():
+            hx = f"#{r_var.get():02x}{g_var.get():02x}{b_var.get():02x}"
+            hex_var.set(hx)
+            selected_original_name[0] = ""
+            listbox.selection_clear(0, tk.END)
+            matched = color_names_by_hex.get(hx, "")
+            name_var.set(matched if matched else "")
+            picker.destroy()
+            name_entry.focus_set()
+
+        ok_btn = tk.Button(p_btns, text="OK", command=_confirm_pick)
+        style_push_button(ok_btn)
+        ok_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+
+        cancel_btn = tk.Button(p_btns, text="Cancel", command=picker.destroy)
+        style_push_button(cancel_btn)
+        cancel_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+
+        picker.bind("<Return>", lambda _e: _confirm_pick())
+        picker.bind("<Escape>", lambda _e: picker.destroy())
+        _style_and_scale_popup_editor(picker)
+        picker.after(10, lambda: [_draw_grad(cv, idx) for cv, idx in grad_canvases])
+
+    swatch.configure(command=_pick_wheel)
+    pick_btn = tk.Button(hex_row, text="Palette...", command=_pick_wheel)
+    style_push_button(pick_btn)
+    pick_btn.pack(side="left")
+
+    hex_var.trace_add("write", _sync_swatch)
+    _sync_swatch()
+
+    in_dd_var = tk.BooleanVar(value=True)
+    dd_chk = tk.Checkbutton(
+        sec,
+        text="Show in main Color dropdown",
+        variable=in_dd_var,
+        anchor="w",
     )
+    dd_chk.pack(fill="x", pady=(2, 4))
 
-    if not color[1]:
-        return
+    mgr_row = tk.Frame(sec)
+    mgr_row.pack(fill="x", pady=(2, 2))
+    for _c in (0, 1, 2):
+        mgr_row.columnconfigure(_c, weight=1, uniform="dlg_mgr")
 
-    hex_color = color[1].lower()
+    selected_original_name = [""]
 
-    color_name = color_names_by_hex.get(
-        hex_color,
-        ""
-    )
+    def _reload_list(select_target=None):
+        q = search_var.get().strip().casefold()
+        dd_names = list(getattr(load_colors, "dropdown_names", []))
+        all_display = getattr(load_colors, "display_names", {})
+        if q:
+            pool = [n for n in dd_names if q in n.casefold()]
+            seen_k = {n.casefold() for n in pool}
+            for k, disp in all_display.items():
+                if q in k and k not in seen_k:
+                    pool.append(disp)
+        else:
+            pool = dd_names
 
-    color_entry.delete(0, tk.END)
+        listbox.delete(0, tk.END)
+        for item in pool:
+            listbox.insert(tk.END, item)
 
-    if color_name:
-        color_entry.insert(0, color_name)
-    else:
-        color_entry.insert(0, hex_color)
+        target_key = (select_target or "").strip().casefold()
+        if target_key:
+            for idx, item in enumerate(pool):
+                if item.casefold() == target_key:
+                    listbox.selection_clear(0, tk.END)
+                    listbox.selection_set(idx)
+                    listbox.see(idx)
+                    _on_select_list()
+                    break
 
-    current_color = hex_color
+    def _on_select_list(_event=None):
+        sel = listbox.curselection()
+        if not sel:
+            return
+        chosen_name = listbox.get(sel[0])
+        key = chosen_name.casefold()
+        hx = colors_db.get(key)
+        if hx:
+            selected_original_name[0] = chosen_name
+            name_var.set(chosen_name)
+            hex_var.set(hx)
+            in_dd = any(n.casefold() == key for n in getattr(load_colors, "dropdown_names", []))
+            in_dd_var.set(in_dd)
 
-    set_color()
+    listbox.bind("<<ListboxSelect>>", _on_select_list)
+    search_var.trace_add("write", lambda *_: _reload_list())
 
+    def _do_add():
+        global colors_db, color_names_by_hex
+        new_name = name_var.get().strip()
+        raw_hex = hex_var.get().strip()
+        if not raw_hex.startswith("#"):
+            raw_hex = "#" + raw_hex
+        if new_name.casefold() in colors_db:
+            messagebox.showerror("Razer Ornata V3 X", f"'{new_name}' already exists. Use Edit to update it.", parent=dlg)
+            return
+        try:
+            colors_db, color_names_by_hex = upsert_color_entry(
+                old_name=None,
+                new_name=new_name,
+                new_hex=raw_hex,
+                in_dropdown=bool(in_dd_var.get()),
+            )
+        except (ValueError, OSError) as err:
+            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            return
+        _refresh_color_dropdown(select_name=new_name)
+        _reload_list(select_target=new_name)
+        status_var.set(f"Added color: {new_name} ({raw_hex.lower()})")
+
+    def _do_edit():
+        global colors_db, color_names_by_hex
+        old_name = selected_original_name[0] or name_var.get().strip()
+        new_name = name_var.get().strip()
+        raw_hex = hex_var.get().strip()
+        if not raw_hex.startswith("#"):
+            raw_hex = "#" + raw_hex
+        if not old_name or old_name.casefold() not in colors_db:
+            messagebox.showerror("Razer Ornata V3 X", "Select an existing color from the list to edit.", parent=dlg)
+            return
+        try:
+            colors_db, color_names_by_hex = upsert_color_entry(
+                old_name=old_name,
+                new_name=new_name,
+                new_hex=raw_hex,
+                in_dropdown=bool(in_dd_var.get()),
+            )
+        except (ValueError, OSError) as err:
+            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            return
+        selected_original_name[0] = new_name
+        _refresh_color_dropdown(select_name=new_name)
+        _reload_list(select_target=new_name)
+        status_var.set(f"Updated color: {new_name} ({raw_hex.lower()})")
+
+    def _do_remove():
+        global colors_db, color_names_by_hex
+        target = selected_original_name[0] or name_var.get().strip()
+        if not target or target.casefold() not in colors_db:
+            messagebox.showerror("Razer Ornata V3 X", "Select an existing color to remove.", parent=dlg)
+            return
+        if not messagebox.askyesno("Razer Ornata V3 X", f"Remove '{target}' from ornata-colors.tsv?", parent=dlg):
+            return
+        try:
+            (colors_db, color_names_by_hex), removed = remove_color_entry(target)
+        except OSError as err:
+            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            return
+        if removed:
+            selected_original_name[0] = ""
+            name_var.set("")
+            next_names = list(getattr(load_colors, "dropdown_names", []))
+            _refresh_color_dropdown(select_name=(next_names[0] if next_names else ""))
+            _reload_list()
+            status_var.set(f"Removed color: {target}")
+
+    add_btn = tk.Button(mgr_row, text="Add", command=_do_add)
+    style_push_button(add_btn)
+    add_btn.grid(row=0, column=0, sticky="ew", padx=(0, 3))
+
+    edit_btn = tk.Button(mgr_row, text="Edit", command=_do_edit)
+    style_push_button(edit_btn)
+    edit_btn.grid(row=0, column=1, sticky="ew", padx=3)
+
+    rem_btn = tk.Button(mgr_row, text="Remove", command=_do_remove)
+    style_push_button(rem_btn)
+    rem_btn.grid(row=0, column=2, sticky="ew", padx=(3, 0))
+
+    action_row = tk.Frame(outer)
+    action_row.pack(fill="x", pady=(4, 0))
+    action_row.columnconfigure(0, weight=1)
+    action_row.columnconfigure(1, weight=1)
+
+    def _apply_selected(close_after=False):
+        chosen_name = name_var.get().strip()
+        raw_hex = hex_var.get().strip()
+        if not raw_hex.startswith("#"):
+            raw_hex = "#" + raw_hex
+        color_entry.delete(0, tk.END)
+        if chosen_name and chosen_name.casefold() in colors_db:
+            color_entry.insert(0, chosen_name)
+        else:
+            color_entry.insert(0, raw_hex.lower())
+        set_color()
+        if close_after:
+            dlg.destroy()
+
+    listbox.bind("<Double-Button-1>", lambda _e: _apply_selected(close_after=True))
+
+    apply_btn = tk.Button(action_row, text="Apply Color", command=lambda: _apply_selected(close_after=False))
+    style_push_button(apply_btn)
+    apply_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
+
+    close_btn = tk.Button(action_row, text="Done", command=dlg.destroy)
+    style_push_button(close_btn)
+    close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+
+    dlg.bind("<Escape>", lambda _e: dlg.destroy())
+    _reload_list(select_target=color_entry.get().strip())
+    _style_and_scale_popup_editor(dlg)
+
+def _refresh_color_dropdown(select_name=None):
+    names = list(getattr(load_colors, "dropdown_names", []))
+    color_entry["values"] = names
+    if select_name is not None:
+        color_entry.delete(0, tk.END)
+        color_entry.insert(0, select_name)
 
 def filter_colors(event=None):
-    typed = (
-        color_entry.get()
-        .strip()
-        .casefold()
-    )
-
-    color_names = sorted(
-    {
-        name.casefold(): name
-        for name in color_names_by_hex.values()
-        }.values(),
-        key=str.casefold
-    )
-
+    typed = color_entry.get().strip().casefold()
+    names = list(getattr(load_colors, "dropdown_names", []))
     if not typed:
-        matches = color_names
+        matches = names
     else:
-        matches = [
-            name
-            for name in color_names
-            if name.casefold().startswith(typed)
-        ]
-
-    color_entry["values"] = matches
-    if not typed:
-        matches = color_names
-    else:
-        matches = [
-            name
-            for name in color_names
-            if name.casefold().startswith(typed)
-        ]
-
+        matches = [n for n in names if n.casefold().startswith(typed)]
+        if not matches:
+            matches = [n for n in names if typed in n.casefold()]
     color_entry["values"] = matches
 
 def open_macros():

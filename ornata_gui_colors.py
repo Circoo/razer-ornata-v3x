@@ -6,28 +6,98 @@ from tkinter import messagebox
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
+LEGACY_COLOR_LIST = os.path.join(BASE, "ornata-english-colors.txt")
+
+
+def _parse_color_entries():
+    entries = []
+    if not os.path.isfile(COLOR_DB):
+        return entries
+    with open(COLOR_DB, "r", encoding="utf-8") as f:
+        for raw_line in f:
+            line = raw_line.rstrip("\r\n")
+            if not line.strip():
+                continue
+            parts = line.split("\t")
+            if len(parts) < 2:
+                continue
+            raw_hex = parts[0].strip().lstrip("#").lower()
+            name = parts[1].strip()
+            if len(raw_hex) != 6 or not name or not name.isascii():
+                continue
+            try:
+                int(raw_hex, 16)
+            except ValueError:
+                continue
+            in_dropdown = (len(parts) >= 3 and parts[2].strip() == "1")
+            entries.append((raw_hex, name, in_dropdown))
+    return entries
+
+
+def _write_color_entries(entries):
+    tmp_path = COLOR_DB + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
+        for raw_hex, name, in_dropdown in entries:
+            clean_hex = raw_hex.strip().lstrip("#").lower()
+            if in_dropdown:
+                f.write(f"{clean_hex}\t{name.strip()}\t1\n")
+            else:
+                f.write(f"{clean_hex}\t{name.strip()}\n")
+    os.replace(tmp_path, COLOR_DB)
+
+
+def _migrate_legacy_english_list(entries):
+    if not os.path.isfile(LEGACY_COLOR_LIST):
+        return entries, False
+    try:
+        with open(LEGACY_COLOR_LIST, "r", encoding="utf-8") as f:
+            preset_names = [ln.strip() for ln in f if ln.strip()]
+    except OSError:
+        return entries, False
+
+    preset_keys = {n.casefold() for n in preset_names}
+    updated = []
+    seen = set()
+    for raw_hex, name, in_dd in entries:
+        key = name.casefold()
+        seen.add(key)
+        updated.append((raw_hex, name, in_dd or (key in preset_keys)))
+
+    for name in preset_names:
+        if name.casefold() not in seen and name.isascii():
+            updated.append(("ffffff", name, True))
+
+    _write_color_entries(updated)
+    try:
+        os.remove(LEGACY_COLOR_LIST)
+    except OSError:
+        pass
+    return updated, True
 
 
 def load_colors():
     colors = {}
     color_names_by_hex = {}
+    dropdown_names = []
+    display_names = {}
 
     try:
-        with open(COLOR_DB, "r", encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
+        entries = _parse_color_entries()
+        entries, _ = _migrate_legacy_english_list(entries)
 
-                if not line:
-                    continue
+        seen_dd = set()
+        for raw_hex, name, in_dropdown in entries:
+            hex_value = "#" + raw_hex
+            key = name.casefold()
+            colors[key] = hex_value
+            display_names.setdefault(key, name)
+            color_names_by_hex.setdefault(hex_value, name)
+            if in_dropdown and key not in seen_dd:
+                seen_dd.add(key)
+                dropdown_names.append(name)
 
-                hex_value, name = line.split("\t", 1)
-                hex_value = "#" + hex_value.strip().lower()
-                name = name.strip()
-                if not name.isascii():
-                    continue
-
-                colors[name.casefold()] = hex_value
-                color_names_by_hex.setdefault(hex_value, name)
+        if not dropdown_names:
+            dropdown_names = sorted(display_names.values(), key=str.casefold)
 
     except Exception as e:
         messagebox.showerror(
@@ -35,8 +105,60 @@ def load_colors():
             f"Could not load color database:\n{e}"
         )
 
+    load_colors.dropdown_names = dropdown_names
+    load_colors.display_names = display_names
     return colors, color_names_by_hex
 
+
+def upsert_color_entry(old_name, new_name, new_hex, in_dropdown=True):
+    clean_name = new_name.strip()
+    clean_hex = new_hex.strip().lstrip("#").lower()
+    if len(clean_hex) != 6:
+        raise ValueError("Hex color must be 6 hex digits (e.g. #ff00aa).")
+    int(clean_hex, 16)
+    if not clean_name:
+        raise ValueError("Color name cannot be empty.")
+    if not clean_name.isascii():
+        raise ValueError("Color name must use ASCII characters.")
+
+    entries = _parse_color_entries()
+    old_key = old_name.strip().casefold() if old_name else ""
+    new_key = clean_name.casefold()
+
+    new_entries = []
+    replaced = False
+    for raw_hex, name, dd in entries:
+        k = name.casefold()
+        if old_key and k == old_key:
+            if not replaced:
+                new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
+                replaced = True
+            continue
+        if k == new_key:
+            if not replaced:
+                new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
+                replaced = True
+            continue
+        new_entries.append((raw_hex, name, dd))
+
+    if not replaced:
+        new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
+
+    _write_color_entries(new_entries)
+    return load_colors()
+
+
+def remove_color_entry(target_name):
+    target_key = (target_name or "").strip().casefold()
+    if not target_key:
+        return load_colors(), False
+
+    entries = _parse_color_entries()
+    kept = [item for item in entries if item[1].casefold() != target_key]
+    removed = len(kept) != len(entries)
+    if removed:
+        _write_color_entries(kept)
+    return load_colors(), removed
 
 def pivot_rgb(value):
     value /= 255.0
@@ -226,6 +348,7 @@ def ciede2000(first, second):
 
 def find_closest_color(r, g, b, colors_db):
     target = rgb_to_lab(r, g, b)
+    display_names = getattr(load_colors, "display_names", {})
 
     best_name = "Unknown"
     best_hex = "#%02x%02x%02x" % (r, g, b)
@@ -248,7 +371,7 @@ def find_closest_color(r, g, b, colors_db):
 
         if distance < best_distance:
             best_distance = distance
-            best_name = name
+            best_name = display_names.get(name, name)
             best_hex = hex_value
 
     return best_name, best_hex, best_distance

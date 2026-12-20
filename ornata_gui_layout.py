@@ -284,29 +284,20 @@ def build_gui(
 
     color_frame = create_section_frame(root, "Color", outer_padx=14)
 
-    with open(
-        "/home/niclas/src/razer-ornata-v3x/ornata-english-colors.txt",
-        "r",
-        encoding="utf-8"
-    ) as f:
-        color_names = [
-            line.strip()
-            for line in f
-            if line.strip()
-        ]
+    from ornata_gui_colors import load_colors as _load_colors_ref
+    color_names = list(getattr(_load_colors_ref, "dropdown_names", []))
+    if not color_names:
+        _load_colors_ref()
+        color_names = list(getattr(_load_colors_ref, "dropdown_names", []))
 
     color_controls = tk.Frame(color_frame)
-
-    color_controls.pack(
-        anchor="center"
-    )
+    color_controls.pack(anchor="center")
 
     color_entry = ttk.Combobox(
         color_controls,
         values=color_names,
         width=(9 if _tier == "Very Small" else 15)
     )
-
     color_entry.pack(
         side="left",
         padx=(4 if _tier == "Very Small" else 8)
@@ -320,12 +311,8 @@ def build_gui(
         pady=4,
         command=set_color
     )
-
     style_push_button(set_color_button)
-
-    set_color_button.pack(
-        side="left"
-    )
+    set_color_button.pack(side="left")
 
     choose_color_button = tk.Button(
         color_controls,
@@ -335,18 +322,14 @@ def build_gui(
         pady=4,
         command=choose_color
     )
-
     style_push_button(choose_color_button)
-
     choose_color_button.pack(
         side="left",
         padx=(2 if _tier == "Very Small" else 5)
     )
 
-    color_entry.bind(
-        "<KeyRelease>",
-        filter_colors
-    )
+    color_entry.bind("<KeyRelease>", filter_colors)
+    color_entry.bind("<Return>", lambda _e: set_color())
     brightness_frame = create_section_frame(root, "Brightness", outer_padx=14)
 
     brightness_var = tk.StringVar(
@@ -973,6 +956,7 @@ def build_gui(
         "set_color_button": set_color_button,
         "choose_color_button": choose_color_button,
         "size_bar": size_bar,
+        # ... keep the rest of root._layout_refs unchanged ...
         "custom_effects_button": None,
         "macros_button": None,
         "exit_button": None,

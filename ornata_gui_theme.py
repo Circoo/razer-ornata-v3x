@@ -511,7 +511,7 @@ def _style_and_scale_popup_editor(editor):
             else:
                 style_push_button(w)
                 w.configure(font=(fam, body_pt, "normal"), pady=btn_py, padx=btn_px)
-                if str(w.cget("text")) == "Remove":
+                if str(w.cget("text")) == "Remove" and w.winfo_manager() == "pack":
                     w.configure(width=max(7, int(round(10 * mult))), padx=max(3, int(round(5 * mult))))
                     w.pack_configure(side="right", padx=(4, 0))
         elif cls == "Scale":
