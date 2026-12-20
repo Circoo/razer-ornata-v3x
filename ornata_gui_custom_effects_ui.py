@@ -1034,7 +1034,7 @@ def open_custom_effects(
             "Audio Mode",
             ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash"),
             variable=audio_mode_var,
-            command=lambda _m: (save_current_settings(), apply_current_effect() if auto_apply_var.get() else None, status_var.set(f"Audio Mode: {_m}"))
+            command=lambda _m: (build_generator_info(), save_current_settings(), apply_current_effect() if auto_apply_var.get() else None, status_var.set(f"Audio Mode: {_m}"))
         )
 
     def build_audio_sensitivity_control():
