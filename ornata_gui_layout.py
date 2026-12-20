@@ -710,22 +710,22 @@ def build_gui(
     status_row = tk.Frame(root)
 
     status_top = tk.Frame(status_row)
-    status_top.pack(side="top", fill="x")
-
-    status_left = tk.Frame(status_top)
-    status_left.pack(side="left", anchor="n", fill="x", expand=True)
+    status_top.pack(side="top", fill="x", pady=(0, 2))
 
     tk.Label(
-        status_left,
-        text="Last Action",
+        status_top,
+        text="Last Action:",
         font=("TkDefaultFont", 8 if _tier == "Very Small" else 10, "bold")
-    ).pack(anchor="w", pady=(0, 1))
+    ).pack(side="left", anchor="w", padx=(0, 6))
 
     tk.Label(
-        status_row,
+        status_top,
         textvariable=status_var,
         anchor="w"
-    ).pack(side="top", fill="x", pady=(1, 2))
+    ).pack(side="left", fill="x", expand=True)
+
+    status_bottom = tk.Frame(status_row)
+    status_bottom.pack(side="top", fill="x", pady=(1, 2))
 
     compact_scale_var = tk.BooleanVar(value=False)
     _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
@@ -734,11 +734,11 @@ def build_gui(
     _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
     gui_size_var = tk.StringVar(value=_init_label)
 
-    right_col = tk.Frame(status_top)
-    right_col.pack(side="right", anchor="n", before=status_left)
+    right_col = tk.Frame(status_bottom)
+    right_col.pack(side="right", fill="x", expand=True)
 
     size_box = tk.Frame(right_col)
-    size_box.pack(side="top", anchor="e")
+    size_box.pack(side="right", anchor="e")
 
     def _on_gui_size_selected(lbl):
         if getattr(root, "_gui_locked", False):
@@ -759,27 +759,83 @@ def build_gui(
     )
     size_bar.canvas.configure(width=205)
 
+    def _get_win_startup_enabled():
+        if sys.platform != "win32":
+            return False
+        try:
+            import os, winreg
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ) as k:
+                val, _ = winreg.QueryValueEx(k, "RazerOrnataV3X")
+                return bool(val)
+        except Exception:
+            return False
+
+    def _set_win_startup_enabled(enabled):
+        if sys.platform != "win32":
+            return
+        try:
+            import os, winreg
+            bat_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start-ornata-windows.bat")
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as k:
+                if enabled:
+                    winreg.SetValueEx(k, "RazerOrnataV3X", 0, winreg.REG_SZ, f'"{bat_path}" --minimized')
+                else:
+                    try:
+                        winreg.DeleteValue(k, "RazerOrnataV3X")
+                    except FileNotFoundError:
+                        pass
+        except Exception:
+            pass
+
+    _startup_init = _get_win_startup_enabled()
+    if _startup_init:
+        _set_win_startup_enabled(True)
+    win_startup_var = tk.BooleanVar(master=root, value=_startup_init)
+    root.win_startup_var = win_startup_var
+    win_startup_var.trace_add("write", lambda *_: _set_win_startup_enabled(bool(win_startup_var.get())))
+    win_startup_check = None
+
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
     if sys.platform == "win32":
+        win_startup_check = tk.Frame(right_col)
+        _su_lbl = tk.Label(win_startup_check, text="Windows startup", cursor="hand2")
+        _su_lbl.pack(side="left")
+        _su_box = tk.Checkbutton(
+            win_startup_check,
+            text=" ",
+            width=2,
+            variable=win_startup_var,
+            command=lambda: _set_win_startup_enabled(bool(win_startup_var.get())),
+            padx=0,
+            pady=0,
+            highlightthickness=0,
+            takefocus=False,
+        )
+        _su_box.configure(width=1); _su_box.pack(side="right", padx=(2, 0))
+        _su_lbl.bind("<Button-1>", lambda _e: _su_box.invoke())
+
         minimize_to_tray_check = tk.Frame(right_col)
-        _tray_lbl = tk.Label(minimize_to_tray_check, text="Minimize to tray on Exit", cursor="hand2")
+        _tray_lbl = tk.Label(minimize_to_tray_check, text="Tray on Exit", cursor="hand2")
         _tray_lbl.pack(side="left")
         _tray_box = tk.Checkbutton(minimize_to_tray_check, text=" ", width=2, variable=minimize_to_tray_var, padx=0, pady=0, highlightthickness=0, takefocus=False)
-        _tray_box.pack(side="right", padx=(4, 0))
+        _tray_box.configure(width=1); _tray_box.pack(side="right", padx=(2, 0))
         _tray_lbl.bind("<Button-1>", lambda _e: _tray_box.invoke())
 
     def _sync_size_bar_lock(locked):
         if locked:
-            if size_box.winfo_ismapped():
-                size_box.pack_forget()
+            size_box.pack_forget()
+            if win_startup_check is not None and not win_startup_check.winfo_ismapped():
+                win_startup_check.pack(side="left", anchor="w")
             if minimize_to_tray_check is not None and not minimize_to_tray_check.winfo_ismapped():
-                minimize_to_tray_check.pack(side="top", anchor="e", pady=(0, 0))
+                minimize_to_tray_check.pack(side="right", anchor="e")
         else:
+            if win_startup_check is not None and win_startup_check.winfo_ismapped():
+                win_startup_check.pack_forget()
             if minimize_to_tray_check is not None and minimize_to_tray_check.winfo_ismapped():
                 minimize_to_tray_check.pack_forget()
             if not size_box.winfo_ismapped():
-                size_box.pack(side="top", anchor="e")
+                size_box.pack(side="right", anchor="e")
     def _select_saved_scale_label():
         _was_locked = bool(getattr(root, "_gui_locked", False))
         root._gui_locked = False

@@ -119,6 +119,7 @@ def load_saved_effect():
             "None",
             "Spectrum",
             "Breathing",
+            "CUSTOM",
         }:
             return effect
 
@@ -714,7 +715,37 @@ def _hide_window_to_tray():
         pass
     root.withdraw()
 
+def _save_all_settings_on_exit():
+    try:
+        os.makedirs(os.path.dirname(EFFECT_STATE_FILE), exist_ok=True)
+        with open(EFFECT_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write((effect_var.get() or "CUSTOM") + "\n")
+    except Exception:
+        pass
+    try:
+        save_minimize_to_tray(bool(minimize_to_tray_var.get()))
+    except Exception:
+        pass
+    try:
+        save_fn_hotkeys(bool(fn_hotkeys_var.get()))
+    except Exception:
+        pass
+    try:
+        from ornata_gui_window_manager import save_gui_window_state
+        save_gui_window_state(
+            mult=getattr(root, "_normal_scale_mult", 1.0),
+            locked=bool(getattr(root, "_gui_locked", False)),
+        )
+    except Exception:
+        pass
+    try:
+        if callable(getattr(root, "_flush_custom_effects_state", None)):
+            root._flush_custom_effects_state()
+    except Exception:
+        pass
+
 def exit_gui():
+    _save_all_settings_on_exit()
     if sys.platform == "win32" and minimize_to_tray_var.get():
         _hide_window_to_tray()
         return
@@ -732,6 +763,7 @@ def on_custom_effect_applied(label):
         message_value_var.set("")
 
 root = tk.Tk()
+root.withdraw()
 root.protocol("WM_DELETE_WINDOW", exit_gui)
 
 lock_states = read_lock_states()
@@ -800,8 +832,23 @@ minimize_to_tray_var.trace_add(
     lambda *_: save_minimize_to_tray(bool(minimize_to_tray_var.get())),
 )
 
-effect_var.set(saved_effect)
-set_effect()
+if saved_effect and saved_effect != "CUSTOM":
+    effect_var.set(saved_effect)
+    set_effect()
+else:
+    effect_var.set("")
+    def _resume_custom_on_boot():
+        try:
+            from ornata_gui_custom_effects_ui import restore_last_custom_effect_on_startup
+            if not restore_last_custom_effect_on_startup(
+                on_custom_effect_applied,
+                lambda: current_color,
+                lambda: bool(backlight_slider.get()),
+            ):
+                set_effect()
+        except Exception:
+            set_effect()
+    root.after(150, _resume_custom_on_boot)
 brightness = read_brightness()
 
 if brightness is not None:
@@ -870,6 +917,8 @@ if sys.platform == "win32":
         from win32.win32_tray import WindowsTrayIcon
 
         def _restore_from_tray():
+            if callable(getattr(root, "_sync_size_bar_lock", None)):
+                root._sync_size_bar_lock(bool(getattr(root, "_gui_locked", False)))
             root.deiconify()
             root.lift()
             root.focus_force()
@@ -900,6 +949,9 @@ if sys.platform == "win32":
         _ico_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ornata.ico")
         _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _hide_to_tray, _exit_from_tray, lambda: bool(root.winfo_viewable()))
         _tray_icon.start()
+        if "--minimized" in sys.argv:
+            root.withdraw()
+            root.after(50, _hide_to_tray)
 
         def _apply_win32_taskbar_icon():
             try:
@@ -964,5 +1016,15 @@ def sync_macro_status():
     root.after(300 if active else 2000, sync_macro_status)
 
 sync_macro_status()
+
+if "--minimized" not in sys.argv:
+    root.update_idletasks()
+    _rw = root.winfo_reqwidth()
+    _rh = root.winfo_reqheight()
+    _sx = max(0, (root.winfo_screenwidth() - _rw) // 2)
+    _sy = max(0, (root.winfo_screenheight() - _rh) // 2)
+    root.geometry(f"+{_sx}+{_sy}")
+    root.deiconify()
+    root.update_idletasks()
 
 root.mainloop()

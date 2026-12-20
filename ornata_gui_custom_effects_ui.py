@@ -1876,3 +1876,64 @@ def open_palette_editor(parent, name=None, on_saved=None):
     cancel_button = _pal_btns["cancel"]
 
     name_entry.focus_set()
+
+def restore_last_custom_effect_on_startup(on_effect_applied, get_main_color, get_backlight_state):
+    saved_custom_effects = load_custom_effects_state()
+    if not isinstance(saved_custom_effects, dict) or not saved_custom_effects:
+        return False
+    generator = saved_custom_effects.get("generator", "Procedural")
+    effects_map = saved_custom_effects.get("effects", {})
+    effect = effects_map.get(generator)
+    if not effect:
+        return False
+    init_tgen = saved_custom_effects.get("last_target_generator")
+    if init_tgen in ("Procedural", "Palette", "Wow") and effects_map.get(init_tgen):
+        set_target_effect(init_tgen, effects_map[init_tgen])
+    else:
+        for g in ("Procedural", "Palette", "Wow"):
+            if effects_map.get(g):
+                set_target_effect(g, effects_map[g])
+                break
+    s = saved_custom_effects.get("settings", {}).get(effect, {})
+    color = (
+        get_main_color()
+        if effect in ("Morse Code", "Typing", "Audio Reactive")
+        else s.get("color", "#ffffff")
+    )
+    selected_speed = (
+        s.get("morse_speed", "Normal")
+        if effect == "Morse Code"
+        else s.get("speed", "Normal")
+    )
+    typing_mode = s.get("typing_mode", "Hue Shift +60°")
+    audio_mode = s.get("audio_mode", "Chroma Wave")
+    audio_mode = {"Color Pulse": "Chroma Wave", "Spectrum Meter": "VU Meter"}.get(audio_mode, audio_mode)
+    audio_sens = int(s.get("audio_sensitivity", 100))
+    audio_turbo = bool(s.get("audio_turbo", False))
+    message = s.get("message", "HELLO WORLD")
+    success, _ = apply_effect(
+        effect,
+        color,
+        selected_speed,
+        message,
+        get_backlight_state(),
+        typing_mode,
+        generator,
+        audio_mode=audio_mode,
+        audio_sensitivity=audio_sens,
+        audio_turbo=audio_turbo,
+    )
+    if success and on_effect_applied is not None:
+        if generator == "Wow":
+            label = f"{effect} ({selected_speed})"
+        elif effect == "Typing":
+            label = f"Typing ({selected_speed}, {typing_mode})"
+        elif effect == "Audio Reactive":
+            label = f"Audio Reactive ({selected_speed}, {audio_mode})"
+        elif effect == "Morse Code":
+            msg = (message or "").strip() or "SOS"
+            label = f"Morse Code ({selected_speed})|{msg}"
+        else:
+            label = f"{effect} ({selected_speed})"
+        on_effect_applied(label)
+    return bool(success)
