@@ -599,12 +599,15 @@ def build_gui(
     status_body = tk.Frame(status_container)
     status_body.pack(fill="x", padx=12, pady=4)
 
-    color_row = tk.Frame(status_body)
-    color_row.pack(fill="x", pady=1)
-    tk.Label(color_row, text="Color:", anchor="w").pack(side="left")
-    tk.Label(color_row, textvariable=color_value_var, anchor="w").pack(side="left", padx=(5, 20))
-    tk.Label(color_row, text="Color Distance:", anchor="w").pack(side="left")
-    tk.Label(color_row, textvariable=distance_value_var, anchor="w").pack(side="left", padx=(5, 0))
+    color_pair = tk.Frame(status_body)
+    color_pair.pack(fill="x", pady=1)
+    tk.Label(color_pair, text="Color:", anchor="w").pack(side="left")
+    tk.Label(color_pair, textvariable=color_value_var, anchor="w").pack(side="left", padx=(5, 0))
+
+    color_distance_pair = tk.Frame(status_body)
+    color_distance_pair.pack(fill="x", pady=1)
+    tk.Label(color_distance_pair, text="Color Distance:", anchor="w").pack(side="left")
+    tk.Label(color_distance_pair, textvariable=distance_value_var, anchor="w").pack(side="left", padx=(5, 0))
 
     device_pair = tk.Frame(status_body)
     device_pair.pack(fill="x", pady=1)
@@ -856,7 +859,7 @@ def build_gui(
         _tray_lbl.bind("<Button-1>", lambda _e: _tray_box.invoke())
         minimize_to_tray_check.pack(side="right", anchor="e")
 
-    _normal_status_rows = (color_row, device_pair, effect_pair, speed_role_pair, macro_pair)
+    _normal_status_rows = (color_pair, color_distance_pair, device_pair, effect_pair, speed_role_pair, macro_pair)
 
     def _sync_size_bar_lock(locked):
         if locked:
