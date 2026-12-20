@@ -848,7 +848,8 @@ def apply_main_window_layout(root, mult):
 
     size_bar = widgets.get("size_bar")
     if size_bar is not None:
-        size_bar.canvas.configure(width=max(165, int(round(205 * m))))
+        size_bar.canvas.configure(height=max(20, int(round(24 * m))))
+        size_bar.draw()
 
     btn_font = (fam, max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
     b_gap = max(2, int(round(4 * m)))
@@ -874,11 +875,10 @@ def apply_main_window_layout(root, mult):
         status_container.pack_configure(padx=out_p, pady=(0, gap_p), fill="x", expand=False)
 
     status_body = widgets.get("status_body")
-    message_pair = widgets.get("message_pair")
     macro_pair = widgets.get("macro_pair")
     if status_body is not None:
         for sr in status_body.winfo_children():
-            if sr is message_pair and not sr.winfo_ismapped():
+            if not sr.winfo_ismapped():
                 continue
             try:
                 sr.pack_configure(pady=(0, (2 if m < 1.0 else max(4, int(round(6 * m))))) if sr is macro_pair else (0 if m < 1.0 else 1))

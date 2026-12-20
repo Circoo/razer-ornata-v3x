@@ -673,9 +673,13 @@ def build_gui(
     ).pack(side="left", padx=(5, 0))
 
     def _toggle_message_row(*_args):
+        if not getattr(root, "_gui_locked", False):
+            if message_pair.winfo_ismapped():
+                message_pair.pack_forget()
+            return
         if message_value_var.get():
             if not message_pair.winfo_ismapped():
-                message_pair.pack(before=output_pair, fill="x", pady=1)
+                message_pair.pack(before=macro_pair, fill="x", pady=1)
         else:
             if message_pair.winfo_ismapped():
                 message_pair.pack_forget()
@@ -686,6 +690,44 @@ def build_gui(
     macro_pair.pack(fill="x", pady=1)
     tk.Label(macro_pair, text="Macro:", anchor="w").pack(side="left")
     tk.Label(macro_pair, textvariable=macro_value_var, anchor="w").pack(side="left", padx=(5, 0))
+
+    compact_scale_var = tk.BooleanVar(value=False)
+    _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
+    _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
+    _target_m = float(_init_m if _init_locked else 1.0)
+    _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
+    gui_size_var = tk.StringVar(value=_init_label)
+
+    def _on_gui_size_selected(lbl):
+        if getattr(root, "_gui_locked", False):
+            return
+        mult = _size_map.get(lbl, 1.0)
+        if callable(getattr(root, "_apply_scale_step", None)):
+            root._apply_scale_step(mult, persist=True)
+        from ornata_gui_status import set_status
+        import time
+        set_status(f"GUI Size: {lbl}", root, force=True)
+        root._status_lock_until = time.monotonic() + 0.25
+
+    lock_tip_pair = tk.Frame(status_body)
+    lock_tip_lbl = tk.Label(
+        lock_tip_pair,
+        text="Setup Required: Select GUI Size, then set Lock GUI ON.",
+        fg="#b45309",
+        anchor="w",
+    )
+    lock_tip_lbl._is_warning_label = True
+    lock_tip_lbl.pack(side="top", fill="x", pady=(0, 4))
+
+    size_box = tk.Frame(lock_tip_pair)
+    size_box.pack(side="top", fill="x")
+
+    size_bar = SegmentedBar(
+        size_box,
+        ("80%", "90%", "100%", "115%", "130%"),
+        variable=gui_size_var,
+        command=_on_gui_size_selected
+    )
 
     fn_hotkeys_var = tk.BooleanVar(value=False)
     root.fn_hotkeys_var = fn_hotkeys_var
@@ -708,39 +750,11 @@ def build_gui(
     ).pack(side="left", fill="x", expand=True)
 
     status_bottom = tk.Frame(status_row)
-    status_bottom.pack(side="top", fill="x", pady=(1, 2))
-
-    compact_scale_var = tk.BooleanVar(value=False)
-    _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
-    _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
-    _target_m = float(_init_m if _init_locked else 1.0)
-    _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
-    gui_size_var = tk.StringVar(value=_init_label)
+    if sys.platform == "win32":
+        status_bottom.pack(side="top", fill="x", pady=(1, 2))
 
     right_col = tk.Frame(status_bottom)
     right_col.pack(side="right", fill="x", expand=True)
-
-    size_box = tk.Frame(right_col)
-    size_box.pack(side="right", anchor="e")
-
-    def _on_gui_size_selected(lbl):
-        if getattr(root, "_gui_locked", False):
-            return
-        mult = _size_map.get(lbl, 1.0)
-        if callable(getattr(root, "_apply_scale_step", None)):
-            root._apply_scale_step(mult, persist=True)
-        from ornata_gui_status import set_status
-        import time
-        set_status(f"GUI Size: {lbl}", root, force=True)
-        root._status_lock_until = time.monotonic() + 0.25
-
-    size_bar = SegmentedBar(
-        size_box,
-        ("80%", "90%", "100%", "115%", "130%"),
-        variable=gui_size_var,
-        command=_on_gui_size_selected
-    )
-    size_bar.canvas.configure(width=205)
 
     def _win_startup_lnk_path():
         import os
@@ -820,6 +834,7 @@ def build_gui(
         )
         _su_box.configure(width=1); _su_box.pack(side="right", padx=(2, 0))
         _su_lbl.bind("<Button-1>", lambda _e: _su_box.invoke())
+        win_startup_check.pack(side="left", anchor="w")
 
         minimize_to_tray_check = tk.Frame(right_col)
         _tray_lbl = tk.Label(minimize_to_tray_check, text="Tray on Exit", cursor="hand2")
@@ -827,21 +842,24 @@ def build_gui(
         _tray_box = tk.Checkbutton(minimize_to_tray_check, text=" ", width=2, variable=minimize_to_tray_var, padx=0, pady=0, highlightthickness=0, takefocus=False)
         _tray_box.configure(width=1); _tray_box.pack(side="right", padx=(2, 0))
         _tray_lbl.bind("<Button-1>", lambda _e: _tray_box.invoke())
+        minimize_to_tray_check.pack(side="right", anchor="e")
+
+    _normal_status_rows = (color_row, device_pair, effect_pair, speed_role_pair, macro_pair)
 
     def _sync_size_bar_lock(locked):
         if locked:
-            size_box.pack_forget()
-            if win_startup_check is not None and not win_startup_check.winfo_ismapped():
-                win_startup_check.pack(side="left", anchor="w")
-            if minimize_to_tray_check is not None and not minimize_to_tray_check.winfo_ismapped():
-                minimize_to_tray_check.pack(side="right", anchor="e")
+            if lock_tip_pair.winfo_ismapped():
+                lock_tip_pair.pack_forget()
+            for sr in _normal_status_rows:
+                if not sr.winfo_ismapped():
+                    sr.pack(fill="x", pady=1)
+            _toggle_message_row()
         else:
-            if win_startup_check is not None and win_startup_check.winfo_ismapped():
-                win_startup_check.pack_forget()
-            if minimize_to_tray_check is not None and minimize_to_tray_check.winfo_ismapped():
-                minimize_to_tray_check.pack_forget()
-            if not size_box.winfo_ismapped():
-                size_box.pack(side="right", anchor="e")
+            for sr in _normal_status_rows + (message_pair,):
+                if sr.winfo_ismapped():
+                    sr.pack_forget()
+            if not lock_tip_pair.winfo_ismapped():
+                lock_tip_pair.pack(fill="x", pady=2)
     def _select_saved_scale_label():
         _was_locked = bool(getattr(root, "_gui_locked", False))
         root._gui_locked = False
@@ -969,6 +987,7 @@ def build_gui(
         "status_body": status_body,
         "message_pair": message_pair,
         "macro_pair": macro_pair,
+        "lock_tip_pair": lock_tip_pair,
         "bottom_frame": bottom_frame,
     }
     from ornata_gui_theme import apply_main_window_layout
