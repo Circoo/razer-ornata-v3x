@@ -422,7 +422,7 @@ Implemented in `v1.2.0`:
 - 5-step **GUI Size** selector (`80%` to `130%`), **Lock GUI** toggle with persistent window state (`ornata_gui_window_manager.py`), uniform `396x770` window/dialog geometry, and gapless 3-window left/right docking (`ornata_gui_theme.py`)
 - Centralized **Last Action** and **Status** tracking across **Main**, **Custom Effects**, **Macros**, and modal editors (`ornata_gui_status.py`)
 - Unified in-app photosensitivity warnings (`create_warning_label`) across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors plus PNG application icon (`ornata.png`)
-- Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead), Windows **Windows startup** (`--minimized` tray boot via `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`), and **Tray on Exit** options
+- Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead), Windows **Windows startup** (`--minimized` tray boot via `Windows Startup folder shortcut`), and **Tray on Exit** options
 - Automatic save-on-exit and resume-on-startup persistence for active built-in effects, custom themes, **Audio Reactive** settings, window scale, and lock state
 ## Trademarks & Disclaimer
 

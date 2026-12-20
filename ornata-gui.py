@@ -756,6 +756,12 @@ def exit_gui():
 def on_custom_effect_applied(label):
     if label:
         effect_var.set("")
+        try:
+            os.makedirs(os.path.dirname(EFFECT_STATE_FILE), exist_ok=True)
+            with open(EFFECT_STATE_FILE, "w", encoding="utf-8") as f:
+                f.write("CUSTOM\n")
+        except Exception:
+            pass
         effect_value_var.set(f"Custom: {label.split('|', 1)[0]}")
         message_value_var.set(label.split('|', 1)[1] if '|' in label else "")
     else:
@@ -765,6 +771,8 @@ def on_custom_effect_applied(label):
 root = tk.Tk()
 root.withdraw()
 root.protocol("WM_DELETE_WINDOW", exit_gui)
+import atexit
+atexit.register(_save_all_settings_on_exit)
 
 lock_states = read_lock_states()
 

@@ -759,14 +759,17 @@ def build_gui(
     )
     size_bar.canvas.configure(width=205)
 
+    def _win_startup_lnk_path():
+        import os
+        appdata = os.environ.get("APPDATA", os.path.expanduser("~\\AppData\\Roaming"))
+        return os.path.join(appdata, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Razer Ornata V3 X.lnk")
+
     def _get_win_startup_enabled():
         if sys.platform != "win32":
             return False
         try:
-            import os, winreg
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run", 0, winreg.KEY_READ) as k:
-                val, _ = winreg.QueryValueEx(k, "RazerOrnataV3X")
-                return bool(val)
+            import os
+            return os.path.isfile(_win_startup_lnk_path())
         except Exception:
             return False
 
@@ -774,16 +777,36 @@ def build_gui(
         if sys.platform != "win32":
             return
         try:
-            import os, winreg
-            bat_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "start-ornata-windows.bat")
-            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as k:
-                if enabled:
-                    winreg.SetValueEx(k, "RazerOrnataV3X", 0, winreg.REG_SZ, f'"{bat_path}" --minimized')
-                else:
-                    try:
-                        winreg.DeleteValue(k, "RazerOrnataV3X")
-                    except FileNotFoundError:
-                        pass
+            import os, subprocess, winreg
+            lnk_path = _win_startup_lnk_path()
+            app_dir = os.path.dirname(os.path.abspath(__file__))
+            bat_path = os.path.join(app_dir, "start-ornata-windows.bat")
+            ico_path = os.path.join(app_dir, "ornata.ico")
+            try:
+                with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Run") as k:
+                    winreg.DeleteValue(k, "RazerOrnataV3X")
+            except Exception:
+                pass
+            if enabled:
+                os.makedirs(os.path.dirname(lnk_path), exist_ok=True)
+                ps_cmd = (
+                    f'$ws = New-Object -ComObject WScript.Shell; '
+                    f'$s = $ws.CreateShortcut("{lnk_path}"); '
+                    f'$s.TargetPath = "{bat_path}"; '
+                    f'$s.Arguments = "--minimized"; '
+                    f'$s.WorkingDirectory = "{app_dir}"; '
+                    f'$s.IconLocation = "{ico_path},0"; '
+                    f'$s.WindowStyle = 7; '
+                    f'$s.Save()'
+                )
+                subprocess.run(
+                    ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd],
+                    check=False,
+                    creationflags=0x08000000,
+                )
+            else:
+                if os.path.isfile(lnk_path):
+                    os.remove(lnk_path)
         except Exception:
             pass
 
