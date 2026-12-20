@@ -856,6 +856,7 @@ else:
                 set_effect()
         except Exception:
             set_effect()
+    root._resume_custom_fn = _resume_custom_on_boot
     root.after(150, _resume_custom_on_boot)
 brightness = read_brightness()
 
@@ -979,6 +980,9 @@ if sys.platform == "win32":
         root.after(100, _apply_win32_taskbar_icon)
 
         def _sync_tray_tooltip(*_args):
+            if not device_value_var.get().strip().startswith("Connected"):
+                _tray_icon.update_status("Status: Disconnected")
+                return
             eff = effect_value_var.get().strip()
             if "Audio Reactive" in eff and "(" in eff and ")" in eff:
                 inner = eff.split("(", 1)[1].rsplit(")", 1)[0]
@@ -997,6 +1001,20 @@ if sys.platform == "win32":
                 eff = eff.strip()
             _tray_icon.update_status(eff)
 
+        def _sync_tray_device(*_args):
+            dev_txt = device_value_var.get().strip()
+            is_conn = dev_txt.startswith("Connected")
+            _sync_tray_tooltip()
+            if is_conn and getattr(root, "_was_disconnected", False):
+                root._was_disconnected = False
+                if effect_var.get():
+                    root.after(200, set_effect)
+                elif callable(getattr(root, "_resume_custom_fn", None)):
+                    root.after(200, root._resume_custom_fn)
+            elif not is_conn:
+                root._was_disconnected = True
+        device_value_var.trace_add("write", _sync_tray_device)
+        root.after(200, _sync_tray_device)
         effect_value_var.trace_add("write", _sync_tray_tooltip)
         root.after(200, _sync_tray_tooltip)
 

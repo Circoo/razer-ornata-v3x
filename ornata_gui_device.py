@@ -117,6 +117,8 @@ def run_backend(program, *args):
             return False
 
     if reply.startswith("ERROR") or not reply.endswith("_OK"):
+        if program in ("ornata-custom-frame", "ornata-set-custom", "ornata-custom-mode"):
+            return False
         messagebox.showerror(
             "Razer Ornata V3 X",
             reply or f"{program} failed."
