@@ -429,10 +429,7 @@ def attach_normal_resize_grip(root):
                                 t._dwm_no_anim = True
                             except Exception:
                                 pass
-                        u32.EnumChildWindows(h, cb, 0)
                         u32.SendMessageW(h, 0x000B, 0, 0)
-                    for ch_h in child_hwnds:
-                        u32.SendMessageW(ch_h, 0x000B, 0, 0)
                 except Exception:
                     u32 = None
             try:
@@ -496,11 +493,7 @@ def attach_normal_resize_grip(root):
                     root.update_idletasks()
             finally:
                 if u32 is not None and hwnds:
-                    for ch_h in child_hwnds:
-                        try:
-                            u32.SendMessageW(ch_h, 0x000B, 1, 0)
-                        except Exception:
-                            pass
+
                     for h in hwnds:
                         try:
                             u32.SendMessageW(h, 0x000B, 1, 0)
