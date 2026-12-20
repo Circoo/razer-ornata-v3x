@@ -370,11 +370,22 @@ def attach_normal_resize_grip(root):
         save_gui_window_state(mult=getattr(root, "_normal_scale_mult", 1.0), locked=root._gui_locked)
         _sync_visibility()
 
+    _save_job = [None]
+
+    def _deferred_save(m):
+        _save_job[0] = None
+        save_gui_window_state(mult=m)
+
     def _apply_scale_step(mult, persist=True):
         mult = _snap_scale_stop(root, mult)
         root._normal_scale_mult = mult
         if persist:
-            save_gui_window_state(mult=mult)
+            if _save_job[0] is not None:
+                try:
+                    root.after_cancel(_save_job[0])
+                except Exception:
+                    pass
+            _save_job[0] = root.after(150, lambda m=mult: _deferred_save(m))
         root._reflowing = True
         try:
             rx, ry = _outer_xy(root)
@@ -395,19 +406,31 @@ def attach_normal_resize_grip(root):
             cur_r, cur_l = rx + rw + gap, rx
             ordered = [root] + sorted(children, key=lambda w: (0 if getattr(w, "_dock_state", {}).get("side") == "right" else 1, getattr(w, "_dock_state", {}).get("order", 1.0)))
             hwnds = []
+            child_hwnds = []
             u32 = None
             if sys.platform == "win32":
                 try:
                     import ctypes
+                    from ctypes import wintypes
                     u32 = ctypes.windll.user32
+                    EnumProc = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+                    def _collect_child(ch_hwnd, _lp):
+                        child_hwnds.append(ch_hwnd)
+                        return True
+                    cb = EnumProc(_collect_child)
                     for t in ordered:
                         h = u32.GetParent(t.winfo_id()) or t.winfo_id()
                         hwnds.append(h)
+                        u32.EnumChildWindows(h, cb, 0)
                         u32.SendMessageW(h, 0x000B, 0, 0)
+                    for ch_h in child_hwnds:
+                        u32.SendMessageW(ch_h, 0x000B, 0, 0)
                 except Exception:
                     u32 = None
             try:
                 scale_moves = []
+                t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
+                font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
                 for target in ordered:
                     tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
                     if target is root:
@@ -420,20 +443,11 @@ def attach_normal_resize_grip(root):
                         else:
                             tx = cur_r
                             cur_r += tw + gap
-                    t_comp = max(0.0, min(1.0, (1.0 - mult) / 0.20))
-                    font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if mult < 1.0 else mult
                     apply_dynamic_scale_factor(target, font_mult)
                     if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
                         root._apply_continuous_scale(mult)
                     elif target is not root:
                         _scale_child_layout(target, mult)
-                    def _redraw_bars(node):
-                        for ch in node.winfo_children():
-                            sb = getattr(ch, "_seg_bar", None)
-                            if sb is not None and callable(getattr(sb, "draw", None)):
-                                sb.draw()
-                            _redraw_bars(ch)
-                    _redraw_bars(target)
                     if target is not root:
                         target.pack_propagate(False)
                     target.minsize(tw, th)
@@ -458,8 +472,21 @@ def attach_normal_resize_grip(root):
                 if not batched:
                     for target, tx, ty, tw, th in scale_moves:
                         target.geometry(f"{tw}x{th}+{tx}+{ty}")
+                for target in ordered:
+                    def _redraw_bars(node):
+                        for ch in node.winfo_children():
+                            sb = getattr(ch, "_seg_bar", None)
+                            if sb is not None and callable(getattr(sb, "draw", None)):
+                                sb.draw()
+                            _redraw_bars(ch)
+                    _redraw_bars(target)
             finally:
                 if u32 is not None and hwnds:
+                    for ch_h in child_hwnds:
+                        try:
+                            u32.SendMessageW(ch_h, 0x000B, 1, 0)
+                        except Exception:
+                            pass
                     for h in hwnds:
                         try:
                             u32.SendMessageW(h, 0x000B, 1, 0)
@@ -467,9 +494,7 @@ def attach_normal_resize_grip(root):
                         except Exception:
                             pass
 
-
-            if True:
-                drag["last_font_m"] = mult
+            drag["last_font_m"] = mult
             grip.lift()
         finally:
             root._reflowing = False
