@@ -936,7 +936,7 @@ def choose_color():
 
     listbox.bind("<Double-Button-1>", lambda _e: _apply_selected(close_after=True))
 
-    apply_btn = tk.Button(action_row, text="Apply Color", command=lambda: _apply_selected(close_after=False))
+    apply_btn = tk.Button(action_row, text="Set Color", command=lambda: _apply_selected(close_after=False))
     style_push_button(apply_btn)
     apply_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
