@@ -850,6 +850,11 @@ def apply_main_window_layout(root, mult):
     if size_bar is not None:
         size_bar.canvas.configure(height=max(20, int(round(24 * m))))
         size_bar.draw()
+    lock_tip_pair = widgets.get("lock_tip_pair")
+    if lock_tip_pair is not None:
+        for ch in lock_tip_pair.winfo_children():
+            if ch.winfo_class() == "Label":
+                ch.configure(wraplength=max(220, int(round(330 * m))))
 
     btn_font = (fam, max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
     b_gap = max(2, int(round(4 * m)))

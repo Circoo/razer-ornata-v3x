@@ -712,8 +712,10 @@ def build_gui(
     lock_tip_pair = tk.Frame(status_body)
     lock_tip_lbl = tk.Label(
         lock_tip_pair,
-        text="Setup Required: Select GUI Size, then set Lock GUI ON.",
+        text="Select GUI Size below, then set Lock GUI to ON.",
         fg="#b45309",
+        wraplength=330,
+        justify="left",
         anchor="w",
     )
     lock_tip_lbl._is_warning_label = True
