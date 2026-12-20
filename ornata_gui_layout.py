@@ -815,7 +815,8 @@ def build_gui(
         _set_win_startup_enabled(True)
     win_startup_var = tk.BooleanVar(master=root, value=_startup_init)
     root.win_startup_var = win_startup_var
-    win_startup_var.trace_add("write", lambda *_: _set_win_startup_enabled(bool(win_startup_var.get())))
+    import threading
+    win_startup_var.trace_add("write", lambda *_: threading.Thread(target=_set_win_startup_enabled, args=(bool(win_startup_var.get()),), daemon=True).start())
     win_startup_check = None
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
@@ -829,7 +830,6 @@ def build_gui(
             text=" ",
             width=2,
             variable=win_startup_var,
-            command=lambda: _set_win_startup_enabled(bool(win_startup_var.get())),
             padx=0,
             pady=0,
             highlightthickness=0,
