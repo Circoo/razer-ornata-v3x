@@ -471,7 +471,10 @@ def apply_dynamic_scale_factor(win, mult):
                 _rescale_widgets(ch)
 
         _rescale_widgets(win)
-        apply_window_layout(win, COMPACT_TIER if mult < 0.72 else "Normal")
+        _wl_tier = COMPACT_TIER if mult < 0.72 else "Normal"
+        if getattr(win, "_last_window_layout_tier", None) != _wl_tier:
+            win._last_window_layout_tier = _wl_tier
+            apply_window_layout(win, _wl_tier)
     except Exception:
         pass
 
@@ -753,7 +756,17 @@ class SegmentedBar:
         fam, base_sz = get_toggle_bar_font(c)
         longest = max((str(x) for x in self.options), key=len, default="")
         sz = base_sz
-        while sz > 6 and tkfont.Font(family=fam, size=sz).measure(longest) > (seg_w - 6):
+        _fcache = getattr(c.winfo_toplevel(), "_seg_font_cache", None)
+        if _fcache is None:
+            _fcache = {}
+            c.winfo_toplevel()._seg_font_cache = _fcache
+        while sz > 6:
+            fobj = _fcache.get((fam, sz))
+            if fobj is None:
+                fobj = tkfont.Font(family=fam, size=sz)
+                _fcache[(fam, sz)] = fobj
+            if fobj.measure(longest) <= (seg_w - 6):
+                break
             sz -= 1
         for idx, label in enumerate(self.options):
             c.create_text(
@@ -824,7 +837,8 @@ def apply_main_window_layout(root, mult):
     m = max(0.54, min(1.80, float(mult)))
     t_comp = max(0.0, min(1.0, (1.0 - m) / 0.20))
     font_mult = (1.0 - (1.0 - COMPACT_FACTORS["font"]) * t_comp) if m < 1.0 else m
-    apply_dynamic_scale_factor(root, font_mult)
+    if not getattr(root, "_skip_dup_dyn_scale", False):
+        apply_dynamic_scale_factor(root, font_mult)
 
     fam = getattr(root, "_cached_ui_fam", None) or _pick_ui_font_family(root)
     widgets = getattr(root, "_layout_refs", {})

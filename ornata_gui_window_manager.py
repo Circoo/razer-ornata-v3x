@@ -445,7 +445,11 @@ def attach_normal_resize_grip(root):
                             cur_r += tw + gap
                     apply_dynamic_scale_factor(target, font_mult)
                     if target is root and callable(getattr(root, "_apply_continuous_scale", None)):
-                        root._apply_continuous_scale(mult)
+                        root._skip_dup_dyn_scale = True
+                        try:
+                            root._apply_continuous_scale(mult)
+                        finally:
+                            root._skip_dup_dyn_scale = False
                     elif target is not root:
                         _scale_child_layout(target, mult)
                     if target is not root:
