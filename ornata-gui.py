@@ -341,26 +341,25 @@ def set_caps_lock(value):
 def set_scroll_lock(value):
     set_lock_state("scroll", bool(int(float(value))))
 
+_last_lock_states = {"num": None, "caps": None, "scroll": None}
+
 def update_lock_states():
     global updating_controls
 
     states = read_lock_states()
 
-    updating_controls = True
+    if states != _last_lock_states:
+        updating_controls = True
+        if states["num"] != _last_lock_states["num"]:
+            num_lock_slider.set(1 if states["num"] else 0)
+        if states["caps"] != _last_lock_states["caps"]:
+            caps_lock_slider.set(1 if states["caps"] else 0)
+        if states["scroll"] != _last_lock_states["scroll"]:
+            scroll_lock_slider.set(1 if states["scroll"] else 0)
+        _last_lock_states.update(states)
+        updating_controls = False
 
-    num_lock_slider.set(
-        1 if states["num"] else 0
-    )
-
-    caps_lock_slider.set(
-        1 if states["caps"] else 0
-    )
-
-    scroll_lock_slider.set(
-        1 if states["scroll"] else 0
-    )
-
-    updating_controls = False
+    root.after(250, update_lock_states)
 
 def set_backlight(enabled):
     global backlight_state
