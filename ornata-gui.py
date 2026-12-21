@@ -462,14 +462,15 @@ def set_color():
     if color_name.casefold() in colors_db:
         color_entry.insert(0, color_name)
 
-    status_var.set(
-        f"Color set to {hex_color}"
-    )
-
     update_status_color(
         int(r, 16),
         int(g, 16),
         int(b, 16)
+    )
+
+    _resolved_name = (color_value_var.get() or color_name or hex_color).strip()
+    status_var.set(
+        f"Color set to {_resolved_name}"
     )
 
     root.focus_set()
