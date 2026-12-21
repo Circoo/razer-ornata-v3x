@@ -5,10 +5,19 @@ if os.name == "nt":
     _u32 = ctypes.windll.user32
     _mtx = _k32.CreateMutexW(None, True, "Local\\RazerOrnataGuiSingleInstance")
     if _k32.GetLastError() == 183:
-        hwnd = _u32.FindWindowW(None, "Razer Ornata V3 X")
-        if hwnd:
-            _u32.ShowWindow(hwnd, 9)
-            _u32.SetForegroundWindow(hwnd)
+        from ctypes import wintypes
+        _u32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+        _u32.FindWindowW.restype = wintypes.HWND
+        _u32.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        _u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        _u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        for _title in ("Razer Ornata V3 X - Custom Effects", "Razer Ornata V3 X - Macros", "Razer Ornata V3 X"):
+            hwnd = _u32.FindWindowW(None, _title)
+            if hwnd:
+                _u32.ShowWindow(hwnd, 9)
+                _u32.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0040)
+                _u32.SetWindowPos(hwnd, wintypes.HWND(-2), 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0010)
+                _u32.SetForegroundWindow(hwnd)
         sys.exit(0)
 
     _orig = socket.socket

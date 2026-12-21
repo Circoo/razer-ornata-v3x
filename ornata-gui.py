@@ -1,6 +1,3 @@
-import os
-if os.name == 'nt':
-    import sitecustomize  # noqa: F401
 #!/usr/bin/env python3
 
 import os
@@ -1436,9 +1433,9 @@ if "--minimized" not in sys.argv:
     _sy = max(0, (root.winfo_screenheight() - _rh) // 2)
     root.geometry(f"+{_sx}+{_sy}")
     root.deiconify()
-    root.update_idletasks()
-    root.after(120, _bring_to_front)
-    root.after(450, _bring_to_front)
-    root.after(850, _bring_to_front)
+    root.update()
+    _bring_to_front()
+    root.after(200, _bring_to_front)
+    root.after(600, _bring_to_front)
 
 root.mainloop()
