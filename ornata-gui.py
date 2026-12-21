@@ -453,6 +453,7 @@ def set_color():
         status_var.set(
             f"Setting color to {hex_color}..."
         )
+        stop_effect()
         stop_palette()
         root.update_idletasks()
 

@@ -65,6 +65,11 @@ def set_effect(
     stop_palette
 ):
     stop_effect()
+    try:
+        from ornata_gui_custom_effects_ui import clear_saved_custom_effect
+        clear_saved_custom_effect()
+    except Exception:
+        pass
 
     if effect == "Static":
         r = current_color[1:3]
