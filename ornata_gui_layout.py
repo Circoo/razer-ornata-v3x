@@ -744,33 +744,9 @@ def build_gui(
         command=_on_gui_size_selected
     )
 
+    from ornata_gui_theme import create_right_checkbox
     fn_hotkeys_var = tk.BooleanVar(value=False)
     root.fn_hotkeys_var = fn_hotkeys_var
-
-    def _make_uniform_chk(parent, label_text, var):
-        row = tk.Frame(parent)
-        lbl = tk.Label(row, text=label_text, cursor="hand2")
-        lbl.pack(side="left")
-        box = tk.Checkbutton(
-            row,
-            text=" ",
-            width=1,
-            variable=var,
-            padx=0,
-            pady=0,
-            highlightthickness=0,
-            takefocus=False,
-        )
-        box.pack(side="right", padx=(4, 0))
-        lbl.bind("<Button-1>", lambda _e, b=box: b.invoke())
-        return row
-
-    fn_setup_row = _make_uniform_chk(
-        lock_tip_pair,
-        "Fn hotkeys (F1-F12, Off recommended)",
-        fn_hotkeys_var,
-    )
-    fn_setup_row.pack(side="top", anchor="e", pady=(8, 2))
 
     status_row = tk.Frame(root)
 
@@ -858,12 +834,21 @@ def build_gui(
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
+    setup_checkbox_specs = [
+        ("Fn hotkeys (F1-F12, Off recommended)", fn_hotkeys_var, "fn_hotkeys"),
+    ]
     if sys.platform == "win32":
-        win_startup_check = _make_uniform_chk(lock_tip_pair, "Windows startup", win_startup_var)
-        win_startup_check.pack(side="top", anchor="e", pady=(2, 2))
+        setup_checkbox_specs.append(("Windows startup", win_startup_var, "win_startup"))
+    setup_checkbox_specs.append(("Tray on Exit", minimize_to_tray_var, "tray_exit"))
 
-    minimize_to_tray_check = _make_uniform_chk(lock_tip_pair, "Tray on Exit", minimize_to_tray_var)
-    minimize_to_tray_check.pack(side="top", anchor="e", pady=(2, 0))
+    setup_checkbox_rows = {}
+    for idx, (lbl_txt, var_obj, key_name) in enumerate(setup_checkbox_specs):
+        row_w, _, _ = create_right_checkbox(lock_tip_pair, lbl_txt, var_obj, tier=_tier)
+        row_w.pack(side="top", anchor="e", pady=(8 if idx == 0 else 2, 2))
+        setup_checkbox_rows[key_name] = row_w
+
+    win_startup_check = setup_checkbox_rows.get("win_startup")
+    minimize_to_tray_check = setup_checkbox_rows.get("tray_exit")
 
     _normal_status_rows = (color_pair, color_distance_pair, device_pair, effect_pair, speed_role_pair, macro_pair)
 
