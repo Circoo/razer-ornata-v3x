@@ -36,7 +36,6 @@ from ornata_gui_window_manager import (
     attach_normal_resize_grip,
     bind_proportional_resize,
     bring_window_to_front,
-    get_scaled_window_size,
     get_window_size,
     load_gui_window_state,
     save_gui_window_state,
@@ -60,3 +59,4 @@ def bring_app_group_to_front(root):
     for w in list(getattr(root, "_docked_children", [])):
         bring_window_to_front(w)
     bring_window_to_front(root)
+from ornata_gui_utils import get_scaled_window_size

@@ -1,6 +1,8 @@
 import os
 import re
 import socket
+if os.name == "nt" and not hasattr(socket, "AF_UNIX"):
+    import sitecustomize  # noqa: F401
 import subprocess
 import time
 import tkinter as tk

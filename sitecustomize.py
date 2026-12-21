@@ -1,6 +1,7 @@
 ﻿import builtins, ctypes, os, socket, subprocess, sys
 
-if os.name == "nt":
+if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
+    sys._ornata_sitecustomize_loaded = True
     _k32 = ctypes.windll.kernel32
     _u32 = ctypes.windll.user32
     _mtx = _k32.CreateMutexW(None, True, "Local\\RazerOrnataGuiSingleInstance")
