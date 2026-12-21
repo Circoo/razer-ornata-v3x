@@ -180,6 +180,24 @@ def bind_proportional_resize(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT):
 
     win.bind("<Configure>", _on_cfg, add="+")
 
+def bring_window_to_front(win):
+    try:
+        if not win.winfo_exists():
+            return
+        if win.master is None and "--minimized" in sys.argv and not getattr(win, "_user_restored", False):
+            return
+        win.deiconify()
+        win.lift()
+        win.attributes("-topmost", True)
+        win.focus_force()
+        if sys.platform == "win32":
+            import ctypes
+            hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+            ctypes.windll.user32.SetForegroundWindow(hwnd)
+        win.after(150, lambda w=win: w.attributes("-topmost", False) if w.winfo_exists() else None)
+    except Exception:
+        pass
+
 def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
     from ornata_gui_theme import is_compact_mode
     compact = is_compact_mode(tier)
@@ -213,6 +231,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     win.minsize(w, h)
     win.maxsize(w, h)
     win.resizable(False, False)
+    win.after(60, lambda w=win: bring_window_to_front(w))
     return w, h
 
 def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
@@ -348,6 +367,7 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         root._dock_reflow = _reflow_all
         _reflow_all()
         child.after(120, _reflow_all)
+        child.after(140, lambda c=child: bring_window_to_front(c))
         child.after(350, lambda: state.update({"ready": True}))
 
     child.after(20, _init_dock)

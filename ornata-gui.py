@@ -1274,20 +1274,10 @@ def _on_device_reconnected():
         root._resume_custom_fn()
 
 def _bring_to_front():
-    if "--minimized" in sys.argv:
-        return
-    try:
-        root.deiconify()
-        root.lift()
-        root.attributes("-topmost", True)
-        root.focus_force()
-        if sys.platform == "win32":
-            import ctypes
-            hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
-            ctypes.windll.user32.SetForegroundWindow(hwnd)
-        root.after(150, lambda: root.attributes("-topmost", False))
-    except Exception:
-        pass
+    from ornata_gui_window_manager import bring_window_to_front
+    bring_window_to_front(root)
+    for w in getattr(root, "_docked_children", []):
+        bring_window_to_front(w)
 
 def sync_device_status():
     global _device_poll_busy
