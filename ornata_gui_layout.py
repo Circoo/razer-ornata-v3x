@@ -725,15 +725,14 @@ def build_gui(
 
     lock_tip_lbl = tk.Label(
         lock_tip_pair,
-        text="Select GUI Size and Fn hotkeys below, then set Lock GUI to ON.",
+        text="Select GUI Size & Fn hotkeys, then set Lock GUI ON.",
         fg="#b45309",
-        wraplength=330,
-        justify="left",
+        font=(_pick_ui_font_family(root), 8 if _tier in ("Very Small", "Small") else 9),
         anchor="w",
     )
     lock_tip_lbl._is_warning_label = True
+    lock_tip_lbl._base_font_size = 8 if _tier in ("Very Small", "Small") else 9
     lock_tip_lbl.pack(side="top", fill="x", pady=(0, 4))
-    lock_tip_pair.bind("<Configure>", lambda e, l=lock_tip_lbl: l.configure(wraplength=max(200, e.width - 8)), add="+")
 
     size_box = tk.Frame(lock_tip_pair)
     size_box.pack(side="top", fill="x")
