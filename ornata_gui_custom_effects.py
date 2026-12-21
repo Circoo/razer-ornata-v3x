@@ -6,6 +6,7 @@ from pathlib import Path
 
 from ornata_gui_device import run_backend
 from ornata_gui_typing import apply_typing
+from ornata_gui_signal import get_morse_unit_sec, usb_settle
 from ornata_gui_audio import AUDIO_STOP, apply_audio_reactive, stop_audio_reactive
 from ornata_gui_wow_themes import get_wow_theme
 
@@ -562,17 +563,7 @@ def _morse_wait_until(deadline):
     return not MORSE_STOP.wait(remaining)
 
 def _morse_worker(message, color, speed, previous_backlight):
-    speed_units = {
-        "Slow": 250,
-        "Normal": 125,
-        "Fast": 100,
-        "Very Fast": 75,
-    }
-
-    unit = speed_units.get(
-        speed,
-        200
-    ) / 1000.0
+    unit = get_morse_unit_sec(speed)
 
     words = message.upper().split()
 
@@ -604,7 +595,7 @@ def _morse_worker(message, color, speed, previous_backlight):
                         if not _set_morse_color(color):
                             return
 
-                        if not _morse_sleep(0.003):
+                        if not usb_settle(MORSE_STOP):
                             return
 
                         duration = (

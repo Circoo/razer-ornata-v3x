@@ -1,15 +1,7 @@
 import re
 
 from ornata_gui_device import run_backend
-
-
-TYPING_SPEED_FLASH_MS = {
-    "Very Slow": 250,
-    "Slow": 175,
-    "Normal": 100,
-    "Fast": 60,
-    "Very Fast": 30,
-}
+from ornata_gui_signal import SIGNAL_SPEED_FLASH_MS as TYPING_SPEED_FLASH_MS
 
 
 def apply_typing(

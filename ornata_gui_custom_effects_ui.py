@@ -824,13 +824,18 @@ def open_custom_effects(
             elif index >= len(speed_modes):
                 index = len(speed_modes) - 1
 
-            stop_effect()
-
             morse_speed_var.set(
                 speed_modes[index]
             )
 
             draw_morse_speed()
+            build_generator_info()
+            if auto_apply_var.get():
+                apply_selected_effect()
+                status_var.set(f"Speed: {speed_modes[index]}")
+            else:
+                stop_effect()
+                status_var.set(f"Speed: {speed_modes[index]} ? click Start")
             save_current_settings()
 
         speed_canvas.bind(

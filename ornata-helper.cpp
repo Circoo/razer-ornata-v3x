@@ -5,6 +5,7 @@
 #include "themes/wow-combat.h"
 #include "themes/lifecycle.h"
 #include "helper/device.h"
+#include "helper/signal_response.h"
 #include "evdev.h"
 #include "helper/macro.h"
 
@@ -366,9 +367,7 @@ static void typing_input_worker()
 static void typing_lighting_worker()
 {
     bool flash_active = false;
-    unsigned long long last_usb_send_ms = 0;
-    uint8_t last_sent_r = 255, last_sent_g = 255, last_sent_b = 255;
-    bool has_last_sent = false;
+    ornata_signal::FramePacer pacer;
 
     uint8_t cached_base_r = typing_r, cached_base_g = typing_g, cached_base_b = typing_b;
     std::string cached_mode = typing_mode;
@@ -382,66 +381,61 @@ static void typing_lighting_worker()
         if (cached_mode == "-60") target_shift = -60.0;
         else if (cached_mode == "-30") target_shift = -30.0;
         else if (cached_mode == "+30") target_shift = 30.0;
+        // Index 0 is dimmed idle base (35%) so peak flash (index 32, 100% + hue shift) pops like Morse
         for (int i = 0; i <= 32; ++i) {
-            const double shift = target_shift * (static_cast<double>(i) / 32.0);
-            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, shift, lut_r[i], lut_g[i], lut_b[i]);
+            const double t = static_cast<double>(i) / 32.0;
+            const double scale = 0.35 + 0.65 * t;
+            uint8_t hr = cached_base_r, hg = cached_base_g, hb = cached_base_b;
+            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, target_shift * t, hr, hg, hb);
+            lut_r[i] = static_cast<uint8_t>(hr * scale + 0.5);
+            lut_g[i] = static_cast<uint8_t>(hg * scale + 0.5);
+            lut_b[i] = static_cast<uint8_t>(hb * scale + 0.5);
         }
     };
     rebuild_lut();
 
-    auto send_if_changed = [&](uint8_t r, uint8_t g, uint8_t b, bool force) {
-        if (!force && has_last_sent && r == last_sent_r && g == last_sent_g && b == last_sent_b) {
-            return;
-        }
-        set_custom_frame(r, g, b);
-        last_sent_r = r;
-        last_sent_g = g;
-        last_sent_b = b;
-        has_last_sent = true;
-        last_usb_send_ms = typing_now_ms();
-    };
-
     while (!typing_stop_requested) {
         if (cached_base_r != typing_r || cached_base_g != typing_g || cached_base_b != typing_b || cached_mode != typing_mode) {
             rebuild_lut();
-            has_last_sent = false;
+            pacer.reset();
         }
 
         const bool requested = typing_flash.load();
         const bool retrigger = typing_retrigger.exchange(false);
-        const unsigned long long now = typing_now_ms();
+        const unsigned long long now = ornata_signal::now_ms();
+        const auto timing = ornata_signal::get_speed_timing(typing_flash_ms.load());
 
         if (requested && (!flash_active || retrigger)) {
-            if (!flash_active || (now - last_usb_send_ms) >= 12) {
-                send_if_changed(lut_r[32], lut_g[32], lut_b[32], !flash_active);
+            if (!flash_active || pacer.ready(now, timing.min_usb_gap_ms)) {
+                if (flash_active && retrigger) {
+                    pacer.send(lut_r[0], lut_g[0], lut_b[0], true, timing.settle_us, set_custom_frame);
+                }
+                pacer.send(lut_r[32], lut_g[32], lut_b[32], true, timing.settle_us, set_custom_frame);
             } else {
                 typing_retrigger = true;
             }
             flash_active = true;
         } else if (flash_active && requested) {
-            const unsigned int fms = typing_flash_ms.load();
-            const unsigned int hue_duration_ms = (fms < 50) ? 50 : fms;
-            const unsigned int hue_peak_hold_ms = (fms < 50) ? 30 : 60;
             const unsigned long long start = typing_animation_start_ms.load();
             const unsigned long long elapsed = (now >= start) ? (now - start) : 0;
 
-            if (elapsed >= hue_peak_hold_ms + hue_duration_ms) {
-                send_if_changed(lut_r[0], lut_g[0], lut_b[0], false);
+            if (elapsed >= timing.hold_ms + timing.decay_ms) {
+                pacer.send(lut_r[0], lut_g[0], lut_b[0], false, timing.settle_us, set_custom_frame);
                 typing_flash = false;
                 flash_active = false;
-            } else if ((now - last_usb_send_ms) >= 24) {
+            } else if (pacer.ready(now, timing.min_usb_gap_ms * 2)) {
                 int idx = 32;
-                if (elapsed > hue_peak_hold_ms) {
-                    const double progress = static_cast<double>(elapsed - hue_peak_hold_ms) / static_cast<double>(hue_duration_ms);
+                if (elapsed > timing.hold_ms) {
+                    const double progress = static_cast<double>(elapsed - timing.hold_ms) / static_cast<double>(timing.decay_ms);
                     const double pulse = std::sin((1.0 - (progress > 1.0 ? 1.0 : progress)) * (M_PI / 2.0));
                     idx = static_cast<int>(pulse * 32.0 + 0.5);
                     if (idx < 0) idx = 0;
                     if (idx > 32) idx = 32;
                 }
-                send_if_changed(lut_r[idx], lut_g[idx], lut_b[idx], false);
+                pacer.send(lut_r[idx], lut_g[idx], lut_b[idx], false, timing.settle_us, set_custom_frame);
             }
         } else if (flash_active && !requested) {
-            send_if_changed(lut_r[0], lut_g[0], lut_b[0], false);
+            pacer.send(lut_r[0], lut_g[0], lut_b[0], false, timing.settle_us, set_custom_frame);
             flash_active = false;
         }
 
@@ -451,12 +445,8 @@ static void typing_lighting_worker()
         });
     }
 
-    if (flash_active ||
-        typing_previous_brightness_valid) {
-
-        set_brightness(
-            typing_previous_brightness
-        );
+    if (flash_active || typing_previous_brightness_valid) {
+        set_brightness(typing_previous_brightness);
     }
 
     typing_flash = false;
