@@ -34,11 +34,13 @@ static bool execute_report_index(
 
     RazerReport report = request;
 
-    std::printf(
-        "SEND %s: class=0x%02x command=0x%02x\n",
-        ORNATA_DEVICE.c_str(),
-        report.command_class,
-        report.command_id);
+    if (!(report.command_class == 0x0f && report.command_id == 0x03)) {
+        std::printf(
+            "SEND %s: class=0x%02x command=0x%02x\n",
+            ORNATA_DEVICE.c_str(),
+            report.command_class,
+            report.command_id);
+    }
 
     if (!razer_send_report(fd, report, set_index)) {
         std::fprintf(

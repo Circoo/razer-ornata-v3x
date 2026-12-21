@@ -3,7 +3,7 @@ import re, sys, time
 
 MAIN_BASE_WIDTH = 396
 MACROS_BASE_WIDTH = 396
-BASE_HEIGHT = 770
+BASE_HEIGHT = 795
 COMPACT_TIER = "Very Small"
 COMPACT_SCALE = 0.68
 COMPACT_FACTORS = {"window_w": 0.80, "window_h": 0.785, "font": 0.72, "padding": 0.50}

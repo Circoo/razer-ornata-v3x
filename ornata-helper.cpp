@@ -376,9 +376,15 @@ static void typing_lighting_worker()
             typing_retrigger.exchange(false);
 
         if (requested && (!flash_active || retrigger)) {
+            double peak_shift = 60.0;
+            if (typing_mode == "-60") peak_shift = -60.0;
+            else if (typing_mode == "-30") peak_shift = -30.0;
+            else if (typing_mode == "+30") peak_shift = 30.0;
+
             uint8_t flash_r = typing_r;
             uint8_t flash_g = typing_g;
             uint8_t flash_b = typing_b;
+            typing_hue_shift(typing_r, typing_g, typing_b, peak_shift, flash_r, flash_g, flash_b);
 
             set_custom_frame(
                 flash_r,
@@ -396,8 +402,13 @@ static void typing_lighting_worker()
             const unsigned long long now =
                 typing_now_ms();
 
+#ifdef _WIN32
+            const unsigned int step_interval_ms = 45;
+#else
+            const unsigned int step_interval_ms = 30;
+#endif
             if (last_hue_update_ms == 0 ||
-                now >= last_hue_update_ms + 30) {
+                now >= last_hue_update_ms + step_interval_ms) {
                 const unsigned int hue_duration_ms =
                     typing_flash_ms.load() < 50
                         ? 50
@@ -410,51 +421,19 @@ static void typing_lighting_worker()
                     now - start;
 
                 const unsigned int hue_peak_hold_ms =
-                    100;
+                    typing_flash_ms.load() < 50 ? 35 : 65;
 
                 double pulse;
 
-                if (elapsed <= hue_duration_ms) {
-                    double progress =
-                        static_cast<double>(
-                            elapsed
-                        ) /
-                        static_cast<double>(
-                            hue_duration_ms
-                        );
-
-                    if (progress < 0.0)
-                        progress = 0.0;
-
-                    if (progress > 1.0)
-                        progress = 1.0;
-
-                    pulse =
-                        std::sin(
-                            progress *
-                            (M_PI / 2.0)
-                        );
-
-                } else if (
-                    elapsed <=
-                    hue_duration_ms +
-                    hue_peak_hold_ms
-                ) {
+                if (elapsed <= hue_peak_hold_ms) {
                     pulse = 1.0;
-
                 } else {
                     const unsigned long long fall_elapsed =
-                        elapsed -
-                        hue_duration_ms -
-                        hue_peak_hold_ms;
+                        elapsed - hue_peak_hold_ms;
 
                     double progress =
-                        static_cast<double>(
-                            fall_elapsed
-                        ) /
-                        static_cast<double>(
-                            hue_duration_ms
-                        );
+                        static_cast<double>(fall_elapsed) /
+                        static_cast<double>(hue_duration_ms);
 
                     if (progress < 0.0)
                         progress = 0.0;
@@ -525,12 +504,11 @@ static void typing_lighting_worker()
                         : typing_flash_ms.load();
 
                 const unsigned int hue_peak_hold_ms =
-                    100;
+                    typing_flash_ms.load() < 50 ? 35 : 65;
 
                 animation_finished =
                     now >=
                     start +
-                    hue_duration_ms +
                     hue_peak_hold_ms +
                     hue_duration_ms;
 
@@ -620,6 +598,11 @@ static bool start_typing_listener()
         typing_running = true;
         typing_input_worker();
     });
+
+#ifdef _WIN32
+    SetThreadPriority(typing_lighting_thread.native_handle(), THREAD_PRIORITY_HIGHEST);
+    SetThreadPriority(typing_thread.native_handle(), THREAD_PRIORITY_HIGHEST);
+#endif
 
     return true;
 }
@@ -2732,8 +2715,15 @@ static void set_fn_hotkeys_enabled(bool en) { std::lock_guard<std::mutex> lk(fn_
 #else
 static void set_fn_hotkeys_enabled(bool en) { win32_set_fn_hotkeys_enabled(en); }
 #endif
+#ifdef _WIN32
+extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
+#endif
+
 int main(int argc, char** argv)
 {
+#ifdef _WIN32
+    timeBeginPeriod(1);
+#endif
     int lock_fd = open(
         "/var/run/razer-ornata-helper.lock",
         O_CREAT | O_RDWR,

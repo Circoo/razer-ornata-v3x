@@ -1181,28 +1181,38 @@ if game_led is not None:
     )
     game_led_state = game_led
 
+import threading as _bg_threading
+_game_led_busy = False
+
 def sync_game_led():
-    global game_led_state
-    global updating_controls
-    if time.monotonic() < game_led_sync_after:
-        root.after(1500, sync_game_led)
+    global _game_led_busy
+    if time.monotonic() < game_led_sync_after or _game_led_busy or not fn_hotkeys_var.get():
+        root.after(2500, sync_game_led)
         return
-    try:
-        led = read_game_led(silent=True)
-        if led is not None and led != game_led_state:
-            game_led_state = led
-            updating_controls = True
-            game_led_slider.set(1 if led else 0)
-            updating_controls = False
-            update_toggle_status(
-                f"Game LED: {'ON' if led else 'OFF'}"
-            )
-    except Exception:
-        pass
-    root.after(1500, sync_game_led)
+    _game_led_busy = True
+    def _worker():
+        global game_led_state, updating_controls, _game_led_busy
+        try:
+            led = read_game_led(silent=True)
+            if led is not None and led != game_led_state:
+                def _apply(val=led):
+                    global game_led_state, updating_controls
+                    game_led_state = val
+                    updating_controls = True
+                    game_led_slider.set(1 if val else 0)
+                    updating_controls = False
+                    update_toggle_status(f"Game LED: {'ON' if val else 'OFF'}")
+                root.after(0, _apply)
+        except Exception:
+            pass
+        finally:
+            _game_led_busy = False
+    _bg_threading.Thread(target=_worker, daemon=True).start()
+    root.after(2500, sync_game_led)
 
 device_fail_count = 0
 _device_was_disconnected = False
+_device_poll_busy = False
 
 def _on_device_reconnected():
     try:
@@ -1215,20 +1225,34 @@ def _on_device_reconnected():
         root._resume_custom_fn()
 
 def sync_device_status():
-    global device_fail_count, _device_was_disconnected
-    if check_device_connected():
-        was_disc = _device_was_disconnected or (device_fail_count > 0)
-        device_fail_count = 0
-        _device_was_disconnected = False
-        device_value_var.set("Connected (Razer Ornata V3 X)")
-        if was_disc:
-            root.after(350, _on_device_reconnected)
-    else:
-        device_fail_count += 1
-        _device_was_disconnected = True
-        if device_fail_count >= 2:
-            device_value_var.set("Disconnected")
-    root.after(2000, sync_device_status)
+    global _device_poll_busy
+    if _device_poll_busy:
+        root.after(3000, sync_device_status)
+        return
+    _device_poll_busy = True
+    def _worker():
+        global device_fail_count, _device_was_disconnected, _device_poll_busy
+        try:
+            ok = check_device_connected()
+            def _apply(connected=ok):
+                global device_fail_count, _device_was_disconnected
+                if connected:
+                    was_disc = _device_was_disconnected or (device_fail_count > 0)
+                    device_fail_count = 0
+                    _device_was_disconnected = False
+                    device_value_var.set("Connected (Razer Ornata V3 X)")
+                    if was_disc:
+                        root.after(350, _on_device_reconnected)
+                else:
+                    device_fail_count += 1
+                    _device_was_disconnected = True
+                    if device_fail_count >= 2:
+                        device_value_var.set("Disconnected")
+            root.after(0, _apply)
+        finally:
+            _device_poll_busy = False
+    _bg_threading.Thread(target=_worker, daemon=True).start()
+    root.after(3000, sync_device_status)
 
 update_lock_states()
 sync_device_status()

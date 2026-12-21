@@ -324,10 +324,9 @@ uint8_t razer_calculate_crc(const RazerReport& r) {
 
 static std::vector<std::string> candidate_paths(uint16_t idx) {
     std::vector<std::string> out;
-    const auto& primary = (idx == 1) ? g_mi01_paths : g_mi02_paths;
-    const auto& secondary = (idx == 1) ? g_mi02_paths : g_mi01_paths;
-    out.insert(out.end(), primary.begin(), primary.end());
-    out.insert(out.end(), secondary.begin(), secondary.end());
+    out.insert(out.end(), g_mi02_paths.begin(), g_mi02_paths.end());
+    out.insert(out.end(), g_mi01_paths.begin(), g_mi01_paths.end());
+    (void)idx;
     return out;
 }
 

@@ -7,6 +7,7 @@
 #include <deque>
 #include <mutex>
 #include <thread>
+#include <vector>
 
 static std::mutex g_mu;
 static std::condition_variable g_cv;
@@ -15,9 +16,8 @@ static std::atomic<bool> g_run{false};
 static DWORD g_tid = 0;
 static std::thread g_thr;
 
-static uint16_t win_scan_to_evdev(DWORD scan, DWORD flags)
+static uint16_t win_scan_to_evdev(DWORD scan, bool ext)
 {
-    const bool ext = (flags & LLKHF_EXTENDED) != 0;
     if (!ext) {
         return static_cast<uint16_t>(scan);
     }
@@ -68,43 +68,51 @@ static void evdev_to_win_scan(uint16_t code, WORD& scan, DWORD& flags)
     }
 }
 
+static LRESULT CALLBACK raw_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
+{
+    if (msg == WM_INPUT) {
+        UINT sz = 0;
+        GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, nullptr, &sz, sizeof(RAWINPUTHEADER));
+        if (sz > 0 && sz <= 256) {
+            alignas(8) uint8_t buf[256];
+            if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, buf, &sz, sizeof(RAWINPUTHEADER)) == sz) {
+                const auto* raw = reinterpret_cast<const RAWINPUT*>(buf);
+                if (raw->header.dwType == RIM_TYPEKEYBOARD) {
+                    const RAWKEYBOARD& rk = raw->data.keyboard;
+                    if ((rk.Flags & RI_KEY_E1) == 0 && rk.MakeCode != 0) {
+                        const bool ext = (rk.Flags & RI_KEY_E0) != 0;
+                        const uint16_t ev_code = win_scan_to_evdev(rk.MakeCode, ext);
+                        if (ev_code != 0 && ev_code != 67) {
+                            EvdevEvent ev{};
+                            ev.type = 1;
+                            ev.code = ev_code;
+                            ev.value = (rk.Flags & RI_KEY_BREAK) ? 0 : 1;
+                            {
+                                std::lock_guard<std::mutex> lk(g_mu);
+                                if (g_q.size() < 256) {
+                                    g_q.push_back(ev);
+                                }
+                            }
+                            g_cv.notify_one();
+                        }
+                    }
+                }
+            }
+        }
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+
 static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
 {
     if (code == HC_ACTION) {
         const auto* kb = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
-        if ((kb->flags & LLKHF_INJECTED) != 0) {
-            return CallNextHookEx(nullptr, code, wp, lp);
-        }
-
-        EvdevEvent ev{};
-        ev.type = 1;
-        ev.code = static_cast<uint16_t>(kb->scanCode);
-        ev.code = win_scan_to_evdev(kb->scanCode, kb->flags);
-
-        if (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) {
-            ev.value = 1;
-        } else if (wp == WM_KEYUP || wp == WM_SYSKEYUP) {
-            ev.value = 0;
-        } else {
-            return CallNextHookEx(nullptr, code, wp, lp);
-        }
-
-        if (ev.code == 0 || ev.code == 67) {
-            return CallNextHookEx(nullptr, code, wp, lp);
-        }
-        if (ev.code == 0 || ev.code == 67) {
-            return CallNextHookEx(nullptr, code, wp, lp);
-        }
-        {
-            std::lock_guard<std::mutex> lk(g_mu);
-            if (g_q.size() < 256) {
-                g_q.push_back(ev);
+        if ((kb->flags & LLKHF_INJECTED) == 0) {
+            const uint16_t ev_code = win_scan_to_evdev(kb->scanCode, (kb->flags & LLKHF_EXTENDED) != 0);
+            if (macro_is_trigger_code(ev_code)) {
+                return 1;
             }
-        }
-        g_cv.notify_one();
-
-        if (macro_is_trigger_code(ev.code)) {
-            return 1;
         }
     }
     return CallNextHookEx(nullptr, code, wp, lp);
@@ -114,12 +122,23 @@ static void hook_loop()
 {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
     g_tid = GetCurrentThreadId();
-    HHOOK hk = SetWindowsHookExW(
-        WH_KEYBOARD_LL,
-        kb_proc,
-        GetModuleHandleW(nullptr),
-        0
-    );
+
+    WNDCLASSW wc{};
+    wc.lpfnWndProc = raw_wnd_proc;
+    wc.hInstance = GetModuleHandleW(nullptr);
+    wc.lpszClassName = L"RazerOrnataRawInputSink";
+    RegisterClassW(&wc);
+
+    HWND hwnd = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);
+    RAWINPUTDEVICE rid{};
+    rid.usUsagePage = 0x01;
+    rid.usUsage = 0x06;
+    rid.dwFlags = RIDEV_INPUTSINK;
+    rid.hwndTarget = hwnd;
+    RegisterRawInputDevices(&rid, 1, sizeof(rid));
+
+    HHOOK hk = SetWindowsHookExW(WH_KEYBOARD_LL, kb_proc, GetModuleHandleW(nullptr), 0);
+
     MSG msg{};
     while (g_run.load() && GetMessageW(&msg, nullptr, 0, 0) > 0) {
         TranslateMessage(&msg);
@@ -128,6 +147,9 @@ static void hook_loop()
     if (hk) {
         UnhookWindowsHookEx(hk);
     }
+    if (hwnd) {
+        DestroyWindow(hwnd);
+    }
 }
 
 std::vector<std::string> find_evdev_devices_by_name(const std::string&)
@@ -135,13 +157,23 @@ std::vector<std::string> find_evdev_devices_by_name(const std::string&)
     return {"WIN32_KB"};
 }
 
+static std::once_flag g_sink_once;
+static std::atomic<bool> g_sink_active{false};
+
 std::vector<EvdevDevice> open_evdev_devices(const std::vector<std::string>& p)
 {
     if (p.empty()) {
         return {};
     }
-    if (!g_run.exchange(true)) {
+    std::call_once(g_sink_once, [] {
+        g_run.store(true);
         g_thr = std::thread(hook_loop);
+        g_thr.detach();
+    });
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        g_q.clear();
+        g_sink_active.store(true);
     }
     return {{1, "WIN32_KB"}};
 }
@@ -178,14 +210,9 @@ bool wait_for_evdev_event(
 void close_evdev_devices(std::vector<EvdevDevice>& d)
 {
     d.clear();
-    if (g_run.exchange(false)) {
-        if (g_tid) {
-            PostThreadMessageW(g_tid, WM_QUIT, 0, 0);
-        }
-        if (g_thr.joinable()) {
-            g_thr.join();
-        }
-    }
+    g_sink_active.store(false);
+    std::lock_guard<std::mutex> lk(g_mu);
+    g_q.clear();
 }
 
 bool init_key_injector()
