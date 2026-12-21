@@ -454,7 +454,8 @@ def set_color():
         root.update_idletasks()
 
         if not run_backend(
-            "ornata-color",
+            "ornata-effect",
+            "static",
             r,
             g,
             b
@@ -463,7 +464,7 @@ def set_color():
 
         effect_var.set("Static")
         save_effect("Static")
-        effect_value_var.set("Static")
+        effect_value_var.set("Built-in: Static")
 
     current_color = hex_color
     save_color(current_color)
