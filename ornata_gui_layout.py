@@ -747,16 +747,30 @@ def build_gui(
     fn_hotkeys_var = tk.BooleanVar(value=False)
     root.fn_hotkeys_var = fn_hotkeys_var
 
-    fn_setup_row = tk.Frame(lock_tip_pair)
-    fn_setup_row.pack(side="top", fill="x", pady=(6, 0))
-    fn_setup_chk = tk.Checkbutton(
-        fn_setup_row,
-        text="Fn hotkeys (F1-F12, Off recommended)",
-        variable=fn_hotkeys_var,
-        anchor="w",
-        padx=0,
+    def _make_uniform_chk(parent, label_text, var):
+        row = tk.Frame(parent)
+        lbl = tk.Label(row, text=label_text, cursor="hand2")
+        lbl.pack(side="left")
+        box = tk.Checkbutton(
+            row,
+            text=" ",
+            width=1,
+            variable=var,
+            padx=0,
+            pady=0,
+            highlightthickness=0,
+            takefocus=False,
+        )
+        box.pack(side="right", padx=(4, 0))
+        lbl.bind("<Button-1>", lambda _e, b=box: b.invoke())
+        return row
+
+    fn_setup_row = _make_uniform_chk(
+        lock_tip_pair,
+        "Fn hotkeys (F1-F12, Off recommended)",
+        fn_hotkeys_var,
     )
-    fn_setup_chk.pack(side="left", anchor="w")
+    fn_setup_row.pack(side="top", fill="x", pady=(8, 2))
 
     status_row = tk.Frame(root)
 
@@ -844,34 +858,15 @@ def build_gui(
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
-    if sys.platform == "win32":
-        setup_win_row = tk.Frame(lock_tip_pair)
-        setup_win_row.pack(side="top", fill="x", pady=(4, 0))
+    setup_win_row = tk.Frame(lock_tip_pair)
+    setup_win_row.pack(side="top", fill="x", pady=(2, 0))
 
-        win_startup_check = tk.Frame(setup_win_row)
-        _su_lbl = tk.Label(win_startup_check, text="Windows startup", cursor="hand2")
-        _su_lbl.pack(side="left")
-        _su_box = tk.Checkbutton(
-            win_startup_check,
-            text=" ",
-            width=2,
-            variable=win_startup_var,
-            padx=0,
-            pady=0,
-            highlightthickness=0,
-            takefocus=False,
-        )
-        _su_box.configure(width=1); _su_box.pack(side="right", padx=(2, 0))
-        _su_lbl.bind("<Button-1>", lambda _e: _su_box.invoke())
+    if sys.platform == "win32":
+        win_startup_check = _make_uniform_chk(setup_win_row, "Windows startup", win_startup_var)
         win_startup_check.pack(side="left", anchor="w")
 
-        minimize_to_tray_check = tk.Frame(setup_win_row)
-        _tray_lbl = tk.Label(minimize_to_tray_check, text="Tray on Exit", cursor="hand2")
-        _tray_lbl.pack(side="left")
-        _tray_box = tk.Checkbutton(minimize_to_tray_check, text=" ", width=2, variable=minimize_to_tray_var, padx=0, pady=0, highlightthickness=0, takefocus=False)
-        _tray_box.configure(width=1); _tray_box.pack(side="right", padx=(2, 0))
-        _tray_lbl.bind("<Button-1>", lambda _e: _tray_box.invoke())
-        minimize_to_tray_check.pack(side="right", anchor="e")
+    minimize_to_tray_check = _make_uniform_chk(setup_win_row, "Tray on Exit", minimize_to_tray_var)
+    minimize_to_tray_check.pack(side="right", anchor="e")
 
     _normal_status_rows = (color_pair, color_distance_pair, device_pair, effect_pair, speed_role_pair, macro_pair)
 
