@@ -733,6 +733,7 @@ def build_gui(
     )
     lock_tip_lbl._is_warning_label = True
     lock_tip_lbl.pack(side="top", fill="x", pady=(0, 4))
+    lock_tip_pair.bind("<Configure>", lambda e, l=lock_tip_lbl: l.configure(wraplength=max(200, e.width - 8)), add="+")
 
     size_box = tk.Frame(lock_tip_pair)
     size_box.pack(side="top", fill="x")
