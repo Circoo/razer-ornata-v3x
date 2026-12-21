@@ -180,14 +180,7 @@ bool set_custom_mode()
     report.arguments[4] = 0x00;
     report.arguments[5] = 0x00;
 
-    bool ok = execute_report(report, 0x0002, 0x0002);
-    if (effect == 0x01) {
-        usleep(4000);
-        set_custom_frame(r, g, b);
-        usleep(4000);
-        set_custom();
-    }
-    return ok;
+    return execute_report(report, 0x0002, 0x0002);
 }
 
 bool set_custom_frame(uint8_t r, uint8_t g, uint8_t b)
@@ -257,7 +250,14 @@ bool set_effect(
         report.arguments[5] = 0x00;
     }
 
-    return execute_report(report, 0x0002, 0x0001);
+    bool ok = execute_report(report, 0x0002, 0x0001);
+    if (effect == 0x01) {
+        usleep(4000);
+        set_custom_frame(r, g, b);
+        usleep(4000);
+        set_custom();
+    }
+    return ok;
 }
 
 bool set_brightness(uint8_t brightness)
