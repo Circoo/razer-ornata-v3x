@@ -192,11 +192,20 @@ if os.name == "nt":
         except OSError:
             pass
 
+    _PNG_PATH = os.path.join(_BASE, "ornata.png")
+    _SHARED_PNG_IMG = [None]
     def _apply_win_ico(w):
         if os.path.exists(_ICO_PATH):
             try:
                 w.iconbitmap(_ICO_PATH)
                 w.iconbitmap(default=_ICO_PATH)
+            except Exception:
+                pass
+        if os.path.exists(_PNG_PATH):
+            try:
+                if _SHARED_PNG_IMG[0] is None:
+                    _SHARED_PNG_IMG[0] = _tk.PhotoImage(master=w.winfo_toplevel(), file=_PNG_PATH)
+                w.iconphoto(True, _SHARED_PNG_IMG[0])
             except Exception:
                 pass
 

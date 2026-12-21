@@ -244,6 +244,19 @@ def bring_window_to_front(win):
     except Exception:
         pass
 def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
+    try:
+        import os, tkinter as _tk
+        _b = os.path.dirname(os.path.abspath(__file__))
+        _ico = os.path.join(_b, "ornata.ico")
+        _png = os.path.join(_b, "ornata.png")
+        if sys.platform == "win32" and os.path.isfile(_ico):
+            win.iconbitmap(_ico)
+        if os.path.isfile(_png):
+            _im = _tk.PhotoImage(master=win, file=_png)
+            win._ornata_icon_img = _im
+            win.iconphoto(False, _im)
+    except Exception:
+        pass
     from ornata_gui_theme import is_compact_mode
     compact = is_compact_mode(tier)
     rw = win if win.master is None else win.master
