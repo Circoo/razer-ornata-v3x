@@ -303,6 +303,8 @@ static void wsa_init() {
     if (!ok) { WSADATA w{}; WSAStartup(MAKEWORD(2, 2), &w); ok = true; }
 }
 
+static std::vector<std::string> g_fn_hid_paths;
+
 std::vector<std::string> find_usb_devices_by_vid_pid(const std::string& vid_s, const std::string& pid_s) {
     uint16_t vid = static_cast<uint16_t>(std::strtoul(vid_s.c_str(), nullptr, 16));
     uint16_t pid = static_cast<uint16_t>(std::strtoul(pid_s.c_str(), nullptr, 16));
