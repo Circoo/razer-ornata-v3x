@@ -558,6 +558,11 @@ def choose_color():
     outer.pack(fill="both", expand=True)
 
     sec = create_section_frame(outer, "Color Presets & Custom")
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
+        ("Search & Preset List", "- Search filters over 400 named colors (WoW, Razer-Style, W3C CSS, Codebrainz, ISCC-NBS) and updates the live swatch preview."),
+        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Check Show in main Color dropdown to pin favorites, then use Add / Edit / Remove or Set Color."),
+    ])
     sec.pack(fill="both", expand=True, pady=(0, 8))
 
     search_row = tk.Frame(sec)

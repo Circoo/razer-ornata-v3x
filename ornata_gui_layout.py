@@ -283,6 +283,10 @@ def build_gui(
     title.pack(pady=(6 if _tier == "Very Small" else 12, 4 if _tier == "Very Small" else 10))
 
     color_frame = create_section_frame(root, "Color", outer_padx=14)
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(color_frame, root, "Color", "Static Color Selection", [
+        ("Preset Dropdown, Set Color & Choose", "- Dropdown: Pick from named presets (WoW, Razer-Style, W3C CSS, ISCC-NBS).\n- Set Color: Applies the selected preset immediately across all keyboard zones.\n- Choose: Opens the RGB color picker and custom preset manager (Add / Edit / Remove)."),
+    ])
 
     from ornata_gui_colors import load_colors as _load_colors_ref
     color_names = list(getattr(_load_colors_ref, "dropdown_names", []))
@@ -331,6 +335,9 @@ def build_gui(
     color_entry.bind("<KeyRelease>", filter_colors)
     color_entry.bind("<Return>", lambda _e: set_color())
     brightness_frame = create_section_frame(root, "Brightness", outer_padx=14)
+    attach_section_guide(brightness_frame, root, "Brightness", "Keyboard Brightness (0 - 100)", [
+        ("Hardware & Effect Brightness", "- Controls the keyboard LED intensity from 0 (dark) to 100 (full output).\n- Also scales Typing and Audio Reactive effects proportionally, and syncs live with Fn + F11 / F12."),
+    ])
 
     brightness_var = tk.StringVar(
         value="100"
@@ -372,6 +379,9 @@ def build_gui(
         command=set_builtin_effect,
         outer_padx=14
     )
+    attach_section_guide(effect_frame, root, "Built in effects", "Built-in Keyboard Effects", [
+        ("Hardware Lighting Modes", "- None: Turns active lighting effects off.\n- Static: Holds your chosen solid color across all zones.\n- Breathing: Pulses your selected color smoothly on and off.\n- Spectrum: Cycles continuously through the full RGB spectrum in hardware."),
+    ])
 
     tk.Frame(
         root,
@@ -594,6 +604,10 @@ def build_gui(
     # Razer Ornata V3 X status
 
     status_container = create_section_frame(root, "Status", outer_padx=14)
+    attach_section_guide(status_container, root, "Status", "Status & First-Run Setup", [
+        ("Lock GUI OFF (Setup Mode)", "- Adjust GUI Size (80% - 130%) and configure Fn hotkeys, Windows startup, and Tray on Exit.\n- Set Lock GUI to ON to save your window layout and switch Status to live telemetry."),
+        ("Lock GUI ON (Live Telemetry)", "- Displays real-time Color, Device connection, active Effect, Speed, and Macro status."),
+    ])
     status_container.pack_configure(expand=False)
 
     status_body = tk.Frame(status_container)
