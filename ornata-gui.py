@@ -1276,8 +1276,7 @@ def _bring_to_front():
     except Exception:
         pass
 
-root.after(180, _bring_to_front)
-sync_device_status()
+def sync_device_status():
     global _device_poll_busy
     if _device_poll_busy:
         root.after(3000, sync_device_status)
@@ -1308,6 +1307,7 @@ sync_device_status()
     root.after(3000, sync_device_status)
 
 update_lock_states()
+root.after(180, _bring_to_front)
 sync_device_status()
 register_status_root(root, status_var)
 update_toggle_status("Ready")
