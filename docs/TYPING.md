@@ -294,3 +294,7 @@ Alongside **Typing**, the **Signal** generator category provides **Morse Code**:
 ## Photosensitivity Warning
 
 > **Epilepsy Notice:** Rapid flashing or high-contrast lighting effects (Morse Code signaling and rapid reactive hue shifts) may trigger seizures in individuals with photosensitive epilepsy. Use slower speeds or disable rapid flashes if sensitive.
+
+## Brightness Scaling
+
+Typing preserves your hardware **Brightness** slider level without overriding it, using a `0.65` resting RGB ratio (`helper/signal_response.h`) so keystroke flashes retain visible brightness headroom while scaling proportionally with your slider.

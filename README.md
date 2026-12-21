@@ -424,6 +424,7 @@ Implemented in `v1.2.0`:
 - Unified in-app photosensitivity warnings (`create_warning_label`) across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors plus PNG application icon (`ornata.png`)
 - Opt-in **Fn hotkeys (F1-F12, Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead), Windows **Windows startup** (`--minimized` tray boot via `Windows Startup folder shortcut`), and **Tray on Exit** options
 - Automatic save-on-exit and resume-on-startup persistence for brightness (`~/.config/razer-ornata-v3x/brightness`), active built-in effects, custom themes, **Audio Reactive** settings, window scale, lock state, and foreground focus on launch
+- Unified UI facade (`ornata_gui_ui.py`), uniform inline `(?)` info popups across all setup/effect/macro checkboxes, consistent project icon (`ornata.ico` / `ornata.png`) across every window, and smooth live GUI synchronization for `Fn + F8` (backlight), `Fn + F9` (macro LED), `Fn + F10` (game LED), and `Fn + F11 / F12` (10% brightness steps)
 - Unified signal responsiveness engine (`helper/signal_response.h` and `ornata_gui_signal.py`) with precomputed 33-entry hue-shift LUT, 18 ms LED PWM base-color gap, Windows orphaned key-release recovery, and **Morse Speed** Auto-Apply
 ## Trademarks & Disclaimer
 

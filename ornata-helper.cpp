@@ -85,6 +85,7 @@ static std::string typing_mode = "+60";
 
 static std::atomic<unsigned int> typing_flash_ms{100};
 static uint8_t typing_idle_brightness = 51;
+__attribute__((unused)) static const uint8_t _unused_typing_idle = typing_idle_brightness;
 #include <chrono>
 #include <condition_variable>
 static std::mutex typing_wake_mu;
