@@ -182,7 +182,11 @@ static void set_driver_mode(bool on) {
     dm.command_id = 0x04;
     dm.arguments[0] = on ? 0x03 : 0x00;
     dm.arguments[1] = 0x00;
-    razer_send_report(0, dm, 0x0002);
+    if (razer_send_report(0, dm, 0x0002)) {
+        Sleep(3);
+        RazerReport resp{};
+        razer_get_report(0, resp, 0x0002);
+    }
 }
 
 static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
