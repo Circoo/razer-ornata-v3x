@@ -28,4 +28,4 @@ if errorlevel 1 (
     timeout /t 1 /nobreak >nul
 )
 
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList 'ornata-gui.py' -WorkingDirectory '%CD%'"
+powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList 'ornata-gui.py' -WorkingDirectory '%CD%'; Start-Sleep -Milliseconds 1200"
