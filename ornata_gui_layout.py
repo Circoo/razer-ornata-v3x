@@ -725,7 +725,7 @@ def build_gui(
 
     lock_tip_lbl = tk.Label(
         lock_tip_pair,
-        text="Select GUI Size & Fn hotkeys, then set Lock GUI ON.",
+        text="Configure options below, then set Lock GUI ON.",
         fg="#b45309",
         font=(_pick_ui_font_family(root), 8 if _tier in ("Very Small", "Small") else 9),
         anchor="w",
@@ -845,7 +845,10 @@ def build_gui(
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
     if sys.platform == "win32":
-        win_startup_check = tk.Frame(right_col)
+        setup_win_row = tk.Frame(lock_tip_pair)
+        setup_win_row.pack(side="top", fill="x", pady=(4, 0))
+
+        win_startup_check = tk.Frame(setup_win_row)
         _su_lbl = tk.Label(win_startup_check, text="Windows startup", cursor="hand2")
         _su_lbl.pack(side="left")
         _su_box = tk.Checkbutton(
@@ -862,7 +865,7 @@ def build_gui(
         _su_lbl.bind("<Button-1>", lambda _e: _su_box.invoke())
         win_startup_check.pack(side="left", anchor="w")
 
-        minimize_to_tray_check = tk.Frame(right_col)
+        minimize_to_tray_check = tk.Frame(setup_win_row)
         _tray_lbl = tk.Label(minimize_to_tray_check, text="Tray on Exit", cursor="hand2")
         _tray_lbl.pack(side="left")
         _tray_box = tk.Checkbutton(minimize_to_tray_check, text=" ", width=2, variable=minimize_to_tray_var, padx=0, pady=0, highlightthickness=0, takefocus=False)

@@ -20,12 +20,12 @@ struct ResponseConfig {
 inline ResponseConfig get_response_config(unsigned int flash_ms) {
 #ifdef _WIN32
     const unsigned int settle = 500;
-    const unsigned int dip = 8;
+    const unsigned int dip = 28;
 #else
     const unsigned int settle = 1000;
     const unsigned int dip = 14;
 #endif
-    const double base_ratio = 0.25;
+    const double base_ratio = 0.35;
     if (flash_ms <= 35)  return {26, 45,  16, dip, 4, 40, settle, base_ratio}; // Very Fast
     if (flash_ms <= 65)  return {38, 65,  18, dip, 5, 40, settle, base_ratio}; // Fast
     if (flash_ms <= 110) return {52, 95,  20, dip, 6, 40, settle, base_ratio}; // Normal

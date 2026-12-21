@@ -1238,6 +1238,20 @@ def sync_game_led():
                     updating_controls = False
                     update_toggle_status(f"Game LED: {'ON' if val else 'OFF'}")
                 root.after(0, _apply)
+            if "Typing" not in effect_value_var.get():
+                br_raw = read_brightness(silent=True)
+                if br_raw is not None:
+                    br_pct = round(br_raw * 100 / 255)
+                    if abs(br_pct - int(brightness_var.get())) >= 3:
+                        def _apply_br(pct=br_pct, raw=br_raw):
+                            global updating_controls
+                            updating_controls = True
+                            brightness_var.set(pct)
+                            brightness_value_var.set(f"{raw} ({pct}%)")
+                            updating_controls = False
+                            save_brightness(pct)
+                            update_toggle_status(f"Brightness: {pct}%")
+                        root.after(0, _apply_br)
         except Exception:
             pass
         finally:
