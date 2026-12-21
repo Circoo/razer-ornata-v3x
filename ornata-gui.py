@@ -1278,7 +1278,7 @@ def _bring_to_front():
 
 def sync_device_status():
     global _device_poll_busy
-    if _device_poll_busy:
+    if _device_poll_busy or "Typing" in effect_value_var.get():
         root.after(3000, sync_device_status)
         return
     _device_poll_busy = True

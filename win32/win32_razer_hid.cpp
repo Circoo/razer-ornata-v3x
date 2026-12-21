@@ -324,9 +324,10 @@ uint8_t razer_calculate_crc(const RazerReport& r) {
 
 static std::vector<std::string> candidate_paths(uint16_t idx) {
     std::vector<std::string> out;
-    out.insert(out.end(), g_mi02_paths.begin(), g_mi02_paths.end());
-    out.insert(out.end(), g_mi01_paths.begin(), g_mi01_paths.end());
-    (void)idx;
+    const auto& primary = (idx == 1) ? g_mi01_paths : g_mi02_paths;
+    const auto& secondary = (idx == 1) ? g_mi02_paths : g_mi01_paths;
+    out.insert(out.end(), primary.begin(), primary.end());
+    out.insert(out.end(), secondary.begin(), secondary.end());
     return out;
 }
 
@@ -356,7 +357,7 @@ bool razer_send_report(int, RazerReport& r, uint16_t idx) {
     std::memcpy(buf + 1, &r, RAZER_REPORT_SIZE);
     int slot = (idx == 1) ? 1 : 2;
     if (g_h_set[slot] != INVALID_HANDLE_VALUE) {
-        if (HidD_SetFeature(g_h_set[slot], buf, sizeof(buf))) { return true; }
+        if (HidD_SetFeature(g_h_set[slot], buf, sizeof(buf))) { if (r.command_class == 0x0f && r.command_id == 0x03) usb_bus_unlock(); return true; }
         CloseHandle(g_h_set[slot]);
         g_h_set[slot] = INVALID_HANDLE_VALUE;
     }

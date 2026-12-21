@@ -365,6 +365,7 @@ static void typing_lighting_worker()
     uint32_t seen_seq = typing_press_seq.load(std::memory_order_acquire);
     unsigned long long last_decay_ms = 0;
     unsigned long long dip_until_ms = 0;
+    unsigned long long last_base_send_ms = 0;
 
     uint8_t cached_base_r = typing_r, cached_base_g = typing_g, cached_base_b = typing_b;
     std::string cached_mode = typing_mode;
@@ -406,15 +407,18 @@ static void typing_lighting_worker()
 
         if (new_key) {
             seen_seq = cur_seq;
-            if (flash_active && cfg.retrigger_dip_ms > 0) {
+            if (flash_active) {
                 set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
-                dip_until_ms = now + cfg.retrigger_dip_ms;
-            } else {
-                set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
-                dip_until_ms = 0;
+                last_base_send_ms = ornata_signal::now_ms();
             }
+            const unsigned long long since_base = ornata_signal::now_ms() - last_base_send_ms;
+            if (last_base_send_ms != 0 && since_base < 18) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(18 - since_base));
+            }
+            set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
+            dip_until_ms = 0;
             flash_active = true;
-            last_decay_ms = now;
+            last_decay_ms = ornata_signal::now_ms();
         } else if (dip_until_ms != 0) {
             if (now >= dip_until_ms) {
                 set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
@@ -427,6 +431,7 @@ static void typing_lighting_worker()
 
             if (elapsed >= cfg.hold_ms + cfg.decay_ms) {
                 set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
+                last_base_send_ms = ornata_signal::now_ms();
                 typing_flash = false;
                 flash_active = false;
                 last_decay_ms = 0;

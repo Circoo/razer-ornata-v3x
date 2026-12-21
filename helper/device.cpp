@@ -58,7 +58,7 @@ static bool execute_report_index(
 #endif
 
 #ifdef _WIN32
-    usleep(3000);
+    usleep(1000);
 #else
     usleep(10000);
 #endif
