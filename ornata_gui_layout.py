@@ -725,7 +725,7 @@ def build_gui(
 
     lock_tip_lbl = tk.Label(
         lock_tip_pair,
-        text="Select GUI Size below, then set Lock GUI to ON.",
+        text="Select GUI Size and Fn hotkeys below, then set Lock GUI to ON.",
         fg="#b45309",
         wraplength=330,
         justify="left",
