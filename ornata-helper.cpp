@@ -90,7 +90,7 @@ static uint8_t typing_idle_brightness = 51;
 static std::mutex typing_wake_mu;
 static std::condition_variable typing_wake_cv;
 static std::atomic<bool> typing_flash{false};
-static std::atomic<bool> typing_retrigger{false};
+static std::atomic<uint32_t> typing_press_seq{0};
 static std::atomic<unsigned long long> typing_flash_deadline_ms{0};
 static std::atomic<unsigned long long>
     typing_animation_start_ms{0};
@@ -325,14 +325,9 @@ static void typing_input_worker()
         typing_flash_deadline_ms =
             deadline;
 
-        typing_retrigger = true;
+        typing_press_seq.fetch_add(1, std::memory_order_release);
         typing_flash = true;
         typing_wake_cv.notify_one();
-
-        std::printf(
-            "Typing input device selected: %s\n",
-            devices[device_index].path.c_str()
-        );
 
 
 
@@ -367,52 +362,76 @@ static void typing_input_worker()
 static void typing_lighting_worker()
 {
     bool flash_active = false;
+    uint32_t seen_seq = typing_press_seq.load(std::memory_order_acquire);
     unsigned long long last_decay_ms = 0;
+    unsigned long long dip_until_ms = 0;
 
     uint8_t cached_base_r = typing_r, cached_base_g = typing_g, cached_base_b = typing_b;
     std::string cached_mode = typing_mode;
+    double cached_ratio = -1.0;
     uint8_t lut_r[33]{}, lut_g[33]{}, lut_b[33]{};
-    auto rebuild_lut = [&]() {
+
+    auto rebuild_lut = [&](double idle_ratio) {
         cached_base_r = typing_r;
         cached_base_g = typing_g;
         cached_base_b = typing_b;
         cached_mode = typing_mode;
+        cached_ratio = idle_ratio;
         double target_shift = 60.0;
         if (cached_mode == "-60") target_shift = -60.0;
         else if (cached_mode == "-30") target_shift = -30.0;
         else if (cached_mode == "+30") target_shift = 30.0;
         for (int i = 0; i <= 32; ++i) {
-            const double shift = target_shift * (static_cast<double>(i) / 32.0);
-            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, shift, lut_r[i], lut_g[i], lut_b[i]);
+            const double t = static_cast<double>(i) / 32.0;
+            const double scale = idle_ratio + (1.0 - idle_ratio) * t;
+            uint8_t hr = cached_base_r, hg = cached_base_g, hb = cached_base_b;
+            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, target_shift * t, hr, hg, hb);
+            lut_r[i] = static_cast<uint8_t>(hr * scale + 0.5);
+            lut_g[i] = static_cast<uint8_t>(hg * scale + 0.5);
+            lut_b[i] = static_cast<uint8_t>(hb * scale + 0.5);
         }
     };
-    rebuild_lut();
 
     while (!typing_stop_requested) {
-        if (cached_base_r != typing_r || cached_base_g != typing_g || cached_base_b != typing_b || cached_mode != typing_mode) {
-            rebuild_lut();
+        const auto cfg = ornata_signal::get_response_config(typing_flash_ms.load());
+        if (cached_base_r != typing_r || cached_base_g != typing_g || cached_base_b != typing_b ||
+            cached_mode != typing_mode || cached_ratio != cfg.idle_base_ratio) {
+            rebuild_lut(cfg.idle_base_ratio);
+            set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
         }
 
-        const bool requested = typing_flash.load();
-        const bool retrigger = typing_retrigger.exchange(false);
         const unsigned long long now = ornata_signal::now_ms();
-        const auto timing = ornata_signal::get_speed_timing(typing_flash_ms.load());
+        const uint32_t cur_seq = typing_press_seq.load(std::memory_order_acquire);
+        const bool new_key = (cur_seq != seen_seq);
 
-        if (requested && (!flash_active || retrigger)) {
-            set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
+        if (new_key) {
+            seen_seq = cur_seq;
+            if (flash_active && cfg.retrigger_dip_ms > 0) {
+                set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
+                dip_until_ms = now + cfg.retrigger_dip_ms;
+            } else {
+                set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
+                dip_until_ms = 0;
+            }
             flash_active = true;
             last_decay_ms = now;
-        } else if (flash_active && requested) {
+        } else if (dip_until_ms != 0) {
+            if (now >= dip_until_ms) {
+                set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
+                dip_until_ms = 0;
+                last_decay_ms = now;
+            }
+        } else if (flash_active && typing_flash.load()) {
             const unsigned long long start = typing_animation_start_ms.load();
             const unsigned long long elapsed = (now >= start) ? (now - start) : 0;
 
-            if (elapsed >= timing.hold_ms + timing.decay_ms) {
+            if (elapsed >= cfg.hold_ms + cfg.decay_ms) {
                 set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
                 typing_flash = false;
                 flash_active = false;
                 last_decay_ms = 0;
-            } else if (elapsed > timing.hold_ms && (now - last_decay_ms) >= 20) {
-                const double progress = static_cast<double>(elapsed - timing.hold_ms) / static_cast<double>(timing.decay_ms);
+            } else if (elapsed > cfg.hold_ms && (now - last_decay_ms) >= cfg.decay_step_ms) {
+                const double progress = static_cast<double>(elapsed - cfg.hold_ms) / static_cast<double>(cfg.decay_ms);
                 const double pulse = std::sin((1.0 - (progress > 1.0 ? 1.0 : progress)) * (M_PI / 2.0));
                 int idx = static_cast<int>(pulse * 32.0 + 0.5);
                 if (idx < 0) idx = 0;
@@ -420,15 +439,16 @@ static void typing_lighting_worker()
                 set_custom_frame(lut_r[idx], lut_g[idx], lut_b[idx]);
                 last_decay_ms = now;
             }
-        } else if (flash_active && !requested) {
+        } else if (flash_active && !typing_flash.load()) {
             set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
             flash_active = false;
             last_decay_ms = 0;
         }
 
+        const unsigned int wait_ms = (dip_until_ms != 0) ? 2 : (flash_active ? cfg.active_poll_ms : cfg.idle_poll_ms);
         std::unique_lock<std::mutex> lk(typing_wake_mu);
-        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 8 : 50), [] {
-            return typing_stop_requested.load() || typing_retrigger.load();
+        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(wait_ms), [&] {
+            return typing_stop_requested.load() || typing_press_seq.load(std::memory_order_acquire) != seen_seq;
         });
     }
 

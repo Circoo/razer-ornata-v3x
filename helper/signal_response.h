@@ -6,26 +6,31 @@
 
 namespace ornata_signal {
 
-struct SpeedTiming {
+struct ResponseConfig {
     unsigned int hold_ms;
     unsigned int decay_ms;
-    unsigned int min_usb_gap_ms;
+    unsigned int decay_step_ms;
+    unsigned int retrigger_dip_ms;
+    unsigned int active_poll_ms;
+    unsigned int idle_poll_ms;
     unsigned int settle_us;
+    double idle_base_ratio;
 };
 
-inline SpeedTiming get_speed_timing(unsigned int flash_ms) {
+inline ResponseConfig get_response_config(unsigned int flash_ms) {
 #ifdef _WIN32
-    const unsigned int usb_gap = 12;
-    const unsigned int settle = 3000;
+    const unsigned int settle = 500;
+    const unsigned int dip = 8;
 #else
-    const unsigned int usb_gap = 8;
-    const unsigned int settle = 1500;
+    const unsigned int settle = 1000;
+    const unsigned int dip = 14;
 #endif
-    if (flash_ms <= 35) return {28, 45, usb_gap, settle};       // Very Fast
-    if (flash_ms <= 65) return {40, 65, usb_gap, settle};       // Fast
-    if (flash_ms <= 110) return {55, 95, usb_gap, settle};      // Normal
-    if (flash_ms <= 185) return {75, 145, usb_gap, settle};     // Slow
-    return {95, 200, usb_gap, settle};                          // Very Slow
+    const double base_ratio = 0.25;
+    if (flash_ms <= 35)  return {26, 45,  16, dip, 4, 40, settle, base_ratio}; // Very Fast
+    if (flash_ms <= 65)  return {38, 65,  18, dip, 5, 40, settle, base_ratio}; // Fast
+    if (flash_ms <= 110) return {52, 95,  20, dip, 6, 40, settle, base_ratio}; // Normal
+    if (flash_ms <= 185) return {72, 145, 22, dip, 6, 40, settle, base_ratio}; // Slow
+    return                      {90, 200, 24, dip, 8, 40, settle, base_ratio}; // Very Slow
 }
 
 inline unsigned long long now_ms() {
