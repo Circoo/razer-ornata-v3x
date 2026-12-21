@@ -448,31 +448,35 @@ def set_color():
     g = hex_color[3:5]
     b = hex_color[5:7]
 
-    cur_eff = effect_var.get()
-    if cur_eff not in ("Breathing", "Spectrum"):
-        status_var.set(
-            f"Setting color to {hex_color}..."
-        )
-        stop_effect()
-        stop_palette()
-        root.update_idletasks()
+    global updating_controls
+    status_var.set(
+        f"Setting color to {hex_color}..."
+    )
+    stop_effect()
+    stop_palette()
+    try:
+        from ornata_gui_custom_effects_ui import clear_saved_custom_effect
+        clear_saved_custom_effect()
+    except Exception:
+        pass
+    root.update_idletasks()
 
-        if run_backend("ornata-backlight-on"):
-            updating_controls = True
-            backlight_slider.set(1)
-            updating_controls = False
-        if not run_backend(
-            "ornata-effect",
-            "static",
-            r,
-            g,
-            b
-        ):
-            return
+    if run_backend("ornata-backlight-on"):
+        updating_controls = True
+        backlight_slider.set(1)
+        updating_controls = False
+    if not run_backend(
+        "ornata-effect",
+        "static",
+        r,
+        g,
+        b
+    ):
+        return
 
-        effect_var.set("Static")
-        save_effect("Static")
-        effect_value_var.set("Built-in: Static")
+    effect_var.set("Static")
+    save_effect("Static")
+    effect_value_var.set("Built-in: Static")
 
     current_color = hex_color
     save_color(current_color)

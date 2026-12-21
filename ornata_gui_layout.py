@@ -844,6 +844,7 @@ def build_gui(
     setup_checkbox_rows = {}
     for idx, (lbl_txt, var_obj, key_name) in enumerate(setup_checkbox_specs):
         row_w, _, _ = create_right_checkbox(lock_tip_pair, lbl_txt, var_obj, tier=_tier)
+        row_w._ui_role = "setup_checkbox"
         row_w.pack(side="top", anchor="e", pady=(8 if idx == 0 else 2, 2))
         setup_checkbox_rows[key_name] = row_w
 
@@ -851,6 +852,10 @@ def build_gui(
     minimize_to_tray_check = setup_checkbox_rows.get("tray_exit")
 
     _normal_status_rows = (color_pair, color_distance_pair, device_pair, effect_pair, speed_role_pair, macro_pair)
+    for _sr in _normal_status_rows:
+        _sr._lock_view = "status"
+    message_pair._lock_view = "status_message"
+    lock_tip_pair._lock_view = "setup"
 
     def _sync_size_bar_lock(locked):
         if locked:
@@ -1054,7 +1059,8 @@ def build_gui(
     _on_toggle_compact_scale()
     root.after(20, _on_toggle_compact_scale)
 
-    return (
+    from types import SimpleNamespace
+    _res = (
         color_entry,
         brightness_var,
         effect_var,
@@ -1075,3 +1081,26 @@ def build_gui(
         minimize_to_tray_var,
         fn_hotkeys_var,
     )
+    root.ui = SimpleNamespace(
+        color_entry=color_entry,
+        brightness_var=brightness_var,
+        effect_var=effect_var,
+        status_var=status_var,
+        color_value_var=color_value_var,
+        rgb_value_var=rgb_value_var,
+        distance_value_var=distance_value_var,
+        brightness_value_var=brightness_value_var,
+        effect_value_var=effect_value_var,
+        device_value_var=device_value_var,
+        message_value_var=message_value_var,
+        macro_value_var=macro_value_var,
+        backlight_slider=backlight_slider,
+        game_led_slider=game_led_slider,
+        num_lock_slider=num_lock_slider,
+        caps_lock_slider=caps_lock_slider,
+        scroll_lock_slider=scroll_lock_slider,
+        minimize_to_tray_var=minimize_to_tray_var,
+        fn_hotkeys_var=fn_hotkeys_var,
+        setup_checkbox_rows=setup_checkbox_rows,
+    )
+    return _res
