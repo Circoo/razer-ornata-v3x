@@ -13,6 +13,7 @@ static std::mutex g_mu;
 static std::condition_variable g_cv;
 static std::deque<EvdevEvent> g_q;
 static std::atomic<bool> g_run{false};
+static DWORD g_tid = 0;
 static std::thread g_thr;
 
 static uint16_t win_scan_to_evdev(DWORD scan, bool ext)
@@ -54,52 +55,44 @@ static void evdev_to_win_scan(uint16_t code, WORD& scan, DWORD& flags)
     }
 }
 
-static bool is_ext_vk(int vk)
+static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
 {
-    switch (vk) {
-        case VK_RCONTROL: case VK_RMENU: case VK_INSERT: case VK_DELETE:
-        case VK_HOME: case VK_END: case VK_PRIOR: case VK_NEXT:
-        case VK_LEFT: case VK_RIGHT: case VK_UP: case VK_DOWN:
-        case VK_DIVIDE: case VK_LWIN: case VK_RWIN: case VK_APPS:
-            return true;
-        default: return false;
-    }
-}
-
-static void key_scan_loop()
-{
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
-    bool down[256]{};
-    uint16_t vk_to_ev[256]{};
-    for (int vk = 8; vk <= 254; ++vk) {
-        if (vk == VK_SHIFT || vk == VK_CONTROL || vk == VK_MENU || vk == VK_F9) continue;
-        UINT sc = MapVirtualKeyW(static_cast<UINT>(vk), MAPVK_VK_TO_VSC);
-        if (sc != 0) {
-            uint16_t ev = win_scan_to_evdev(sc, is_ext_vk(vk));
-            if (ev != 0 && ev != 67) vk_to_ev[vk] = ev;
-        }
-    }
-    for (int vk = 8; vk <= 254; ++vk) {
-        if (vk_to_ev[vk] != 0) down[vk] = (GetAsyncKeyState(vk) & 0x8000) != 0;
-    }
-    while (g_run.load()) {
-        bool pushed = false;
-        for (int vk = 8; vk <= 254; ++vk) {
-            const uint16_t ev_code = vk_to_ev[vk];
-            if (ev_code == 0) continue;
-            const SHORT st = GetAsyncKeyState(vk);
-            const bool is_down = (st & 0x8000) != 0;
-            const bool was_tapped = (st & 0x0001) != 0;
-            if (is_down != down[vk] || (was_tapped && !is_down)) {
-                down[vk] = is_down;
-                EvdevEvent ev{}; ev.type = 1; ev.code = ev_code; ev.value = (is_down || was_tapped) ? 1 : 0;
-                std::lock_guard<std::mutex> lk(g_mu);
-                if (g_q.size() < 256) { g_q.push_back(ev); pushed = true; }
+    if (code == HC_ACTION) {
+        const auto* kb = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
+        if ((kb->flags & LLKHF_INJECTED) == 0) {
+            DWORD scan = kb->scanCode;
+            if (scan == 0 && kb->vkCode != 0) {
+                scan = MapVirtualKeyW(kb->vkCode, MAPVK_VK_TO_VSC);
+            }
+            const uint16_t ev_code = win_scan_to_evdev(scan, (kb->flags & LLKHF_EXTENDED) != 0);
+            if (ev_code != 0 && ev_code != 67) {
+                EvdevEvent ev{};
+                ev.type = 1;
+                ev.code = ev_code;
+                ev.value = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) ? 1 : 0;
+                {
+                    std::lock_guard<std::mutex> lk(g_mu);
+                    if (g_q.size() < 256) g_q.push_back(ev);
+                }
+                g_cv.notify_one();
+                if (macro_is_trigger_code(ev_code)) return 1;
             }
         }
-        if (pushed) g_cv.notify_one();
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
     }
+    return CallNextHookEx(nullptr, code, wp, lp);
+}
+
+static void hook_loop()
+{
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+    g_tid = GetCurrentThreadId();
+    HHOOK hk = SetWindowsHookExW(WH_KEYBOARD_LL, kb_proc, GetModuleHandleW(nullptr), 0);
+    MSG msg{};
+    while (g_run.load() && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+    if (hk) UnhookWindowsHookEx(hk);
 }
 
 std::vector<std::string> find_evdev_devices_by_name(const std::string&) { return {"WIN32_KB"}; }
@@ -107,7 +100,7 @@ std::vector<std::string> find_evdev_devices_by_name(const std::string&) { return
 std::vector<EvdevDevice> open_evdev_devices(const std::vector<std::string>& p)
 {
     if (p.empty()) return {};
-    if (!g_run.exchange(true)) g_thr = std::thread(key_scan_loop);
+    if (!g_run.exchange(true)) g_thr = std::thread(hook_loop);
     std::lock_guard<std::mutex> lk(g_mu);
     g_q.clear();
     return {{1, "WIN32_KB"}};
@@ -129,7 +122,10 @@ bool wait_for_evdev_event(const std::vector<EvdevDevice>& d, EvdevEvent& ev, std
 void close_evdev_devices(std::vector<EvdevDevice>& d)
 {
     d.clear();
-    if (g_run.exchange(false) && g_thr.joinable()) g_thr.join();
+    if (g_run.exchange(false)) {
+        if (g_tid) PostThreadMessageW(g_tid, WM_QUIT, 0, 0);
+        if (g_thr.joinable()) g_thr.join();
+    }
 }
 
 bool init_key_injector() { return true; }

@@ -186,6 +186,28 @@ def save_minimize_to_tray(enabled):
             f.write("1\n" if enabled else "0\n")
     except OSError:
         pass
+
+BRIGHTNESS_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/brightness"
+)
+
+def load_saved_brightness():
+    try:
+        with open(BRIGHTNESS_STATE_FILE, "r", encoding="utf-8") as f:
+            val = int(f.read().strip())
+            if 0 <= val <= 100:
+                return val
+    except (OSError, ValueError):
+        pass
+    return None
+
+def save_brightness(percent):
+    try:
+        os.makedirs(os.path.dirname(BRIGHTNESS_STATE_FILE), exist_ok=True)
+        with open(BRIGHTNESS_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write(f"{int(percent)}\n")
+    except OSError:
+        pass
 updating_controls = False
 
 brightness_after_id = None
@@ -480,16 +502,17 @@ def set_brightness(value):
     if brightness_after_id is not None:
         root.after_cancel(brightness_after_id)
 
-    brightness_after_id = root.after(
-        100,
-        lambda: control_set_brightness(
+    def _apply_and_save_br():
+        save_brightness(percent)
+        control_set_brightness(
             percent,
             brightness_var,
             brightness_value_var,
             status_var,
             updating_controls
         )
-)
+
+    brightness_after_id = root.after(100, _apply_and_save_br)
 
 def set_effect(event=None):
     effect = effect_var.get()
@@ -1157,16 +1180,29 @@ else:
             set_effect()
     root._resume_custom_fn = _resume_custom_on_boot
     root.after(150, _resume_custom_on_boot)
-brightness = read_brightness()
-
-if brightness is not None:
-    brightness_percent = round(
-        brightness * 100 / 255
+saved_br = load_saved_brightness()
+if saved_br is not None:
+    updating_controls = True
+    brightness_var.set(saved_br)
+    brightness_value_var.set(f"{round(saved_br * 255 / 100)} ({saved_br}%)")
+    updating_controls = False
+    control_set_brightness(
+        saved_br,
+        brightness_var,
+        brightness_value_var,
+        status_var,
+        False
     )
-    brightness_var.set(brightness_percent)
-    brightness_value_var.set(
-        f"{brightness_percent}%"
-    )
+else:
+    brightness = read_brightness()
+    if brightness is not None:
+        brightness_percent = round(
+            brightness * 100 / 255
+        )
+        brightness_var.set(brightness_percent)
+        brightness_value_var.set(
+            f"{brightness_percent}%"
+        )
 update_status_color(
     int(current_color[1:3], 16),
     int(current_color[3:5], 16),
@@ -1224,7 +1260,24 @@ def _on_device_reconnected():
     elif callable(getattr(root, "_resume_custom_fn", None)):
         root._resume_custom_fn()
 
-def sync_device_status():
+def def _bring_to_front():
+    if "--minimized" in sys.argv:
+        return
+    try:
+        root.deiconify()
+        root.lift()
+        root.attributes("-topmost", True)
+        root.focus_force()
+        if sys.platform == "win32":
+            import ctypes
+            hwnd = ctypes.windll.user32.GetParent(root.winfo_id()) or root.winfo_id()
+            ctypes.windll.user32.SetForegroundWindow(hwnd)
+        root.after(150, lambda: root.attributes("-topmost", False))
+    except Exception:
+        pass
+
+root.after(180, _bring_to_front)
+sync_device_status():
     global _device_poll_busy
     if _device_poll_busy:
         root.after(3000, sync_device_status)
