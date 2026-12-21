@@ -13,7 +13,6 @@ from ornata_gui_theme import (
     apply_even_padding,
     apply_main_window_layout,
     apply_ui_scale_fonts,
-    attach_info_link,
     create_action_button,
     create_button_row,
     create_right_checkbox,
@@ -27,7 +26,6 @@ from ornata_gui_theme import (
     pack_section_control,
     pack_section_frame,
     populate_button_row,
-    show_uniform_info_popup,
     style_labelframe,
     style_push_button,
 )
@@ -60,3 +58,4 @@ def bring_app_group_to_front(root):
         bring_window_to_front(w)
     bring_window_to_front(root)
 from ornata_gui_utils import get_scaled_window_size
+from ornata_gui_tooltips import GUIDES, attach_info_link, attach_section_guide, get_guide, show_uniform_info_popup

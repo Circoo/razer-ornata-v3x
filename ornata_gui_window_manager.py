@@ -91,7 +91,7 @@ def _scale_child_layout(win, mult):
                 pass
             for ch in root_f.winfo_children():
                 cls = ch.winfo_class()
-                if cls in ("LabelFrame", "Frame"):
+                if cls in ("LabelFrame", "Frame") and not getattr(ch, "_is_labelwidget", False):
                     try:
                         ch.pack_configure(fill="x", pady=(0, gap_p))
                     except Exception:

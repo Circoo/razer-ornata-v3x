@@ -103,6 +103,10 @@ def open_add_theme_dialog(parent, on_saved=None):
     colors_grid = tk.LabelFrame(frame, text="Colors")
     style_labelframe(colors_grid)
     colors_grid.pack(fill="x", pady=(0, 8))
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(colors_grid, window, "WoW Theme Colors", "WoW Theme Color Roles", [
+        ("5-Role Class/Spec Palette", "- Dark: Deep background shade used between transitions.\n- Primary & Secondary: Main class/spec colors blended across the keyboard.\n- Accent 1 & Accent 2: Highlight colors used for periodic combat/spell flashes.\n- Click any color swatch button to pick a custom RGB color."),
+    ])
     colors_grid.grid_columnconfigure(0, minsize=95)
 
     for idx, role in enumerate(COLOR_ROLES):
@@ -356,6 +360,10 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     colors_grid = tk.LabelFrame(frame, text="Colors")
     style_labelframe(colors_grid)
     colors_grid.pack(fill="x", pady=(0, 8))
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(colors_grid, window, "WoW Theme Colors", "WoW Theme Color Roles", [
+        ("5-Role Class/Spec Palette", "- Dark: Deep background shade used between transitions.\n- Primary & Secondary: Main class/spec colors blended across the keyboard.\n- Accent 1 & Accent 2: Highlight colors used for periodic combat/spell flashes.\n- Click any color swatch button to pick a custom RGB color."),
+    ])
     colors_grid.grid_columnconfigure(0, minsize=95)
 
     for idx, role in enumerate(COLOR_ROLES):
@@ -412,6 +420,15 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             fill="x",
             pady=(0, 6)
         )
+        from ornata_gui_ui import attach_section_guide
+        if label.startswith("Accent"):
+            attach_section_guide(box, window, f"WoW {label}", f"WoW {label} Flash Settings", [
+                (f"{label} Highlight Flash", "- On: Enables periodic highlight pulses using this accent color.\n- Duration Slider (50 - 300 ms): Sets how long each accent flash stays visible on the keyboard."),
+            ])
+        else:
+            attach_section_guide(box, window, "WoW Interpolation", "WoW Color Interpolation", [
+                ("Smooth Color Blending", "- Smooth: Enables gradual transitions between Primary, Secondary, and Dark stops instead of hard jumps.\n- Duration Slider (ms): Controls how smoothly colors crossfade across steps."),
+            ])
 
         header_row = tk.Frame(box)
         header_row.pack(
@@ -498,6 +515,10 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         fill="x",
         pady=(4, 0)
     )
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(interp_box, window, "WoW Interpolation", "WoW Color Interpolation", [
+        ("Smooth Color Blending", "- Smooth: Enables gradual transitions between Primary, Secondary, and Dark stops instead of hard jumps.\n- Duration Slider (ms): Controls how smoothly colors crossfade across steps."),
+    ])
 
     interp_header = tk.Frame(interp_box)
     interp_header.pack(

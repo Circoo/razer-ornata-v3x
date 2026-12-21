@@ -359,6 +359,27 @@ def open_custom_effects(
         draw_generator_toggle
     )
 
+    from ornata_gui_ui import attach_section_guide
+    _gen_sections = [
+        (
+            "Procedural",
+            "- 21 built-in C++ animated themes (Aurora, Rainbow, Cyberpunk, etc.) driven by the helper wave engine.",
+        ),
+        (
+            "Palette",
+            "- Multi-stop custom color gradients (RGB, HSV, or HSL interpolation) stored in palettes/*.json.",
+        ),
+        (
+            "Signal",
+            "- Interactive & reactive modes: Typing (keystroke hue pulse), Morse Code (text flasher), and Audio Reactive (live sound meter).",
+        ),
+        (
+            "Wow",
+            "- World of Warcraft class and specialization themes (wow-themes/*.json) with combat/accent flashes.",
+        ),
+    ]
+    window.after(10, lambda: attach_section_guide(generator_frame, window, "Generators", "Custom Effect Generators", _gen_sections))
+
     settings_frame = tk.Frame(frame)
 
     settings_frame.pack(
@@ -641,6 +662,12 @@ def open_custom_effects(
 
     def build_speed_control():
         speed_frame = create_section_frame(settings_frame, "Speed")
+        from ornata_gui_ui import attach_section_guide
+        attach_section_guide(speed_frame, window, "Speed", "Theme, Audio & Signal Speeds", [
+            ("Theme Speed (Procedural / Palette / Wow)", "- Very Slow: 150 ms | Slow: 120 ms | Normal: 100 ms | Fast: 75 ms | Very Fast: 60 ms (~16.7 FPS).\n- Controls how fast the animation wave advances across the keyboard."),
+            ("Audio Sampling Speed (Audio Reactive)", "- Very Slow: 65 ms | Slow: 50 ms | Normal: 38 ms | Fast: 28 ms | Very Fast: 20 ms (50 Hz).\n- Controls audio polling rate and how fast brightness attacks and decays on beats."),
+            ("Signal Speed (Typing & Morse Code)", "- Scales keystroke flash hold/decay duration (Typing) and dot/dash pulse length (Morse Code)."),
+        ])
 
         speed_canvas = create_toggle_bar(speed_frame)
 
@@ -884,6 +911,10 @@ def open_custom_effects(
         mode_canvas.pack(
             fill="x"
         )
+        from ornata_gui_ui import attach_section_guide
+        attach_section_guide(mode_canvas.master, window, "Typing Hue Mode", "Typing Hue Shift Modes", [
+            ("Keystroke Hue Reactions", "- Hue -60? / -30?: Shifts your base color backward on the color wheel on each keypress before returning smoothly to rest.\n- Hue +30? / +60?: Shifts your base color forward on the color wheel on each keypress while scaling with your Brightness slider."),
+        ])
 
         mode_options = (
             "Hue -60°",
@@ -1034,16 +1065,24 @@ def open_custom_effects(
 
 
     def build_audio_mode_control():
-        create_segmented_section(
+        _am_sec, _ = create_segmented_section(
             settings_frame,
             "Audio Mode",
             ("Chroma Wave", "Effect Pulse", "VU Meter", "Beat Flash"),
             variable=audio_mode_var,
             command=lambda _m: (build_generator_info(), save_current_settings(), apply_current_effect() if auto_apply_var.get() else None, status_var.set(f"Audio Mode: {_m}"))
         )
+        from ornata_gui_ui import attach_section_guide
+        attach_section_guide(_am_sec, window, "Audio Mode", "Audio Reactive Modes", [
+            ("Real-Time Audio Modes", "- Chroma Wave: Flows smoothly across hues driven by audio energy.\n- Effect Pulse: Modulates brightness of your last selected Procedural, Palette, or WoW theme.\n- VU Meter: Maps live output volume directly to color intensity.\n- Beat Flash: Triggers sharp high-contrast pulses on bass and beat peaks."),
+        ])
 
     def build_audio_sensitivity_control():
         sf = create_section_frame(settings_frame, "Sensitivity")
+        from ornata_gui_ui import attach_section_guide
+        attach_section_guide(sf, window, "Sensitivity", "Audio Sensitivity (30% - 250%)", [
+            ("Input Gain Scaling", "- Below 100%: Tames loud music or games so peaks do not saturate.\n- 100%: Direct unscaled system audio level.\n- Above 100% (up to 250%): Boosts quiet desktop audio or low-volume streams."),
+        ])
         row = tk.Frame(sf)
         row.pack(fill="x", padx=8, pady=4)
         val_lbl = tk.Label(row, text=f"{int(audio_sens_var.get())}%", width=5, anchor="e")
@@ -1228,6 +1267,15 @@ def open_custom_effects(
                 fill="x",
                 padx=(5, 0)
             )
+            if not getattr(wow_theme_button_frame, "_has_info_link", False):
+                wow_theme_button_frame._has_info_link = True
+                from ornata_gui_ui import attach_info_link
+                _w_guide_row = tk.Frame(wow_theme_button_frame)
+                _w_guide_row.pack(side="top", fill="x", pady=(0, 3))
+                tk.Label(_w_guide_row, text="WoW Theme guide", anchor="w").pack(side="left")
+                attach_info_link(_w_guide_row, window, "WoW Theme Manager", "Manage WoW Themes", [
+                    ("Add / Edit / Remove WoW Themes", "- Add: Create a new class or spec theme with base color, accent color, and flash speed.\n- Edit: Modify colors, flash frequency, or name of the currently selected WoW theme.\n- Remove: Delete custom JSON theme files from wow-themes/."),
+                ])
 
             edit_wow_theme_button.config(
                 state="normal"
@@ -1270,6 +1318,15 @@ def open_custom_effects(
                 fill="x",
                 padx=(5, 0)
             )
+            if not getattr(palette_button_frame, "_has_info_link", False):
+                palette_button_frame._has_info_link = True
+                from ornata_gui_ui import attach_info_link
+                _p_guide_row = tk.Frame(palette_button_frame)
+                _p_guide_row.pack(side="top", fill="x", pady=(0, 3))
+                tk.Label(_p_guide_row, text="Palette guide", anchor="w").pack(side="left")
+                attach_info_link(_p_guide_row, window, "Palette Manager", "Manage Custom Palettes", [
+                    ("Add / Edit / Remove Palettes", "- Add: Build a custom multi-stop gradient with RGB, HSV, or HSL interpolation.\n- Edit: Reorder color stops, tweak hex values, or change interpolation mode.\n- Remove: Delete custom JSON palette files from palettes/."),
+                ])
 
             edit_palette_button.config(
                 state="normal"
@@ -1654,6 +1711,10 @@ def open_palette_editor(parent, name=None, on_saved=None):
     pack_section_control(name_entry)
 
     pal_colors_box = create_section_frame(main_frame, "Colors")
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(pal_colors_box, editor, "Palette Colors", "Custom Palette Color Stops", [
+        ("Gradient Color Stops (1 - 10)", "- Click any color swatch to choose an RGB color.\n- Use Add Color to append stops (up to 10) or Remove to delete a stop.\n- Colors cycle continuously in order from Color 1 through the final stop."),
+    ])
     colors_frame = tk.Frame(pal_colors_box)
     colors_frame.pack(
         fill="x"
@@ -1878,6 +1939,9 @@ def open_palette_editor(parent, name=None, on_saved=None):
         ("RGB", "HSV", "HSL"),
         variable=interpolation_var,
     )
+    attach_section_guide(interpolation_frame, editor, "Palette Interpolation", "Color Interpolation Modes", [
+        ("RGB vs. HSV vs. HSL", "- RGB: Blends Red, Green, and Blue channels directly in a straight line.\n- HSV: Sweeps around the color wheel through vivid intermediate hues.\n- HSL: Transitions smoothly while keeping perceived lightness balanced."),
+    ])
     def _sync_interp_case(*_a):
         v = interpolation_var.get().lower()
         if v in ("rgb", "hsv", "hsl"):
