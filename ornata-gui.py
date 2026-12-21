@@ -1270,6 +1270,11 @@ def _on_device_reconnected():
 def _bring_to_front():
     from ornata_gui_ui import bring_app_group_to_front
     bring_app_group_to_front(root)
+    try:
+        root.lift()
+        root.focus_force()
+    except Exception:
+        pass
 
 def sync_device_status():
     global _device_poll_busy

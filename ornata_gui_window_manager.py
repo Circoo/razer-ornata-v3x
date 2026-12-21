@@ -224,8 +224,6 @@ def bring_window_to_front(win):
             fg = u32.GetForegroundWindow()
             cur_tid = k32.GetCurrentThreadId()
             fg_tid = u32.GetWindowThreadProcessId(fg, None) if fg else 0
-            u32.keybd_event(0x12, 0, 0x0001, 0)
-            u32.keybd_event(0x12, 0, 0x0003, 0)
             if fg_tid and fg_tid != cur_tid:
                 u32.AttachThreadInput(fg_tid, cur_tid, True)
                 u32.BringWindowToTop(hwnd)
