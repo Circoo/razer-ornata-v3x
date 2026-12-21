@@ -380,7 +380,7 @@ def build_gui(
         outer_padx=14
     )
     attach_section_guide(effect_frame, root, "Built in effects", "Built-in Keyboard Effects", [
-        ("Hardware Lighting Modes", "- None: Turns active lighting effects off.\n- Static: Holds your chosen solid color across all zones.\n- Breathing: Runs the keyboard's built-in multi-color breathing cycle in hardware (starts on blue/cyan and cycles colors automatically).\n- Spectrum: Cycles continuously through the full RGB spectrum in hardware."),
+        ("Hardware Lighting Modes", "- None: Turns active lighting effects off.\n- Static: Holds your chosen solid color across all zones.\n- Breathing: Pulses the keyboard's fixed built-in blue breathing effect in hardware.\n- Spectrum: Cycles continuously through the full RGB spectrum in hardware."),
     ])
 
     tk.Frame(
