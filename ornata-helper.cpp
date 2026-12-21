@@ -293,6 +293,7 @@ static void typing_input_worker()
     std::fflush(stdout);
 
     bool key_down_state[512]{};
+    unsigned long long key_down_ms[512]{};
 
     while (!typing_stop_requested) {
         EvdevEvent event{};
@@ -312,12 +313,18 @@ static void typing_input_worker()
             continue;
         }
         const unsigned int kcode = static_cast<unsigned int>(event.code);
+        const unsigned long long ev_now = typing_now_ms();
         if (event.value == 1) {
-            if (kcode < 512) key_down_state[kcode] = true;
+            if (kcode < 512) {
+                key_down_state[kcode] = true;
+                key_down_ms[kcode] = ev_now;
+            }
         } else if (event.value == 0) {
             if (kcode < 512 && key_down_state[kcode]) {
                 key_down_state[kcode] = false;
-                continue;
+                if (ev_now >= key_down_ms[kcode] && (ev_now - key_down_ms[kcode]) < 220) {
+                    continue;
+                }
             }
         } else {
             continue;
@@ -424,8 +431,8 @@ static void typing_lighting_worker()
                 last_base_send_ms = ornata_signal::now_ms();
             }
             const unsigned long long since_base = ornata_signal::now_ms() - last_base_send_ms;
-            if (last_base_send_ms != 0 && since_base < 18) {
-                std::this_thread::sleep_for(std::chrono::milliseconds(18 - since_base));
+            if (last_base_send_ms != 0 && since_base < cfg.retrigger_dip_ms) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(cfg.retrigger_dip_ms - since_base));
             }
             set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
             dip_until_ms = 0;
@@ -2583,8 +2590,14 @@ static void fn_hotkey_listener()
     std::fflush(stdout);
 
     bool fn_down = false;
+    bool prev_f1 = false, prev_f2 = false, prev_f3 = false;
+    bool prev_f5 = false, prev_f6 = false, prev_f7 = false;
+    bool prev_f8 = false;
     bool prev_f9 = false;
     bool prev_f10 = false;
+    bool prev_f11 = false;
+    bool prev_f12 = false;
+    bool bl_state = true;
 
     std::vector<struct pollfd> pfds(fds.size());
     for (size_t i = 0; i < fds.size(); ++i) {
@@ -2608,11 +2621,44 @@ static void fn_hotkey_listener()
             if (buf[0] == 0x04) {
                 fn_down = (buf[1] != 0x00);
             } else if (buf[0] == 0x01) {
+                bool f1_now = false, f2_now = false, f3_now = false;
+                bool f5_now = false, f6_now = false, f7_now = false;
+                bool f8_now = false;
                 bool f9_now = false;
                 bool f10_now = false;
+                bool f11_now = false;
+                bool f12_now = false;
                 for (ssize_t k = 2; k < n && k < 8; ++k) {
+                    if (buf[k] == 0x3A) f1_now = true;
+                    if (buf[k] == 0x3B) f2_now = true;
+                    if (buf[k] == 0x3C) f3_now = true;
+                    if (buf[k] == 0x3E) f5_now = true;
+                    if (buf[k] == 0x3F) f6_now = true;
+                    if (buf[k] == 0x40) f7_now = true;
+                    if (buf[k] == 0x41) f8_now = true;
                     if (buf[k] == 0x42) f9_now = true;
                     if (buf[k] == 0x43) f10_now = true;
+                    if (buf[k] == 0x44) f11_now = true;
+                    if (buf[k] == 0x45) f12_now = true;
+                }
+                auto tap_media = [](uint16_t code) {
+                    if (init_key_injector()) {
+                        inject_key_event(code, true);
+                        inject_key_event(code, false);
+                    }
+                };
+                if (fn_down && f1_now && !prev_f1) tap_media(113);
+                if (fn_down && f2_now && !prev_f2) tap_media(114);
+                if (fn_down && f3_now && !prev_f3) tap_media(115);
+                if (fn_down && f5_now && !prev_f5) tap_media(165);
+                if (fn_down && f6_now && !prev_f6) tap_media(164);
+                if (fn_down && f7_now && !prev_f7) tap_media(163);
+                if (fn_down && f8_now && !prev_f8) {
+                    bl_state = !bl_state;
+                    if (set_backlight(bl_state)) {
+                        std::printf("Fn+F8: Backlight %s\n", bl_state ? "ON" : "OFF");
+                        std::fflush(stdout);
+                    }
                 }
                 if (fn_down && f9_now && !prev_f9) {
                     macro_toggle_recording();
@@ -2626,8 +2672,25 @@ static void fn_hotkey_listener()
                         std::fflush(stdout);
                     }
                 }
+                if (fn_down && ((f11_now && !prev_f11) || (f12_now && !prev_f12))) {
+                    const int delta = (f12_now && !prev_f12) ? 26 : -26;
+                    uint8_t cur = 128;
+                    get_brightness(cur);
+                    int nxt = static_cast<int>(cur) + delta;
+                    if (nxt < 0) nxt = 0;
+                    if (nxt > 255) nxt = 255;
+                    if (set_brightness(static_cast<uint8_t>(nxt))) {
+                        std::printf("Fn+%s: Brightness %d\n", delta > 0 ? "F12" : "F11", nxt);
+                        std::fflush(stdout);
+                    }
+                }
+                prev_f1 = f1_now; prev_f2 = f2_now; prev_f3 = f3_now;
+                prev_f5 = f5_now; prev_f6 = f6_now; prev_f7 = f7_now;
+                prev_f8 = f8_now;
                 prev_f9 = f9_now;
                 prev_f10 = f10_now;
+                prev_f11 = f11_now;
+                prev_f12 = f12_now;
             }
         }
     }

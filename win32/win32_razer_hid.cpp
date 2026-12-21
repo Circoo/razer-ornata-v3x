@@ -1,4 +1,5 @@
 #include "helper/macro.h"
+#include "helper/device.h"
 #include "usb.h"
 #include "razer_report.h"
 #include <setupapi.h>
@@ -190,12 +191,46 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
         if (kb->vkCode == VK_NUMLOCK && !g_fn_down.load()) {
             bool next_num = !((GetKeyState(VK_NUMLOCK) & 1) != 0);
             set_razer_led_direct(0x01, next_num);
+        } else if (g_fn_down.load() && (kb->vkCode == VK_F1 || kb->vkCode == VK_F2 || kb->vkCode == VK_F3 ||
+                                        kb->vkCode == VK_F5 || kb->vkCode == VK_F6 || kb->vkCode == VK_F7)) {
+            WORD media_vk = 0;
+            switch (kb->vkCode) {
+                case VK_F1: media_vk = VK_VOLUME_MUTE; break;
+                case VK_F2: media_vk = VK_VOLUME_DOWN; break;
+                case VK_F3: media_vk = VK_VOLUME_UP; break;
+                case VK_F5: media_vk = VK_MEDIA_PREV_TRACK; break;
+                case VK_F6: media_vk = VK_MEDIA_PLAY_PAUSE; break;
+                case VK_F7: media_vk = VK_MEDIA_NEXT_TRACK; break;
+            }
+            if (media_vk != 0) {
+                INPUT in[2]{};
+                in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = media_vk;
+                in[1].type = INPUT_KEYBOARD; in[1].ki.wVk = media_vk; in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+                SendInput(2, in, sizeof(INPUT));
+            }
+            return 1;
+        } else if (g_fn_down.load() && kb->vkCode == VK_F8) {
+            static bool s_bl_on = true;
+            s_bl_on = !s_bl_on;
+            std::thread([on = s_bl_on]() { set_backlight(on); }).detach();
+            return 1;
         } else if (g_fn_down.load() && kb->vkCode == VK_F9) {
             macro_toggle_recording();
             return 1;
         } else if (g_fn_down.load() && kb->vkCode == VK_F10) {
             g_game_led_on = !g_game_led_on;
             set_razer_led_direct(0x08, g_game_led_on);
+            return 1;
+        } else if (g_fn_down.load() && (kb->vkCode == VK_F11 || kb->vkCode == VK_F12)) {
+            const int delta = (kb->vkCode == VK_F12) ? 26 : -26;
+            std::thread([delta]() {
+                uint8_t cur = 128;
+                get_brightness(cur);
+                int nxt = static_cast<int>(cur) + delta;
+                if (nxt < 0) nxt = 0;
+                if (nxt > 255) nxt = 255;
+                set_brightness(static_cast<uint8_t>(nxt));
+            }).detach();
             return 1;
         }
     }
