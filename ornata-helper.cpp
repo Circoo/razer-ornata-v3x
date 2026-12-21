@@ -2715,14 +2715,15 @@ static void set_fn_hotkeys_enabled(bool en) { std::lock_guard<std::mutex> lk(fn_
 #else
 static void set_fn_hotkeys_enabled(bool en) { win32_set_fn_hotkeys_enabled(en); }
 #endif
-#ifdef _WIN32
-extern "C" __declspec(dllimport) unsigned int __stdcall timeBeginPeriod(unsigned int uPeriod);
-#endif
-
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
-    timeBeginPeriod(1);
+    if (HMODULE winmm = LoadLibraryA("winmm.dll")) {
+        using TimeBeginPeriodFn = unsigned int (__stdcall *)(unsigned int);
+        if (auto fn = reinterpret_cast<TimeBeginPeriodFn>(GetProcAddress(winmm, "timeBeginPeriod"))) {
+            fn(1);
+        }
+    }
 #endif
     int lock_fd = open(
         "/var/run/razer-ornata-helper.lock",
