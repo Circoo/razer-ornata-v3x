@@ -252,7 +252,7 @@ static void start_fn_hotkey_listener() {
             bool want = g_fn_hotkeys_enabled.load();
             if (want && !act) {
                 set_driver_mode_on(); hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
-                for (const auto& p : g_mi01_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
+                for (const auto& p : g_fn_hid_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
                 ovs.assign(hs.size(), OVERLAPPED{}); bs.assign(hs.size(), std::vector<uint8_t>(64, 0)); evs.resize(hs.size());
                 for (size_t i = 0; i < hs.size(); ++i) { evs[i] = CreateEventA(nullptr, TRUE, FALSE, nullptr); ovs[i].hEvent = evs[i]; ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]); }
                 act = true; std::printf("Fn hotkey listener active on %zu HID interface(s)\n", hs.size()); std::fflush(stdout);
@@ -308,6 +308,7 @@ std::vector<std::string> find_usb_devices_by_vid_pid(const std::string& vid_s, c
     uint16_t pid = static_cast<uint16_t>(std::strtoul(pid_s.c_str(), nullptr, 16));
     g_mi00_paths.clear();
     g_mi01_paths.clear();
+    g_fn_hid_paths.clear();
     g_mi02_paths.clear();
     GUID guid{};
     HidD_GetHidGuid(&guid);
@@ -335,6 +336,7 @@ std::vector<std::string> find_usb_devices_by_vid_pid(const std::string& vid_s, c
         for (char& c : lo) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c + 32);
         if (lo.find("mi_00") != std::string::npos) { g_mi00_paths.push_back(p); continue; }
         if (lo.find("mi_01") != std::string::npos) {
+            g_fn_hid_paths.push_back(p);
             if (lo.find("col01") != std::string::npos || lo.find("col02") != std::string::npos || lo.find("col03") != std::string::npos)
                 continue;
             g_mi01_paths.insert(g_mi01_paths.begin(), p);

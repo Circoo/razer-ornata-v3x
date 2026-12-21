@@ -445,26 +445,25 @@ def set_color():
     g = hex_color[3:5]
     b = hex_color[5:7]
 
-    if effect_var.get() == "Static":
+    cur_eff = effect_var.get()
+    if cur_eff in ("", "None", "Static"):
         status_var.set(
             f"Setting color to {hex_color}..."
         )
         stop_palette()
         root.update_idletasks()
 
-        if not run_backend("ornata-custom-mode"):
-            return
-
         if not run_backend(
-            "ornata-custom-frame",
+            "ornata-static-color",
             r,
             g,
             b
         ):
             return
 
-        if not run_backend("ornata-set-custom"):
-            return
+        effect_var.set("Static")
+        save_effect("Static")
+        effect_value_var.set("Static")
 
     current_color = hex_color
     save_color(current_color)
