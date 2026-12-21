@@ -1882,6 +1882,13 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     name_entry.focus_set()
 
+def clear_saved_custom_effect():
+    try:
+        if os.path.isfile(CUSTOM_EFFECTS_STATE_FILE):
+            os.remove(CUSTOM_EFFECTS_STATE_FILE)
+    except OSError:
+        pass
+
 def restore_last_custom_effect_on_startup(on_effect_applied, get_main_color, get_backlight_state):
     saved_custom_effects = load_custom_effects_state()
     if not isinstance(saved_custom_effects, dict) or not saved_custom_effects:

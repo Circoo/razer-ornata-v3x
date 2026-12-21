@@ -816,8 +816,19 @@ def apply_effect(
     return False, f"{effect} is not implemented"
 
 def stop_effect():
+    global MORSE_THREAD
     MORSE_STOP.set()
     AUDIO_STOP.set()
+    try:
+        stop_audio_reactive()
+    except Exception:
+        pass
+    if MORSE_THREAD is not None and MORSE_THREAD.is_alive():
+        try:
+            MORSE_THREAD.join(timeout=0.35)
+        except Exception:
+            pass
+        MORSE_THREAD = None
 
     if run_backend("ornata-stop"):
         return True, "Effect stopped"
