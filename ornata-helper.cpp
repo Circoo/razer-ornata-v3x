@@ -367,7 +367,7 @@ static void typing_input_worker()
 static void typing_lighting_worker()
 {
     bool flash_active = false;
-    ornata_signal::FramePacer pacer;
+    unsigned long long last_decay_ms = 0;
 
     uint8_t cached_base_r = typing_r, cached_base_g = typing_g, cached_base_b = typing_b;
     std::string cached_mode = typing_mode;
@@ -381,15 +381,9 @@ static void typing_lighting_worker()
         if (cached_mode == "-60") target_shift = -60.0;
         else if (cached_mode == "-30") target_shift = -30.0;
         else if (cached_mode == "+30") target_shift = 30.0;
-        // Index 0 is dimmed idle base (35%) so peak flash (index 32, 100% + hue shift) pops like Morse
         for (int i = 0; i <= 32; ++i) {
-            const double t = static_cast<double>(i) / 32.0;
-            const double scale = 0.35 + 0.65 * t;
-            uint8_t hr = cached_base_r, hg = cached_base_g, hb = cached_base_b;
-            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, target_shift * t, hr, hg, hb);
-            lut_r[i] = static_cast<uint8_t>(hr * scale + 0.5);
-            lut_g[i] = static_cast<uint8_t>(hg * scale + 0.5);
-            lut_b[i] = static_cast<uint8_t>(hb * scale + 0.5);
+            const double shift = target_shift * (static_cast<double>(i) / 32.0);
+            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, shift, lut_r[i], lut_g[i], lut_b[i]);
         }
     };
     rebuild_lut();
@@ -397,7 +391,6 @@ static void typing_lighting_worker()
     while (!typing_stop_requested) {
         if (cached_base_r != typing_r || cached_base_g != typing_g || cached_base_b != typing_b || cached_mode != typing_mode) {
             rebuild_lut();
-            pacer.reset();
         }
 
         const bool requested = typing_flash.load();
@@ -406,41 +399,35 @@ static void typing_lighting_worker()
         const auto timing = ornata_signal::get_speed_timing(typing_flash_ms.load());
 
         if (requested && (!flash_active || retrigger)) {
-            if (!flash_active || pacer.ready(now, timing.min_usb_gap_ms)) {
-                if (flash_active && retrigger) {
-                    pacer.send(lut_r[0], lut_g[0], lut_b[0], true, timing.settle_us, set_custom_frame);
-                }
-                pacer.send(lut_r[32], lut_g[32], lut_b[32], true, timing.settle_us, set_custom_frame);
-            } else {
-                typing_retrigger = true;
-            }
+            set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
             flash_active = true;
+            last_decay_ms = now;
         } else if (flash_active && requested) {
             const unsigned long long start = typing_animation_start_ms.load();
             const unsigned long long elapsed = (now >= start) ? (now - start) : 0;
 
             if (elapsed >= timing.hold_ms + timing.decay_ms) {
-                pacer.send(lut_r[0], lut_g[0], lut_b[0], false, timing.settle_us, set_custom_frame);
+                set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
                 typing_flash = false;
                 flash_active = false;
-            } else if (pacer.ready(now, timing.min_usb_gap_ms * 2)) {
-                int idx = 32;
-                if (elapsed > timing.hold_ms) {
-                    const double progress = static_cast<double>(elapsed - timing.hold_ms) / static_cast<double>(timing.decay_ms);
-                    const double pulse = std::sin((1.0 - (progress > 1.0 ? 1.0 : progress)) * (M_PI / 2.0));
-                    idx = static_cast<int>(pulse * 32.0 + 0.5);
-                    if (idx < 0) idx = 0;
-                    if (idx > 32) idx = 32;
-                }
-                pacer.send(lut_r[idx], lut_g[idx], lut_b[idx], false, timing.settle_us, set_custom_frame);
+                last_decay_ms = 0;
+            } else if (elapsed > timing.hold_ms && (now - last_decay_ms) >= 20) {
+                const double progress = static_cast<double>(elapsed - timing.hold_ms) / static_cast<double>(timing.decay_ms);
+                const double pulse = std::sin((1.0 - (progress > 1.0 ? 1.0 : progress)) * (M_PI / 2.0));
+                int idx = static_cast<int>(pulse * 32.0 + 0.5);
+                if (idx < 0) idx = 0;
+                if (idx > 32) idx = 32;
+                set_custom_frame(lut_r[idx], lut_g[idx], lut_b[idx]);
+                last_decay_ms = now;
             }
         } else if (flash_active && !requested) {
-            pacer.send(lut_r[0], lut_g[0], lut_b[0], false, timing.settle_us, set_custom_frame);
+            set_custom_frame(lut_r[0], lut_g[0], lut_b[0]);
             flash_active = false;
+            last_decay_ms = 0;
         }
 
         std::unique_lock<std::mutex> lk(typing_wake_mu);
-        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 6 : 50), [] {
+        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 8 : 50), [] {
             return typing_stop_requested.load() || typing_retrigger.load();
         });
     }
@@ -2618,6 +2605,7 @@ static void set_fn_hotkeys_enabled(bool en) { win32_set_fn_hotkeys_enabled(en); 
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
+    SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
     if (HMODULE winmm = LoadLibraryA("winmm.dll")) {
         using TimeBeginPeriodFn = unsigned int (__stdcall *)(unsigned int);
         if (auto fn = reinterpret_cast<TimeBeginPeriodFn>(GetProcAddress(winmm, "timeBeginPeriod"))) {
