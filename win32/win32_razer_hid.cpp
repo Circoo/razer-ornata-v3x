@@ -213,10 +213,22 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
                 SendInput(2, in, sizeof(INPUT));
             }
             return 1;
-        } else if (g_fn_down.load() && kb->vkCode == VK_F8) {
+        } else if (g_fn_down.load() && (kb->vkCode == VK_F8 || kb->scanCode == 0x42)) {
             static bool s_bl_on = true;
+            static uint8_t s_saved_br = 255;
             s_bl_on = !s_bl_on;
-            std::thread([on = s_bl_on]() { set_backlight(on); }).detach();
+            const bool target_on = s_bl_on;
+            std::thread([target_on]() {
+                if (!target_on) {
+                    uint8_t cur = 255;
+                    if (get_brightness(cur) && cur > 0) s_saved_br = cur;
+                    set_backlight(false);
+                    set_brightness(0);
+                } else {
+                    set_backlight(true);
+                    set_brightness(s_saved_br > 0 ? s_saved_br : 255);
+                }
+            }).detach();
             return 1;
         } else if (g_fn_down.load() && kb->vkCode == VK_F9) {
             macro_toggle_recording();
