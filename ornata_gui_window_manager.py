@@ -215,6 +215,11 @@ def bring_window_to_front(win):
             HWND_TOPMOST = wintypes.HWND(-1)
             HWND_NOTOPMOST = wintypes.HWND(-2)
 
+            try:
+                u32.AllowSetForegroundWindow(-1)
+            except Exception:
+                pass
+            win.attributes("-topmost", True)
             u32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
             fg = u32.GetForegroundWindow()
             cur_tid = k32.GetCurrentThreadId()
@@ -233,6 +238,7 @@ def bring_window_to_front(win):
             def _drop_topmost(h=hwnd, w=win):
                 try:
                     if w.winfo_exists():
+                        w.attributes("-topmost", False)
                         u32.SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
                 except Exception:
                     pass

@@ -1434,5 +1434,6 @@ if "--minimized" not in sys.argv:
     root.update_idletasks()
     root.after(120, _bring_to_front)
     root.after(450, _bring_to_front)
+    root.after(850, _bring_to_front)
 
 root.mainloop()
