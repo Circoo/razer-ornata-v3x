@@ -1277,7 +1277,7 @@ def _bring_to_front():
         pass
 
 root.after(180, _bring_to_front)
-sync_device_status():
+sync_device_status()
     global _device_poll_busy
     if _device_poll_busy:
         root.after(3000, sync_device_status)
