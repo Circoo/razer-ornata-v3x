@@ -84,7 +84,12 @@ static std::string typing_mode = "+60";
 
 static std::atomic<unsigned int> typing_flash_ms{100};
 static uint8_t typing_idle_brightness = 51;
+#include <chrono>
+#include <condition_variable>
+static std::mutex typing_wake_mu;
+static std::condition_variable typing_wake_cv;
 static std::atomic<bool> typing_flash{false};
+static std::atomic<bool> typing_retrigger{false};
 static std::atomic<unsigned long long> typing_flash_deadline_ms{0};
 static std::atomic<unsigned long long>
     typing_animation_start_ms{0};
@@ -94,13 +99,10 @@ static bool typing_previous_brightness_valid = false;
 
 static unsigned long long typing_now_ms()
 {
-    struct timeval now{};
-
-    gettimeofday(&now, nullptr);
-
-    return
-        static_cast<unsigned long long>(now.tv_sec) * 1000ULL +
-        static_cast<unsigned long long>(now.tv_usec) / 1000ULL;
+    using namespace std::chrono;
+    return static_cast<unsigned long long>(
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count()
+    );
 }
 
 
@@ -322,21 +324,16 @@ static void typing_input_worker()
         typing_flash_deadline_ms =
             deadline;
 
+        typing_retrigger = true;
         typing_flash = true;
+        typing_wake_cv.notify_one();
 
         std::printf(
             "Typing input device selected: %s\n",
             devices[device_index].path.c_str()
         );
 
-        std::printf(
-            "Typing key press: code=%u\n",
-            static_cast<unsigned int>(
-                event.code
-            )
-        );
 
-        std::fflush(stdout);
 
         const EvdevDevice selected_device =
             devices[device_index];
@@ -375,8 +372,10 @@ static void typing_lighting_worker()
     while (!typing_stop_requested) {
         const bool requested =
             typing_flash.load();
+        const bool retrigger =
+            typing_retrigger.exchange(false);
 
-        if (requested && !flash_active) {
+        if (requested && (!flash_active || retrigger)) {
             uint8_t flash_r = typing_r;
             uint8_t flash_g = typing_g;
             uint8_t flash_b = typing_b;
@@ -387,7 +386,7 @@ static void typing_lighting_worker()
                 flash_b
             );
 
-            last_hue_update_ms = 0;
+            last_hue_update_ms = typing_now_ms();
             flash_active = true;
         }
 
@@ -552,17 +551,16 @@ static void typing_lighting_worker()
                     typing_b
                 );
 
-                set_brightness(
-                    typing_idle_brightness
-                );
-
                 typing_flash = false;
                 flash_active = false;
                 last_hue_update_ms = 0;
             }
         }
 
-        usleep(1000);
+        std::unique_lock<std::mutex> lk(typing_wake_mu);
+        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 8 : 50), [] {
+            return typing_stop_requested.load() || typing_retrigger.load();
+        });
     }
 
     if (flash_active ||

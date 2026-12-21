@@ -112,6 +112,7 @@ static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
 
 static void hook_loop()
 {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
     g_tid = GetCurrentThreadId();
     HHOOK hk = SetWindowsHookExW(
         WH_KEYBOARD_LL,

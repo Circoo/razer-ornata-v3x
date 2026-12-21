@@ -356,14 +356,14 @@ bool razer_send_report(int, RazerReport& r, uint16_t idx) {
     std::memcpy(buf + 1, &r, RAZER_REPORT_SIZE);
     int slot = (idx == 1) ? 1 : 2;
     if (g_h_set[slot] != INVALID_HANDLE_VALUE) {
-        if (HidD_SetFeature(g_h_set[slot], buf, sizeof(buf))) { if (r.command_id == 0x03 && r.data_size == 0x08) usb_bus_unlock(); return true; }
+        if (HidD_SetFeature(g_h_set[slot], buf, sizeof(buf))) { if (r.command_class == 0x0f && r.command_id == 0x03) usb_bus_unlock(); return true; }
         CloseHandle(g_h_set[slot]);
         g_h_set[slot] = INVALID_HANDLE_VALUE;
     }
     for (const auto& p : candidate_paths(idx)) {
         HANDLE h = CreateFileA(p.c_str(), 0, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, 0, nullptr);
         if (h == INVALID_HANDLE_VALUE) continue;
-        if (HidD_SetFeature(h, buf, sizeof(buf))) { g_h_set[slot] = h; if (r.command_id == 0x03 && r.data_size == 0x08) usb_bus_unlock(); return true; }
+        if (HidD_SetFeature(h, buf, sizeof(buf))) { g_h_set[slot] = h; if (r.command_class == 0x0f && r.command_id == 0x03) usb_bus_unlock(); return true; }
         CloseHandle(h);
     }
     usb_bus_unlock();

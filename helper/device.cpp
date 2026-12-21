@@ -49,6 +49,13 @@ static bool execute_report_index(
         return false;
     }
 
+#ifdef _WIN32
+    if (report.command_class == 0x0f && report.command_id == 0x03 && response_out == nullptr) {
+        close(fd);
+        return true;
+    }
+#endif
+
     usleep(10000);
 
     RazerReport response{};
