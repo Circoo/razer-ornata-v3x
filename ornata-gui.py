@@ -886,7 +886,13 @@ def choose_color():
             status_var.set(str(err))
             return
         selected_original_name[0] = new_name
-        _refresh_color_dropdown(select_name=new_name)
+        if bool(in_dd_var.get()):
+            _refresh_color_dropdown(select_name=new_name)
+        else:
+            _rem = list(getattr(load_colors, "dropdown_names", []))
+            _cur = color_entry.get().strip().casefold()
+            _next = (_rem[0] if _rem else "") if _cur in (old_name.casefold(), new_name.casefold()) else None
+            _refresh_color_dropdown(select_name=_next)
         _reload_list(select_target=new_name)
         status_var.set(f"Updated color: {new_name} ({raw_hex.lower()})")
 
