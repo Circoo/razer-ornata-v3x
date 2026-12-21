@@ -454,7 +454,7 @@ def set_color():
         root.update_idletasks()
 
         if not run_backend(
-            "ornata-static-color",
+            "ornata-color",
             r,
             g,
             b
