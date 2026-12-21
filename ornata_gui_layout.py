@@ -770,7 +770,7 @@ def build_gui(
         "Fn hotkeys (F1-F12, Off recommended)",
         fn_hotkeys_var,
     )
-    fn_setup_row.pack(side="top", fill="x", pady=(8, 2))
+    fn_setup_row.pack(side="top", anchor="e", pady=(8, 2))
 
     status_row = tk.Frame(root)
 
@@ -858,15 +858,12 @@ def build_gui(
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
-    setup_win_row = tk.Frame(lock_tip_pair)
-    setup_win_row.pack(side="top", fill="x", pady=(2, 0))
-
     if sys.platform == "win32":
-        win_startup_check = _make_uniform_chk(setup_win_row, "Windows startup", win_startup_var)
-        win_startup_check.pack(side="left", anchor="w")
+        win_startup_check = _make_uniform_chk(lock_tip_pair, "Windows startup", win_startup_var)
+        win_startup_check.pack(side="top", anchor="e", pady=(2, 2))
 
-    minimize_to_tray_check = _make_uniform_chk(setup_win_row, "Tray on Exit", minimize_to_tray_var)
-    minimize_to_tray_check.pack(side="right", anchor="e")
+    minimize_to_tray_check = _make_uniform_chk(lock_tip_pair, "Tray on Exit", minimize_to_tray_var)
+    minimize_to_tray_check.pack(side="top", anchor="e", pady=(2, 0))
 
     _normal_status_rows = (color_pair, color_distance_pair, device_pair, effect_pair, speed_role_pair, macro_pair)
 
