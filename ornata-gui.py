@@ -1,3 +1,6 @@
+import os
+if os.name == 'nt':
+    import sitecustomize  # noqa: F401
 #!/usr/bin/env python3
 
 import os
