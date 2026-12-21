@@ -382,6 +382,7 @@ def open_custom_effects(
 
     settings_frame = tk.Frame(frame)
 
+    settings_frame._is_labelwidget = True
     settings_frame.pack(
         fill="x",
         pady=0
@@ -389,12 +390,8 @@ def open_custom_effects(
 
     info_frame = create_section_frame(frame, "Generator information")
 
-    wow_theme_button_frame = tk.Frame(frame)
-
-    wow_theme_button_frame.pack(
-        fill="x",
-        pady=(3 if _is_compact_ce else 10, 0)
-    )
+    wow_theme_button_frame = create_section_frame(frame, "WoW Theme Guide")
+    wow_theme_button_frame.pack_forget()
 
     def wow_theme_saved(name):
         update_effect_list()
@@ -429,12 +426,8 @@ def open_custom_effects(
             on_removed=wow_theme_removed
         )
 
-    palette_button_frame = tk.Frame(frame)
-
-    palette_button_frame.pack(
-        fill="x",
-        pady=(3 if _is_compact_ce else 10, 0)
-    )
+    palette_button_frame = create_section_frame(frame, "Palette Guide")
+    palette_button_frame.pack_forget()
 
     def palette_saved(name):
         update_effect_list()
@@ -1242,7 +1235,7 @@ def open_custom_effects(
             wow_theme_button_frame.pack(
                 fill="x",
                 before=button_frame,
-                pady=(3 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
+                pady=(0, 3 if _is_compact_ce else 8)
             )
             add_wow_theme_button.configure(width=0, padx=2)
             add_wow_theme_button.pack(
@@ -1269,11 +1262,8 @@ def open_custom_effects(
             )
             if not getattr(wow_theme_button_frame, "_has_info_link", False):
                 wow_theme_button_frame._has_info_link = True
-                from ornata_gui_ui import attach_info_link
-                _w_guide_row = tk.Frame(wow_theme_button_frame)
-                _w_guide_row.pack(side="top", fill="x", pady=(0, 3))
-                tk.Label(_w_guide_row, text="WoW Theme guide", anchor="w").pack(side="left")
-                attach_info_link(_w_guide_row, window, "WoW Theme Manager", "Manage WoW Themes", [
+                from ornata_gui_ui import attach_section_guide
+                attach_section_guide(wow_theme_button_frame, window, "WoW Theme Manager", "Manage WoW Themes", [
                     ("Add / Edit / Remove WoW Themes", "- Add: Create a new class or spec theme with base color, accent color, and flash speed.\n- Edit: Modify colors, flash frequency, or name of the currently selected WoW theme.\n- Remove: Delete custom JSON theme files from wow-themes/."),
                 ])
 
@@ -1293,7 +1283,7 @@ def open_custom_effects(
             palette_button_frame.pack(
                 fill="x",
                 before=button_frame,
-                pady=(3 if _is_compact_ce else 8, 4 if _is_compact_ce else 8)
+                pady=(0, 3 if _is_compact_ce else 8)
             )
             add_palette_button.configure(width=0, padx=2)
             add_palette_button.pack(
@@ -1320,11 +1310,8 @@ def open_custom_effects(
             )
             if not getattr(palette_button_frame, "_has_info_link", False):
                 palette_button_frame._has_info_link = True
-                from ornata_gui_ui import attach_info_link
-                _p_guide_row = tk.Frame(palette_button_frame)
-                _p_guide_row.pack(side="top", fill="x", pady=(0, 3))
-                tk.Label(_p_guide_row, text="Palette guide", anchor="w").pack(side="left")
-                attach_info_link(_p_guide_row, window, "Palette Manager", "Manage Custom Palettes", [
+                from ornata_gui_ui import attach_section_guide
+                attach_section_guide(palette_button_frame, window, "Palette Manager", "Manage Custom Palettes", [
                     ("Add / Edit / Remove Palettes", "- Add: Build a custom multi-stop gradient with RGB, HSV, or HSL interpolation.\n- Edit: Reorder color stops, tweak hex values, or change interpolation mode.\n- Remove: Delete custom JSON palette files from palettes/."),
                 ])
 
