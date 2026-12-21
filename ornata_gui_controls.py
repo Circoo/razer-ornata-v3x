@@ -76,6 +76,7 @@ def set_effect(
         g = current_color[3:5]
         b = current_color[5:7]
 
+        run_backend("ornata-backlight-on")
         if not run_backend(
             "ornata-effect",
             "static",
@@ -100,6 +101,8 @@ def set_effect(
     else:
         return
 
+    if effect != "None":
+        run_backend("ornata-backlight-on")
     if not run_backend(program):
         return
 
@@ -108,5 +111,6 @@ def set_effect(
     status_var.set(
         f"Effect set to {effect}"
     )
+    return True
 
     return True

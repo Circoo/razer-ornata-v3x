@@ -457,6 +457,10 @@ def set_color():
         stop_palette()
         root.update_idletasks()
 
+        if run_backend("ornata-backlight-on"):
+            updating_controls = True
+            backlight_slider.set(1)
+            updating_controls = False
         if not run_backend(
             "ornata-effect",
             "static",
