@@ -243,6 +243,7 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
 
 static std::atomic<bool> g_fn_hotkeys_enabled{false};
 void win32_set_fn_hotkeys_enabled(bool en) {
+    set_driver_mode(en);
     if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
 }
 static std::vector<std::string> g_fn_hid_paths;
