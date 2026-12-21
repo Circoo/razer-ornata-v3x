@@ -453,18 +453,12 @@ def set_color():
         stop_palette()
         root.update_idletasks()
 
-        if not run_backend("ornata-custom-mode"):
-            return
-
         if not run_backend(
-            "ornata-custom-frame",
+            "ornata-static-color",
             r,
             g,
             b
         ):
-            return
-
-        if not run_backend("ornata-set-custom"):
             return
 
         effect_var.set("Static")

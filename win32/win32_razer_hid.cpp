@@ -254,7 +254,9 @@ static void start_fn_hotkey_listener() {
             bool want = g_fn_hotkeys_enabled.load();
             if (want && !act) {
                 set_driver_mode_on(); hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
-                for (const auto& p : g_fn_hid_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
+                std::vector<std::string> all_fn_paths = g_fn_hid_paths;
+                all_fn_paths.insert(all_fn_paths.end(), g_mi02_paths.begin(), g_mi02_paths.end());
+                for (const auto& p : all_fn_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
                 ovs.assign(hs.size(), OVERLAPPED{}); bs.assign(hs.size(), std::vector<uint8_t>(64, 0)); evs.resize(hs.size());
                 for (size_t i = 0; i < hs.size(); ++i) { evs[i] = CreateEventA(nullptr, TRUE, FALSE, nullptr); ovs[i].hEvent = evs[i]; ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]); }
                 act = true; std::printf("Fn hotkey listener active on %zu HID interface(s)\n", hs.size()); std::fflush(stdout);
