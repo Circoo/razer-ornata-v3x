@@ -267,7 +267,7 @@ static void start_fn_hotkey_listener() {
             DWORD w = MsgWaitForMultipleObjects((DWORD)evs.size(), evs.empty() ? nullptr : evs.data(), FALSE, act ? 500 : 1000, QS_ALLINPUT);
             if (act && !evs.empty() && w >= WAIT_OBJECT_0 && w < WAIT_OBJECT_0 + evs.size()) {
                 size_t i = w - WAIT_OBJECT_0; DWORD n = 0;
-                if (GetOverlappedResult(hs[i], &ovs[i], &n, FALSE) && n >= 2 && bs[i][0] == 0x04) g_fn_down.store(bs[i][1] == 0x01);
+                if (GetOverlappedResult(hs[i], &ovs[i], &n, FALSE) && n >= 2 && bs[i][0] == 0x04) g_fn_down.store(bs[i][1] != 0x00);
                 ResetEvent(evs[i]); std::fill(bs[i].begin(), bs[i].end(), 0); ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]);
             }
             MSG msg{}; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }

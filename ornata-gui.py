@@ -446,19 +446,25 @@ def set_color():
     b = hex_color[5:7]
 
     cur_eff = effect_var.get()
-    if cur_eff in ("", "None", "Static"):
+    if cur_eff not in ("Breathing", "Spectrum"):
         status_var.set(
             f"Setting color to {hex_color}..."
         )
         stop_palette()
         root.update_idletasks()
 
+        if not run_backend("ornata-custom-mode"):
+            return
+
         if not run_backend(
-            "ornata-static-color",
+            "ornata-custom-frame",
             r,
             g,
             b
         ):
+            return
+
+        if not run_backend("ornata-set-custom"):
             return
 
         effect_var.set("Static")
