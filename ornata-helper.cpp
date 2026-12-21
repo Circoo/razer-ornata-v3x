@@ -366,177 +366,87 @@ static void typing_input_worker()
 static void typing_lighting_worker()
 {
     bool flash_active = false;
-    unsigned long long last_hue_update_ms = 0;
+    unsigned long long last_usb_send_ms = 0;
+    uint8_t last_sent_r = 255, last_sent_g = 255, last_sent_b = 255;
+    bool has_last_sent = false;
 
+    uint8_t cached_base_r = typing_r, cached_base_g = typing_g, cached_base_b = typing_b;
+    std::string cached_mode = typing_mode;
+    uint8_t lut_r[33]{}, lut_g[33]{}, lut_b[33]{};
+    auto rebuild_lut = [&]() {
+        cached_base_r = typing_r;
+        cached_base_g = typing_g;
+        cached_base_b = typing_b;
+        cached_mode = typing_mode;
+        double target_shift = 60.0;
+        if (cached_mode == "-60") target_shift = -60.0;
+        else if (cached_mode == "-30") target_shift = -30.0;
+        else if (cached_mode == "+30") target_shift = 30.0;
+        for (int i = 0; i <= 32; ++i) {
+            const double shift = target_shift * (static_cast<double>(i) / 32.0);
+            typing_hue_shift(cached_base_r, cached_base_g, cached_base_b, shift, lut_r[i], lut_g[i], lut_b[i]);
+        }
+    };
+    rebuild_lut();
+
+    auto send_if_changed = [&](uint8_t r, uint8_t g, uint8_t b, bool force) {
+        if (!force && has_last_sent && r == last_sent_r && g == last_sent_g && b == last_sent_b) {
+            return;
+        }
+        set_custom_frame(r, g, b);
+        last_sent_r = r;
+        last_sent_g = g;
+        last_sent_b = b;
+        has_last_sent = true;
+        last_usb_send_ms = typing_now_ms();
+    };
 
     while (!typing_stop_requested) {
-        const bool requested =
-            typing_flash.load();
-        const bool retrigger =
-            typing_retrigger.exchange(false);
+        if (cached_base_r != typing_r || cached_base_g != typing_g || cached_base_b != typing_b || cached_mode != typing_mode) {
+            rebuild_lut();
+            has_last_sent = false;
+        }
+
+        const bool requested = typing_flash.load();
+        const bool retrigger = typing_retrigger.exchange(false);
+        const unsigned long long now = typing_now_ms();
 
         if (requested && (!flash_active || retrigger)) {
-            double peak_shift = 60.0;
-            if (typing_mode == "-60") peak_shift = -60.0;
-            else if (typing_mode == "-30") peak_shift = -30.0;
-            else if (typing_mode == "+30") peak_shift = 30.0;
-
-            uint8_t flash_r = typing_r;
-            uint8_t flash_g = typing_g;
-            uint8_t flash_b = typing_b;
-            typing_hue_shift(typing_r, typing_g, typing_b, peak_shift, flash_r, flash_g, flash_b);
-
-            set_custom_frame(
-                flash_r,
-                flash_g,
-                flash_b
-            );
-
-            last_hue_update_ms = typing_now_ms();
-            flash_active = true;
-        }
-
-        if (flash_active &&
-            requested) {
-
-            const unsigned long long now =
-                typing_now_ms();
-
-#ifdef _WIN32
-            const unsigned int step_interval_ms = 45;
-#else
-            const unsigned int step_interval_ms = 30;
-#endif
-            if (last_hue_update_ms == 0 ||
-                now >= last_hue_update_ms + step_interval_ms) {
-                const unsigned int hue_duration_ms =
-                    typing_flash_ms.load() < 50
-                        ? 50
-                        : typing_flash_ms.load();
-
-                const unsigned long long start =
-                    typing_animation_start_ms.load();
-
-                const unsigned long long elapsed =
-                    now - start;
-
-                const unsigned int hue_peak_hold_ms =
-                    typing_flash_ms.load() < 50 ? 35 : 65;
-
-                double pulse;
-
-                if (elapsed <= hue_peak_hold_ms) {
-                    pulse = 1.0;
-                } else {
-                    const unsigned long long fall_elapsed =
-                        elapsed - hue_peak_hold_ms;
-
-                    double progress =
-                        static_cast<double>(fall_elapsed) /
-                        static_cast<double>(hue_duration_ms);
-
-                    if (progress < 0.0)
-                        progress = 0.0;
-
-                    if (progress > 1.0)
-                        progress = 1.0;
-
-                    pulse =
-                        std::sin(
-                            (1.0 - progress) *
-                            (M_PI / 2.0)
-                        );
-                }
-
-                double target_hue_shift = 60.0;
-
-                if (typing_mode == "-60") {
-                    target_hue_shift = -60.0;
-                } else if (typing_mode == "-30") {
-                    target_hue_shift = -30.0;
-                } else if (typing_mode == "+30") {
-                    target_hue_shift = 30.0;
-                }
-
-                const double hue_shift =
-                    target_hue_shift * pulse;
-
-                uint8_t fade_r = typing_r;
-                uint8_t fade_g = typing_g;
-                uint8_t fade_b = typing_b;
-
-                typing_hue_shift(
-                    typing_r,
-                    typing_g,
-                    typing_b,
-                    hue_shift,
-                    fade_r,
-                    fade_g,
-                    fade_b
-                );
-
-                set_custom_frame(
-                    fade_r,
-                    fade_g,
-                    fade_b
-                );
-
-                last_hue_update_ms = now;
-            }
-        }
-
-        if (flash_active) {
-            const unsigned long long now =
-                typing_now_ms();
-
-            bool animation_finished = false;
-
-            if (typing_mode == "-60" ||
-                typing_mode == "-30" ||
-                typing_mode == "+30" ||
-                typing_mode == "+60") {
-                const unsigned long long start =
-                    typing_animation_start_ms.load();
-
-                const unsigned int hue_duration_ms =
-                    typing_flash_ms.load() < 50
-                        ? 50
-                        : typing_flash_ms.load();
-
-                const unsigned int hue_peak_hold_ms =
-                    typing_flash_ms.load() < 50 ? 35 : 65;
-
-                animation_finished =
-                    now >=
-                    start +
-                    hue_peak_hold_ms +
-                    hue_duration_ms;
-
+            if (!flash_active || (now - last_usb_send_ms) >= 12) {
+                send_if_changed(lut_r[32], lut_g[32], lut_b[32], !flash_active);
             } else {
-                const unsigned long long deadline =
-                    typing_flash_deadline_ms.load();
-
-                animation_finished =
-                    now >= deadline;
+                typing_retrigger = true;
             }
+            flash_active = true;
+        } else if (flash_active && requested) {
+            const unsigned int fms = typing_flash_ms.load();
+            const unsigned int hue_duration_ms = (fms < 50) ? 50 : fms;
+            const unsigned int hue_peak_hold_ms = (fms < 50) ? 30 : 60;
+            const unsigned long long start = typing_animation_start_ms.load();
+            const unsigned long long elapsed = (now >= start) ? (now - start) : 0;
 
-            if (!requested ||
-                animation_finished) {
-
-                set_custom_frame(
-                    typing_r,
-                    typing_g,
-                    typing_b
-                );
-
+            if (elapsed >= hue_peak_hold_ms + hue_duration_ms) {
+                send_if_changed(lut_r[0], lut_g[0], lut_b[0], false);
                 typing_flash = false;
                 flash_active = false;
-                last_hue_update_ms = 0;
+            } else if ((now - last_usb_send_ms) >= 24) {
+                int idx = 32;
+                if (elapsed > hue_peak_hold_ms) {
+                    const double progress = static_cast<double>(elapsed - hue_peak_hold_ms) / static_cast<double>(hue_duration_ms);
+                    const double pulse = std::sin((1.0 - (progress > 1.0 ? 1.0 : progress)) * (M_PI / 2.0));
+                    idx = static_cast<int>(pulse * 32.0 + 0.5);
+                    if (idx < 0) idx = 0;
+                    if (idx > 32) idx = 32;
+                }
+                send_if_changed(lut_r[idx], lut_g[idx], lut_b[idx], false);
             }
+        } else if (flash_active && !requested) {
+            send_if_changed(lut_r[0], lut_g[0], lut_b[0], false);
+            flash_active = false;
         }
 
         std::unique_lock<std::mutex> lk(typing_wake_mu);
-        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 8 : 50), [] {
+        typing_wake_cv.wait_for(lk, std::chrono::milliseconds(flash_active ? 6 : 50), [] {
             return typing_stop_requested.load() || typing_retrigger.load();
         });
     }
