@@ -241,6 +241,8 @@ static std::atomic<bool> g_fn_hotkeys_enabled{false};
 void win32_set_fn_hotkeys_enabled(bool en) {
     if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
 }
+static std::vector<std::string> g_fn_hid_paths;
+
 static void start_fn_hotkey_listener() {
     set_driver_mode_on();
     static bool started = false; if (started || g_is_worker) return; started = true;
@@ -302,8 +304,6 @@ static void wsa_init() {
     static bool ok = false;
     if (!ok) { WSADATA w{}; WSAStartup(MAKEWORD(2, 2), &w); ok = true; }
 }
-
-static std::vector<std::string> g_fn_hid_paths;
 
 std::vector<std::string> find_usb_devices_by_vid_pid(const std::string& vid_s, const std::string& pid_s) {
     uint16_t vid = static_cast<uint16_t>(std::strtoul(vid_s.c_str(), nullptr, 16));
