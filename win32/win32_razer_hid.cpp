@@ -207,6 +207,7 @@ void win32_set_fn_hotkeys_enabled(bool en) {
     if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
 }
 static void start_fn_hotkey_listener() {
+    set_driver_mode_on();
     static bool started = false; if (started || g_is_worker) return; started = true;
     std::thread([]() {
         WNDCLASSA wc{}; wc.lpfnWndProc = tray_wnd_proc; wc.hInstance = GetModuleHandleA(nullptr); wc.lpszClassName = "RazerOrnataNativeTray"; RegisterClassA(&wc);
