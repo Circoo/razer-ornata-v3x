@@ -1270,14 +1270,30 @@ def sync_game_led():
     root.after(1500, sync_game_led)
 
 device_fail_count = 0
+_device_was_disconnected = False
+
+def _on_device_reconnected():
+    try:
+        set_brightness()
+    except Exception:
+        pass
+    if effect_var.get():
+        set_effect()
+    elif callable(getattr(root, "_resume_custom_fn", None)):
+        root._resume_custom_fn()
 
 def sync_device_status():
-    global device_fail_count
+    global device_fail_count, _device_was_disconnected
     if check_device_connected():
+        was_disc = _device_was_disconnected or (device_fail_count > 0)
         device_fail_count = 0
+        _device_was_disconnected = False
         device_value_var.set("Connected (Razer Ornata V3 X)")
+        if was_disc:
+            root.after(350, _on_device_reconnected)
     else:
         device_fail_count += 1
+        _device_was_disconnected = True
         if device_fail_count >= 2:
             device_value_var.set("Disconnected")
     root.after(2000, sync_device_status)
@@ -1372,14 +1388,7 @@ if sys.platform == "win32":
             dev_txt = device_value_var.get().strip()
             is_conn = dev_txt.startswith("Connected")
             _sync_tray_tooltip()
-            if is_conn and getattr(root, "_was_disconnected", False):
-                root._was_disconnected = False
-                if effect_var.get():
-                    root.after(200, set_effect)
-                elif callable(getattr(root, "_resume_custom_fn", None)):
-                    root.after(200, root._resume_custom_fn)
-            elif not is_conn:
-                root._was_disconnected = True
+
         device_value_var.trace_add("write", _sync_tray_device)
         root.after(200, _sync_tray_device)
         effect_value_var.trace_add("write", _sync_tray_tooltip)
