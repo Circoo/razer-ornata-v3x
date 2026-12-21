@@ -187,17 +187,62 @@ def bring_window_to_front(win):
         if win.master is None and "--minimized" in sys.argv and not getattr(win, "_user_restored", False):
             return
         win.deiconify()
+        win.update_idletasks()
         win.lift()
-        win.attributes("-topmost", True)
-        win.focus_force()
         if sys.platform == "win32":
             import ctypes
-            hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
-            ctypes.windll.user32.SetForegroundWindow(hwnd)
-        win.after(150, lambda w=win: w.attributes("-topmost", False) if w.winfo_exists() else None)
+            from ctypes import wintypes
+            u32 = ctypes.windll.user32
+            k32 = ctypes.windll.kernel32
+            u32.GetForegroundWindow.restype = wintypes.HWND
+            u32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+            u32.GetWindowThreadProcessId.restype = wintypes.DWORD
+            u32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+            u32.AttachThreadInput.restype = wintypes.BOOL
+            u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+            u32.SetWindowPos.restype = wintypes.BOOL
+            u32.BringWindowToTop.argtypes = [wintypes.HWND]
+            u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+
+            frame_hex = win.wm_frame()
+            raw_hwnd = int(frame_hex, 16) if frame_hex and frame_hex != "0x0" else int(win.winfo_id())
+            hwnd = wintypes.HWND(raw_hwnd)
+
+            SWP_NOMOVE = 0x0002
+            SWP_NOSIZE = 0x0001
+            SWP_SHOWWINDOW = 0x0040
+            SWP_NOACTIVATE = 0x0010
+            HWND_TOPMOST = wintypes.HWND(-1)
+            HWND_NOTOPMOST = wintypes.HWND(-2)
+
+            u32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW)
+            fg = u32.GetForegroundWindow()
+            cur_tid = k32.GetCurrentThreadId()
+            fg_tid = u32.GetWindowThreadProcessId(fg, None) if fg else 0
+            u32.keybd_event(0x12, 0, 0x0001, 0)
+            u32.keybd_event(0x12, 0, 0x0003, 0)
+            if fg_tid and fg_tid != cur_tid:
+                u32.AttachThreadInput(fg_tid, cur_tid, True)
+                u32.BringWindowToTop(hwnd)
+                u32.SetForegroundWindow(hwnd)
+                u32.AttachThreadInput(fg_tid, cur_tid, False)
+            else:
+                u32.BringWindowToTop(hwnd)
+                u32.SetForegroundWindow(hwnd)
+
+            def _drop_topmost(h=hwnd, w=win):
+                try:
+                    if w.winfo_exists():
+                        u32.SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
+                except Exception:
+                    pass
+            win.after(220, _drop_topmost)
+        else:
+            win.attributes("-topmost", True)
+            win.focus_force()
+            win.after(150, lambda w=win: w.attributes("-topmost", False) if w.winfo_exists() else None)
     except Exception:
         pass
-
 def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=None):
     from ornata_gui_theme import is_compact_mode
     compact = is_compact_mode(tier)

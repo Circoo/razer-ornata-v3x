@@ -1268,10 +1268,8 @@ def _on_device_reconnected():
         root._resume_custom_fn()
 
 def _bring_to_front():
-    from ornata_gui_window_manager import bring_window_to_front
-    bring_window_to_front(root)
-    for w in getattr(root, "_docked_children", []):
-        bring_window_to_front(w)
+    from ornata_gui_ui import bring_app_group_to_front
+    bring_app_group_to_front(root)
 
 def sync_device_status():
     global _device_poll_busy
@@ -1434,5 +1432,7 @@ if "--minimized" not in sys.argv:
     root.geometry(f"+{_sx}+{_sy}")
     root.deiconify()
     root.update_idletasks()
+    root.after(120, _bring_to_front)
+    root.after(450, _bring_to_front)
 
 root.mainloop()

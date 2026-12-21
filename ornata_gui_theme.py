@@ -945,11 +945,26 @@ def show_uniform_info_popup(parent_win, title, sections):
     ok_btn = tk.Button(body, text="OK", width=10, padx=12, pady=4, command=dlg.destroy)
     style_push_button(ok_btn)
     ok_btn.pack(anchor="center")
+    def _sync_popup_pos(_ev=None):
+        if not dlg.winfo_exists() or not root_w.winfo_exists():
+            return
+        rw = root_w.winfo_width()
+        rx = root_w.winfo_x()
+        ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - dlg.winfo_reqheight()) // 2)
+        dlg.geometry(f"{rw}x{dlg.winfo_reqheight()}+{rx}+{ry}")
+
     dlg.update_idletasks()
-    rw = root_w.winfo_width()
-    rx = root_w.winfo_x()
-    ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - dlg.winfo_reqheight()) // 2)
-    dlg.geometry(f"{rw}x{dlg.winfo_reqheight()}+{rx}+{ry}")
+    _sync_popup_pos()
+    _bind_id = root_w.bind("<Configure>", _sync_popup_pos, add="+")
+    def _close_popup():
+        try:
+            root_w.unbind("<Configure>", _bind_id)
+        except Exception:
+            pass
+        if dlg.winfo_exists():
+            dlg.destroy()
+    ok_btn.configure(command=_close_popup)
+    dlg.protocol("WM_DELETE_WINDOW", _close_popup)
 
 def attach_info_link(row_frame, parent_win, topic_label, popup_title, sections):
     import tkinter as tk

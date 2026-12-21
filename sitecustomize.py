@@ -180,7 +180,7 @@ if os.name == "nt":
         pass
 
     import tkinter as _tk
-    _ICO_PATH = os.path.join(os.path.dirname(_BASE), "ornata.ico")
+    _ICO_PATH = os.path.join(_BASE, "ornata.ico")
 
     def _notify_tray(vis):
         try:
@@ -192,20 +192,30 @@ if os.name == "nt":
         except OSError:
             pass
 
+    def _apply_win_ico(w):
+        if os.path.exists(_ICO_PATH):
+            try:
+                w.iconbitmap(_ICO_PATH)
+                w.iconbitmap(default=_ICO_PATH)
+            except Exception:
+                pass
+
     _orig_tk_init = _tk.Tk.__init__
     def _tray_tk_init(self, *a, **kw):
         _orig_tk_init(self, *a, **kw)
-        if os.path.exists(_ICO_PATH):
-            try:
-                self.iconbitmap(default=_ICO_PATH)
-            except Exception:
-                pass
+        _apply_win_ico(self)
         def _on_unmap(ev):
             if ev.widget is self and self.state() == "iconic":
                 _notify_tray(True)
                 self.withdraw()
         self.bind("<Unmap>", _on_unmap, add="+")
     _tk.Tk.__init__ = _tray_tk_init
+
+    _orig_top_init = _tk.Toplevel.__init__
+    def _ico_top_init(self, *a, **kw):
+        _orig_top_init(self, *a, **kw)
+        _apply_win_ico(self)
+    _tk.Toplevel.__init__ = _ico_top_init
 
     _orig_run = subprocess.run
     def _win_run(args, *a, **kw):
