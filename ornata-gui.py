@@ -419,10 +419,7 @@ def set_color():
     color_name = color_entry.get().strip()
 
     if not color_name:
-        messagebox.showerror(
-            "Razer Ornata V3 X",
-            "Enter a color name or hex color."
-        )
+        status_var.set("Enter a color name or hex color")
         return
 
     hex_color = colors_db.get(
@@ -852,7 +849,7 @@ def choose_color():
         if not raw_hex.startswith("#"):
             raw_hex = "#" + raw_hex
         if new_name.casefold() in colors_db:
-            messagebox.showerror("Razer Ornata V3 X", f"'{new_name}' already exists. Use Edit to update it.", parent=dlg)
+            status_var.set(f"'{new_name}' already exists ? use Edit")
             return
         try:
             colors_db, color_names_by_hex = upsert_color_entry(
@@ -862,7 +859,7 @@ def choose_color():
                 in_dropdown=bool(in_dd_var.get()),
             )
         except (ValueError, OSError) as err:
-            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            status_var.set(str(err))
             return
         _refresh_color_dropdown(select_name=new_name)
         _reload_list(select_target=new_name)
@@ -876,7 +873,7 @@ def choose_color():
         if not raw_hex.startswith("#"):
             raw_hex = "#" + raw_hex
         if not old_name or old_name.casefold() not in colors_db:
-            messagebox.showerror("Razer Ornata V3 X", "Select an existing color from the list to edit.", parent=dlg)
+            status_var.set("Select an existing color to edit")
             return
         try:
             colors_db, color_names_by_hex = upsert_color_entry(
@@ -886,7 +883,7 @@ def choose_color():
                 in_dropdown=bool(in_dd_var.get()),
             )
         except (ValueError, OSError) as err:
-            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            status_var.set(str(err))
             return
         selected_original_name[0] = new_name
         _refresh_color_dropdown(select_name=new_name)
@@ -897,14 +894,14 @@ def choose_color():
         global colors_db, color_names_by_hex
         target = selected_original_name[0] or name_var.get().strip()
         if not target or target.casefold() not in colors_db:
-            messagebox.showerror("Razer Ornata V3 X", "Select an existing color to remove.", parent=dlg)
+            status_var.set("Select an existing color to remove")
             return
         if not messagebox.askyesno("Razer Ornata V3 X", f"Remove '{target}' from ornata-colors.tsv?", parent=dlg):
             return
         try:
             (colors_db, color_names_by_hex), removed = remove_color_entry(target)
         except OSError as err:
-            messagebox.showerror("Razer Ornata V3 X", str(err), parent=dlg)
+            status_var.set(str(err))
             return
         if removed:
             selected_original_name[0] = ""
