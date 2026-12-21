@@ -148,21 +148,8 @@ def open_macros_manager(root, status_callback=None):
 
     macro_footer_status_var = tk.StringVar(value="Idle")
 
-    footer_top_row = tk.Frame(main_frame)
-    footer_top_row.pack(fill="x", pady=(6, 1))
-
-    fn_var = getattr(root, "fn_hotkeys_var", None)
-    if fn_var is None:
-        fn_var = tk.BooleanVar(value=False)
-    _fn_row, fn_hotkeys_check, _ = create_right_checkbox(
-        footer_top_row,
-        "Fn+F9/F10 hotkeys (Off recommended)",
-        fn_var,
-    )
-    _fn_row.pack(side="right", anchor="e")
-
     footer_bottom_row = tk.Frame(main_frame)
-    footer_bottom_row.pack(fill="x", pady=(0, 0))
+    footer_bottom_row.pack(fill="x", pady=(6, 0))
 
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
     def _on_toggle_disable_macros():

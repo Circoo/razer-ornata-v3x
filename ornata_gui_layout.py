@@ -747,6 +747,17 @@ def build_gui(
     fn_hotkeys_var = tk.BooleanVar(value=False)
     root.fn_hotkeys_var = fn_hotkeys_var
 
+    fn_setup_row = tk.Frame(lock_tip_pair)
+    fn_setup_row.pack(side="top", fill="x", pady=(6, 0))
+    fn_setup_chk = tk.Checkbutton(
+        fn_setup_row,
+        text="Fn hotkeys (F1-F12, Off recommended)",
+        variable=fn_hotkeys_var,
+        anchor="w",
+        padx=0,
+    )
+    fn_setup_chk.pack(side="left", anchor="w")
+
     status_row = tk.Frame(root)
 
     status_top = tk.Frame(status_row)
