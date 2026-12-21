@@ -15,8 +15,6 @@
 #include <sys/stat.h>
 #include <sys/ioctl.h>
 #include <vector>
-#include <deque>
-#include <cstdarg>
 #ifndef _WIN32
 #include <poll.h>
 #include <dev/hid/hidraw.h>
@@ -93,26 +91,6 @@ static std::mutex typing_wake_mu;
 static std::condition_variable typing_wake_cv;
 static std::atomic<bool> typing_flash{false};
 static std::atomic<uint32_t> typing_press_seq{0};
-static std::mutex g_trace_mu;
-static std::deque<std::string> g_trace_ring;
-static void trace_log(const char* fmt, ...) {
-    char buf[160];
-    va_list ap;
-    va_start(ap, fmt);
-    std::vsnprintf(buf, sizeof(buf), fmt, ap);
-    va_end(ap);
-    std::lock_guard<std::mutex> lk(g_trace_mu);
-    if (g_trace_ring.size() >= 120) g_trace_ring.pop_front();
-    g_trace_ring.emplace_back(buf);
-}
-static void trace_flush_file() {
-    std::lock_guard<std::mutex> lk(g_trace_mu);
-    if (FILE* tf = std::fopen("typing-trace.log", "w")) {
-        for (const auto& line : g_trace_ring) std::fprintf(tf, "%s\n", line.c_str());
-        std::fclose(tf);
-    }
-}
-
 static std::atomic<unsigned long long> typing_flash_deadline_ms{0};
 static std::atomic<unsigned long long>
     typing_animation_start_ms{0};
@@ -333,7 +311,6 @@ static void typing_input_worker()
         if (event.type != 0x01) {
             continue;
         }
-        trace_log("[%llu ms] RAW code=%u val=%d", typing_now_ms(), static_cast<unsigned int>(event.code), event.value);
         const unsigned int kcode = static_cast<unsigned int>(event.code);
         if (event.value == 1) {
             if (kcode < 512) key_down_state[kcode] = true;
@@ -360,8 +337,7 @@ static void typing_input_worker()
         typing_flash_deadline_ms =
             deadline;
 
-        const uint32_t s_id = typing_press_seq.fetch_add(1, std::memory_order_release) + 1;
-        trace_log("[%llu ms] PRESS seq=%u code=%u", typing_now_ms(), s_id, static_cast<unsigned int>(event.code));
+        typing_press_seq.fetch_add(1, std::memory_order_release);
         typing_flash = true;
         typing_wake_cv.notify_one();
 
@@ -451,8 +427,7 @@ static void typing_lighting_worker()
             if (last_base_send_ms != 0 && since_base < 18) {
                 std::this_thread::sleep_for(std::chrono::milliseconds(18 - since_base));
             }
-            const bool p_ok = set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
-            trace_log("[%llu ms] FLASH seq=%u ok=%d", ornata_signal::now_ms(), seen_seq, p_ok ? 1 : 0);
+            set_custom_frame(lut_r[32], lut_g[32], lut_b[32]);
             dip_until_ms = 0;
             flash_active = true;
             last_decay_ms = ornata_signal::now_ms();
@@ -558,7 +533,6 @@ static bool start_typing_listener()
 
 static void stop_typing_listener()
 {
-    trace_flush_file();
     typing_stop_requested = true;
     typing_flash = false;
 
@@ -1915,12 +1889,6 @@ static void handle_command(
             client_fd,
             "TYPING_SPEED_OK\n"
         );
-        return;
-    }
-
-    if (std::strcmp(operation, "typing-trace") == 0) {
-        trace_flush_file();
-        send_reply(client_fd, "TRACE_OK\n");
         return;
     }
 
