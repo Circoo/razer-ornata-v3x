@@ -602,7 +602,14 @@ def choose_color():
         if len(val) == 7:
             try:
                 int(val[1:], 16)
-                swatch.configure(bg=val, activebackground=val)
+                hx_low = val.lower()
+                swatch.configure(bg=hx_low, activebackground=hx_low)
+                matched = color_names_by_hex.get(hx_low, "")
+                if matched:
+                    selected_original_name[0] = matched
+                    if name_var.get().strip().casefold() != matched.casefold():
+                        name_var.set(matched)
+                    in_dd_var.set(any(n.casefold() == matched.casefold() for n in getattr(load_colors, "dropdown_names", [])))
             except ValueError:
                 pass
 
