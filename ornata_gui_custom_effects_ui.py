@@ -1510,6 +1510,8 @@ def open_custom_effects(
         status_var.set(f"Speed: {speed_var.get()}")
 
     def _refresh_typing_or_morse_color():
+        if not auto_apply_var.get():
+            return
         if effect_var.get() == "Audio Reactive":
             update_audio_color(get_main_color())
         elif effect_var.get() in ("Typing", "Morse Code"):
@@ -1883,11 +1885,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
     name_entry.focus_set()
 
 def clear_saved_custom_effect():
-    try:
-        if os.path.isfile(CUSTOM_EFFECTS_STATE_FILE):
-            os.remove(CUSTOM_EFFECTS_STATE_FILE)
-    except OSError:
-        pass
+    pass
 
 def restore_last_custom_effect_on_startup(on_effect_applied, get_main_color, get_backlight_state):
     saved_custom_effects = load_custom_effects_state()

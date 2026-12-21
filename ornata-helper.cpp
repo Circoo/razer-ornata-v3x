@@ -513,11 +513,7 @@ static bool start_typing_listener()
         return false;
     }
 
-    if (!set_brightness(
-            typing_idle_brightness)) {
-        typing_previous_brightness_valid = false;
-        return false;
-    }
+    /* Keep current hardware brightness so Typing follows the Brightness slider at full level */
 
     set_custom_frame(typing_r, typing_g, typing_b);
     set_custom();

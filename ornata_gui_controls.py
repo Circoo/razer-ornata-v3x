@@ -57,6 +57,26 @@ def set_brightness(
         f"Brightness set to {percent}%"
     )
 
+def apply_static_color(hex_color, stop_palette, backlight_slider, status_var):
+    r = hex_color[1:3]
+    g = hex_color[3:5]
+    b = hex_color[5:7]
+
+    status_var.set(f"Setting color to {hex_color}...")
+    stop_effect()
+    stop_palette()
+    try:
+        from ornata_gui_custom_effects_ui import clear_saved_custom_effect
+        clear_saved_custom_effect()
+    except Exception:
+        pass
+
+    if run_backend("ornata-backlight-on"):
+        backlight_slider.set(1)
+
+    return run_backend("ornata-effect", "static", r, g, b)
+
+
 def set_effect(
     effect,
     current_color,

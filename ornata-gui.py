@@ -448,38 +448,17 @@ def set_color():
     g = hex_color[3:5]
     b = hex_color[5:7]
 
-    global updating_controls
-    status_var.set(
-        f"Setting color to {hex_color}..."
-    )
-    stop_effect()
-    stop_palette()
-    try:
-        from ornata_gui_custom_effects_ui import clear_saved_custom_effect
-        clear_saved_custom_effect()
-    except Exception:
-        pass
+    from ornata_gui_controls import apply_static_color
     root.update_idletasks()
-
-    if run_backend("ornata-backlight-on"):
-        updating_controls = True
-        backlight_slider.set(1)
-        updating_controls = False
-    if not run_backend(
-        "ornata-effect",
-        "static",
-        r,
-        g,
-        b
-    ):
+    if not apply_static_color(hex_color, stop_palette, backlight_slider, status_var):
         return
+
+    current_color = hex_color
+    save_color(current_color)
 
     effect_var.set("Static")
     save_effect("Static")
     effect_value_var.set("Built-in: Static")
-
-    current_color = hex_color
-    save_color(current_color)
 
     color_entry.delete(0, tk.END)
 
@@ -497,8 +476,6 @@ def set_color():
     )
 
     root.focus_set()
-
-    refresh_typing_color()
 
 def set_brightness(value):
     global brightness_after_id
@@ -1173,7 +1150,7 @@ minimize_to_tray_var.trace_add(
     lambda *_: save_minimize_to_tray(bool(minimize_to_tray_var.get())),
 )
 
-if saved_effect and saved_effect != "CUSTOM":
+if saved_effect != "CUSTOM":
     effect_var.set(saved_effect)
     set_effect()
 else:
