@@ -38,6 +38,9 @@ def _describe_widget_click(w, x=0):
         return None
 
     if cls in ("Label", "TLabel"):
+        custom_desc = getattr(w, "_status_label", None)
+        if custom_desc:
+            return custom_desc
         parent = getattr(w, "master", None)
         if parent is not None:
             for sib in parent.winfo_children():

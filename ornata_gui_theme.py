@@ -797,14 +797,19 @@ CHECKBOX_STYLE = {
     "label_pad_compact": 4,
 }
 
-def create_right_checkbox(parent, text, variable, command=None, tier=None):
+def create_right_checkbox(parent, text, variable, command=None, tier=None, info_sections=None, info_title=None):
     import tkinter as tk
     is_c = is_compact_mode(tier)
     pad = CHECKBOX_STYLE["label_pad_compact"] if is_c else CHECKBOX_STYLE["label_pad_normal"]
     row = tk.Frame(parent)
     row._is_right_checkbox = True
     lbl = tk.Label(row, text=text, anchor="e")
-    lbl.pack(side="left", padx=(0, pad))
+    lbl.pack(side="left", padx=(0, 4 if info_sections else pad))
+    if info_sections:
+        info_lbl = tk.Label(row, text="(?)", fg="#1a66cc", cursor="hand2")
+        info_lbl._status_label = f"Viewed: {text}"
+        info_lbl.pack(side="left", padx=(0, pad))
+        info_lbl.bind("<Button-1>", lambda _e, t=(info_title or text), s=info_sections: show_uniform_info_popup(row, t, s))
     chk = tk.Checkbutton(row, variable=variable, command=command, bd=0, highlightthickness=0, padx=0, pady=0)
     chk.pack(side="right")
     lbl.bind("<Button-1>", lambda _e: chk.invoke())
@@ -908,3 +913,48 @@ def apply_main_window_layout(root, mult):
     bottom_frame = widgets.get("bottom_frame")
     if bottom_frame is not None:
         bottom_frame.pack_configure(padx=out_p, pady=((1 if m < 1.0 else max(2, int(round(4 * m)))), (4 if m < 1.0 else max(8, int(round(12 * m))))))
+
+def show_uniform_info_popup(parent_win, title, sections):
+    import os, sys
+    import tkinter as tk
+    root_w = parent_win.winfo_toplevel()
+    dlg = tk.Toplevel(root_w)
+    dlg.title(title)
+    dlg.transient(root_w)
+    dlg.resizable(False, False)
+    dlg.grab_set()
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    ico_p = os.path.join(base_dir, "ornata.ico")
+    png_p = os.path.join(base_dir, "ornata.png")
+    try:
+        if sys.platform == "win32" and os.path.isfile(ico_p):
+            dlg.iconbitmap(ico_p)
+        elif os.path.isfile(png_p):
+            img = tk.PhotoImage(file=png_p)
+            dlg._icon_ref = img
+            dlg.iconphoto(False, img)
+    except Exception:
+        pass
+    body = tk.Frame(dlg, padx=14, pady=12)
+    body.pack(fill="both", expand=True)
+    w_target = max(300, root_w.winfo_width() - 56)
+    for idx, (sec_title, sec_body) in enumerate(sections):
+        sec = create_section_frame(body, sec_title)
+        sec.pack(fill="x", pady=(0, 10 if idx == len(sections) - 1 else 8))
+        tk.Label(sec, text=sec_body, justify="left", anchor="w", wraplength=w_target).pack(fill="x", pady=2)
+    ok_btn = tk.Button(body, text="OK", width=10, padx=12, pady=4, command=dlg.destroy)
+    style_push_button(ok_btn)
+    ok_btn.pack(anchor="center")
+    dlg.update_idletasks()
+    rw = root_w.winfo_width()
+    rx = root_w.winfo_x()
+    ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - dlg.winfo_reqheight()) // 2)
+    dlg.geometry(f"{rw}x{dlg.winfo_reqheight()}+{rx}+{ry}")
+
+def attach_info_link(row_frame, parent_win, topic_label, popup_title, sections):
+    import tkinter as tk
+    info_lbl = tk.Label(row_frame, text="(?)", fg="#1a66cc", cursor="hand2")
+    info_lbl._status_label = f"Viewed: {topic_label}"
+    info_lbl.pack(side="left", padx=(0, 4))
+    info_lbl.bind("<Button-1>", lambda _e: show_uniform_info_popup(parent_win, popup_title, sections))
+    return info_lbl

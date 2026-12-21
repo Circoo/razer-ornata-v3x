@@ -834,8 +834,41 @@ def build_gui(
 
     minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
+    from ornata_gui_theme import attach_info_link
+    _fn_sections = [
+        (
+            "Supported Fn Key Combinations (F1-F12)",
+            "- Fn + F1: Mute / Unmute audio\n"
+            "- Fn + F2 / F3: Volume Down / Volume Up\n"
+            "- Fn + F5 / F6 / F7: Previous / Play-Pause / Next Track\n"
+            "- Fn + F8: Toggle Keyboard Backlight ON / OFF\n"
+            "- Fn + F9: Start / Stop Macro Recording (M LED)\n"
+            "- Fn + F10: Toggle Game Mode (G LED)\n"
+            "- Fn + F11 / F12: Brightness Down / Up (10% steps)",
+        ),
+        (
+            "Why Off Is Recommended",
+            "- Keeps the keyboard in native hardware mode without activating the global keyboard hook or vendor HID Fn listener.\n"
+            "- Avoids driver-mode conflicts with other Razer utilities (the system tray icon remains active and event-driven).",
+        ),
+    ]
+    _startup_sections = [
+        (
+            "Launch at Windows Startup",
+            "- Creates a Windows Startup folder shortcut that launches Razer Ornata V3 X minimized in the system tray when you sign in.\n"
+            "- Restores your saved lighting effect, color, and brightness automatically at login.",
+        ),
+    ]
+    _tray_sections = [
+        (
+            "Minimize to System Tray on Exit",
+            "- When ON, clicking the window close button (X) or Exit hides the GUI to the system tray instead of stopping the background helper.\n"
+            "- Keeps Fn hotkeys, global macro triggers, and active lighting running cleanly in the background.",
+        ),
+    ]
+
     setup_checkbox_specs = [
-        ("Fn hotkeys (F1-F12, Off recommended)", fn_hotkeys_var, "fn_hotkeys"),
+        ("Fn hotkeys", fn_hotkeys_var, "fn_hotkeys"),
     ]
     if sys.platform == "win32":
         setup_checkbox_specs.append(("Windows startup", win_startup_var, "win_startup"))
@@ -843,10 +876,47 @@ def build_gui(
 
     setup_checkbox_rows = {}
     for idx, (lbl_txt, var_obj, key_name) in enumerate(setup_checkbox_specs):
-        row_w, _, _ = create_right_checkbox(lock_tip_pair, lbl_txt, var_obj, tier=_tier)
+        row_w, chk_w, lbl_w = create_right_checkbox(lock_tip_pair, lbl_txt, var_obj, tier=_tier)
+        if key_name == "fn_hotkeys":
+            attach_info_link(row_w, root, "Fn Hotkeys", "Fn Hotkeys (F1-F12)", _fn_sections)
+        elif key_name == "win_startup":
+            attach_info_link(row_w, root, "Windows startup", "Windows Startup", _startup_sections)
+        elif key_name == "tray_exit":
+            attach_info_link(row_w, root, "Tray on Exit", "Tray on Exit", _tray_sections)
         row_w._ui_role = "setup_checkbox"
         row_w.pack(side="top", anchor="e", pady=(8 if idx == 0 else 2, 2))
         setup_checkbox_rows[key_name] = row_w
+
+    win_startup_check = None
+
+    minimize_to_tray_var = tk.BooleanVar(value=True)
+    minimize_to_tray_check = None
+    from ornata_gui_theme import attach_info_link
+    _fn_sections = [
+        (
+            "Supported Fn Key Combinations (F1-F12)",
+            "- Fn + F1: Mute / Unmute audio\n"
+            "- Fn + F2 / F3: Volume Down / Volume Up\n"
+            "- Fn + F5 / F6 / F7: Previous / Play-Pause / Next Track\n"
+            "- Fn + F8: Toggle Keyboard Backlight ON / OFF\n"
+            "- Fn + F9: Start / Stop Macro Recording (M LED)\n"
+            "- Fn + F10: Toggle Game Mode (G LED)\n"
+            "- Fn + F11 / F12: Brightness Down / Up (10% steps)",
+        ),
+        (
+            "Why Off Is Recommended",
+            "- Keeps the keyboard in native hardware mode without activating the global keyboard hook or vendor HID Fn listener.\n"
+            "- Avoids driver-mode conflicts with other Razer utilities (the system tray icon remains active and event-driven).",
+        ),
+    ]
+    _tray_sections = [
+        (
+            "Minimize to System Tray on Exit",
+            "- When ON, clicking the window close button (X) or Exit hides the GUI to the system tray instead of stopping the background helper.\n"
+            "- Keeps Fn hotkeys, global macro triggers, and active lighting running cleanly in the background.",
+        ),
+    ]
+
 
     win_startup_check = setup_checkbox_rows.get("win_startup")
     minimize_to_tray_check = setup_checkbox_rows.get("tray_exit")

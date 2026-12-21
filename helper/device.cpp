@@ -260,6 +260,9 @@ bool set_effect(
     return ok;
 }
 
+#include <atomic>
+static std::atomic<int> g_cached_brightness{-1};
+
 bool set_brightness(uint8_t brightness)
 {
     RazerReport report{};
@@ -275,7 +278,11 @@ bool set_brightness(uint8_t brightness)
     report.arguments[1] = 0x05;
     report.arguments[2] = brightness;
 
-    return execute_report(report, 0x0002, 0x0002);
+    bool ok = execute_report(report, 0x0002, 0x0002);
+    if (ok) {
+        g_cached_brightness.store(static_cast<int>(brightness));
+    }
+    return ok;
 }
 
 bool get_brightness(uint8_t& brightness)

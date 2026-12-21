@@ -189,7 +189,21 @@ static void set_driver_mode(bool on) {
     }
 }
 
+static bool g_swallowed_fn_vk[256]{};
+
+static inline LRESULT swallow_down(DWORD vk) {
+    if (vk < 256) g_swallowed_fn_vk[vk] = true;
+    return 1;
+}
+
 static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
+    if (code == HC_ACTION) {
+        const auto* kb = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
+        if ((wp == WM_KEYUP || wp == WM_SYSKEYUP) && kb->vkCode < 256 && g_swallowed_fn_vk[kb->vkCode]) {
+            g_swallowed_fn_vk[kb->vkCode] = false;
+            return 1;
+        }
+    }
     if (code == HC_ACTION && (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN)) {
         const auto* kb = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
         if (kb->vkCode == VK_NUMLOCK && !g_fn_down.load()) {
@@ -212,7 +226,7 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
                 in[1].type = INPUT_KEYBOARD; in[1].ki.wVk = media_vk; in[1].ki.dwFlags = KEYEVENTF_KEYUP;
                 SendInput(2, in, sizeof(INPUT));
             }
-            return 1;
+            return swallow_down(kb->vkCode);
         } else if (g_fn_down.load() && (kb->vkCode == VK_F8 || kb->scanCode == 0x42)) {
             static bool s_bl_on = true;
             static uint8_t s_saved_br = 255;
@@ -229,25 +243,27 @@ static LRESULT CALLBACK fn_combo_kb_proc(int code, WPARAM wp, LPARAM lp) {
                     set_brightness(s_saved_br > 0 ? s_saved_br : 255);
                 }
             }).detach();
-            return 1;
+            return swallow_down(kb->vkCode);
         } else if (g_fn_down.load() && kb->vkCode == VK_F9) {
             macro_toggle_recording();
-            return 1;
+            return swallow_down(kb->vkCode);
         } else if (g_fn_down.load() && kb->vkCode == VK_F10) {
             g_game_led_on = !g_game_led_on;
             set_razer_led_direct(0x08, g_game_led_on);
-            return 1;
+            return swallow_down(kb->vkCode);
         } else if (g_fn_down.load() && (kb->vkCode == VK_F11 || kb->vkCode == VK_F12)) {
-            const int delta = (kb->vkCode == VK_F12) ? 26 : -26;
-            std::thread([delta]() {
+            const int pct_delta = (kb->vkCode == VK_F12) ? 10 : -10;
+            std::thread([pct_delta]() {
                 uint8_t cur = 128;
                 get_brightness(cur);
-                int nxt = static_cast<int>(cur) + delta;
-                if (nxt < 0) nxt = 0;
-                if (nxt > 255) nxt = 255;
-                set_brightness(static_cast<uint8_t>(nxt));
+                int cur_pct = static_cast<int>((cur * 100 + 127) / 255);
+                int nxt_pct = cur_pct + pct_delta;
+                if (nxt_pct < 0) nxt_pct = 0;
+                if (nxt_pct > 100) nxt_pct = 100;
+                uint8_t nxt_raw = static_cast<uint8_t>((nxt_pct * 255 + 50) / 100);
+                set_brightness(nxt_raw);
             }).detach();
-            return 1;
+            return swallow_down(kb->vkCode);
         }
     }
     return CallNextHookEx(nullptr, code, wp, lp);

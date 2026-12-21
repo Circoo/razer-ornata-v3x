@@ -1557,11 +1557,19 @@ def open_custom_effects(
     if callable(getattr(root, "update_status", None)):
         status_var.trace_add("write", lambda *_a: root.update_status(status_var.get()))
 
+    _aa_sections = [
+        (
+            "Auto-Apply Custom Effects",
+            "- When checked, selecting an effect, theme, palette, speed, or mode applies it to the keyboard immediately without clicking Start.\n"
+            "- Uncheck to preview or edit settings before starting the effect manually.",
+        ),
+    ]
     _aa_row, auto_apply_check, _ = create_right_checkbox(
         status_row,
         "Auto-Apply",
         auto_apply_var,
         command=on_auto_apply_toggled,
+        info_sections=_aa_sections,
     )
     _aa_row.pack(side="right", anchor="s")
 

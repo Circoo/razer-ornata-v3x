@@ -154,11 +154,20 @@ def open_macros_manager(root, status_callback=None):
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
     def _on_toggle_disable_macros():
         set_macros_disabled(bool(disable_macros_var.get()))
+    _dis_sections = [
+        (
+            "Disable Macro Triggers",
+            "- Temporarily pauses all assigned macro trigger keys so typing, chatting, or browsing does not accidentally fire macros.\n"
+            "- Preserves all saved trigger key assignments so you can re-enable them with one click.\n"
+            "- Hardware Fn + F9 macro recording still works whenever Fn hotkeys are enabled.",
+        ),
+    ]
     _dis_row, disable_macros_chk, _ = create_right_checkbox(
         footer_bottom_row,
         "Disable Macro Triggers",
         disable_macros_var,
         command=_on_toggle_disable_macros,
+        info_sections=_dis_sections,
     )
     _dis_row.pack(side="right", anchor="e")
 

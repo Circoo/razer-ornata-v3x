@@ -1210,12 +1210,13 @@ _game_led_busy = False
 
 def sync_game_led():
     global _game_led_busy
+    poll_ms = 300 if fn_hotkeys_var.get() else 2500
     if time.monotonic() < game_led_sync_after or _game_led_busy or not fn_hotkeys_var.get():
-        root.after(2500, sync_game_led)
+        root.after(poll_ms, sync_game_led)
         return
     _game_led_busy = True
     def _worker():
-        global game_led_state, updating_controls, _game_led_busy
+        global game_led_state, backlight_state, updating_controls, _game_led_busy
         try:
             led = read_game_led(silent=True)
             if led is not None and led != game_led_state:
@@ -1227,16 +1228,20 @@ def sync_game_led():
                     updating_controls = False
                     update_toggle_status(f"Game LED: {'ON' if val else 'OFF'}")
                 root.after(0, _apply)
-            if "Typing" not in effect_value_var.get():
+            if brightness_after_id is None:
                 br_raw = read_brightness(silent=True)
                 if br_raw is not None:
                     br_pct = round(br_raw * 100 / 255)
-                    if abs(br_pct - int(brightness_var.get())) >= 3:
+                    if br_pct != int(brightness_var.get()):
                         def _apply_br(pct=br_pct, raw=br_raw):
-                            global updating_controls
+                            global backlight_state, updating_controls
                             updating_controls = True
                             brightness_var.set(pct)
                             brightness_value_var.set(f"{raw} ({pct}%)")
+                            want_bl = (pct > 0)
+                            if bool(backlight_slider.get()) != want_bl:
+                                backlight_state = want_bl
+                                backlight_slider.set(1 if want_bl else 0)
                             updating_controls = False
                             save_brightness(pct)
                             update_toggle_status(f"Brightness: {pct}%")
@@ -1246,7 +1251,7 @@ def sync_game_led():
         finally:
             _game_led_busy = False
     _bg_threading.Thread(target=_worker, daemon=True).start()
-    root.after(2500, sync_game_led)
+    root.after(poll_ms, sync_game_led)
 
 device_fail_count = 0
 _device_was_disconnected = False
