@@ -849,7 +849,7 @@ def choose_color():
         if not raw_hex.startswith("#"):
             raw_hex = "#" + raw_hex
         if new_name.casefold() in colors_db:
-            status_var.set(f"'{new_name}' already exists ? use Edit")
+            status_var.set(f"'{new_name}' already exists (use Edit)")
             return
         try:
             colors_db, color_names_by_hex = upsert_color_entry(

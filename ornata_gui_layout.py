@@ -773,11 +773,14 @@ def build_gui(
         font=("TkDefaultFont", 8 if _tier == "Very Small" else 10, "bold")
     ).pack(side="left", anchor="w", padx=(0, 6))
 
-    tk.Label(
+    _last_action_lbl = tk.Label(
         status_top,
         textvariable=status_var,
-        anchor="w"
-    ).pack(side="left", fill="x", expand=True)
+        anchor="w",
+        justify="left"
+    )
+    _last_action_lbl.pack(side="left", fill="x", expand=True)
+    _last_action_lbl.bind("<Configure>", lambda e, l=_last_action_lbl: l.config(wraplength=max(140, e.width - 4)))
 
     status_bottom = tk.Frame(status_row)
     if sys.platform == "win32":
