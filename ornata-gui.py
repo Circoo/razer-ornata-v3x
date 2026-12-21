@@ -1260,7 +1260,7 @@ def _on_device_reconnected():
     elif callable(getattr(root, "_resume_custom_fn", None)):
         root._resume_custom_fn()
 
-def def _bring_to_front():
+def _bring_to_front():
     if "--minimized" in sys.argv:
         return
     try:
