@@ -242,7 +242,7 @@ def bring_window_to_front(win):
                         u32.SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)
                 except Exception:
                     pass
-            win.after(220, _drop_topmost)
+            win.after(450, _drop_topmost)
         else:
             win.attributes("-topmost", True)
             win.focus_force()
