@@ -423,7 +423,8 @@ Implemented in `v1.2.0`:
 - Unified US-English color database (`ornata-colors.tsv` combining **WoW**, **Razer-Style**, **141 W3C CSS**, **Codebrainz**, and **267 ISCC-NBS** colors) with an integrated **Choose & Manage Colors** dialog (**Add / Edit / Remove** presets and live RGB custom color picker)
 - Unified in-app photosensitivity warnings (`create_warning_label`) across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors plus PNG application icon (`ornata.png`)
 - Opt-in **Fn+F9/F10 hotkeys (Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead), Windows **Windows startup** (`--minimized` tray boot via `Windows Startup folder shortcut`), and **Tray on Exit** options
-- Automatic save-on-exit and resume-on-startup persistence for active built-in effects, custom themes, **Audio Reactive** settings, window scale, and lock state
+- Automatic save-on-exit and resume-on-startup persistence for brightness (`~/.config/razer-ornata-v3x/brightness`), active built-in effects, custom themes, **Audio Reactive** settings, window scale, lock state, and foreground focus on launch
+- Unified signal responsiveness engine (`helper/signal_response.h` and `ornata_gui_signal.py`) with precomputed 33-entry hue-shift LUT, 18 ms LED PWM base-color gap, Windows orphaned key-release recovery, and **Morse Speed** Auto-Apply
 ## Trademarks & Disclaimer
 
 Razer and Ornata are trademarks or registered trademarks of Razer Inc. This project is an independent, unofficial open-source tool and is not affiliated with, endorsed, or sponsored by Razer Inc.

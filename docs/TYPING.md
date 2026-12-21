@@ -285,6 +285,12 @@ Alongside **Typing**, the **Signal** generator category provides **Morse Code**:
 - Switching to any other effect or stopping effects automatically halts the
   Morse playback thread (`MORSE_STOP`) and restores the previous backlight state.
 
+## Unified signal responsiveness & Windows reliability
+
+- Shared timing and frame-pacing definitions live in `helper/signal_response.h` (C++) and `ornata_gui_signal.py` (Python) for **Typing**, **Morse Code**, and **Audio Reactive**.
+- **Typing** precomputes a 33-entry RGB hue-shift lookup table (`lut_r`, `lut_g`, `lut_b`), enforces a minimum 18 ms base-color gap so the keyboard LED PWM controller renders distinct flashes on consecutive presses, and recovers orphaned Windows `WM_KEYUP` (`val=0`) events when rapid key presses omit `WM_KEYDOWN`.
+- Changing **Morse Speed** in **Custom Effects** automatically restarts Morse Code at the selected speed when **Auto-Apply** is enabled.
+
 ## Photosensitivity Warning
 
 > **Epilepsy Notice:** Rapid flashing or high-contrast lighting effects (Morse Code signaling and rapid reactive hue shifts) may trigger seizures in individuals with photosensitive epilepsy. Use slower speeds or disable rapid flashes if sensitive.
