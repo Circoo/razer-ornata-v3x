@@ -55,10 +55,17 @@ def open_macros_manager(root, status_callback=None):
     main_frame.pack(fill="both", expand=True)
 
     top_bar = create_section_frame(main_frame, "Recorder & Playback (Hardware: Fn + F9)")
+    from ornata_gui_ui import attach_section_guide
+    attach_section_guide(top_bar, window, "Recorder & Playback", "Macro Recorder & Playback", [
+        ("Live Recording & Stop", "- Record (or Fn + F9 when Fn hotkeys are enabled): Captures live keystrokes and millisecond delays while the keyboard's M LED blinks.\n- Stop (or Fn + F9 again): Finishes recording and saves the macro, or halts active macro playback immediately."),
+    ])
     _, _tbtns = create_button_row(top_bar, [("record", "Record"), ("stop", "Stop")], pady=(0, 0))
     record_btn, stop_btn = _tbtns["record"], _tbtns["stop"]
 
     left_frame = create_section_frame(main_frame, "Saved Macros")
+    attach_section_guide(left_frame, window, "Saved Macros", "Saved Macro Profiles", [
+        ("Managing Macro Profiles", "- Click any macro in the list (showing its assigned [Trigger Key]) to load it into the editor.\n- New creates a blank macro profile in macros/, and Delete removes the selected macro."),
+    ])
     saved_row = tk.Frame(left_frame)
     saved_row.pack(fill="x")
     macro_list_frame = tk.Frame(saved_row)
@@ -78,6 +85,10 @@ def open_macros_manager(root, status_callback=None):
     delete_macro_btn.pack(fill="x")
 
     right_frame = create_section_frame(main_frame, "Macro Editor")
+    attach_section_guide(right_frame, window, "Macro Editor", "Macro Trigger, Timing & Step Editor", [
+        ("Trigger Key, Repeat & Delays", "- Trigger Key (Set Key / Clear): Assigns a global hotkey that fires the macro when pressed.\n- Repeat & Start (ms): Sets how many times the macro runs and the initial settle delay before step 1.\n- Fixed (ms) + Apply: Replaces every recorded step delay with a uniform millisecond interval."),
+        ("Step List & Save Changes", "- Use + Step, Edit, Del, Up, and Dn to add, modify, remove, or reorder individual DOWN/UP key events.\n- Click Save Changes to write updates to disk and reload triggers in the helper."),
+    ])
     right_frame.pack_configure(fill="both", expand=True)
 
     meta_grid = tk.Frame(right_frame)
