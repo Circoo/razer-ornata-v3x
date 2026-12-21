@@ -174,13 +174,13 @@ static void set_razer_led_direct(uint8_t led_id, bool on) {
     razer_send_report(0, rep, 0x0002);
 }
 
-static void set_driver_mode_on() {
+static void set_driver_mode(bool on) {
     RazerReport dm{};
     dm.transaction = 0x1f;
     dm.data_size = 0x02;
     dm.command_class = 0x00;
     dm.command_id = 0x04;
-    dm.arguments[0] = 0x03;
+    dm.arguments[0] = on ? 0x03 : 0x00;
     dm.arguments[1] = 0x00;
     razer_send_report(0, dm, 0x0002);
 }
@@ -244,7 +244,6 @@ void win32_set_fn_hotkeys_enabled(bool en) {
 static std::vector<std::string> g_fn_hid_paths;
 
 static void start_fn_hotkey_listener() {
-    set_driver_mode_on();
     static bool started = false; if (started || g_is_worker) return; started = true;
     std::thread([]() {
         WNDCLASSA wc{}; wc.lpfnWndProc = tray_wnd_proc; wc.hInstance = GetModuleHandleA(nullptr); wc.lpszClassName = "RazerOrnataNativeTray"; RegisterClassA(&wc);
@@ -253,7 +252,7 @@ static void start_fn_hotkey_listener() {
         while (true) {
             bool want = g_fn_hotkeys_enabled.load();
             if (want && !act) {
-                set_driver_mode_on(); hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
+                set_driver_mode(true); hk = SetWindowsHookExW(WH_KEYBOARD_LL, fn_combo_kb_proc, GetModuleHandleW(nullptr), 0);
                 std::vector<std::string> all_fn_paths = g_fn_hid_paths;
                 all_fn_paths.insert(all_fn_paths.end(), g_mi02_paths.begin(), g_mi02_paths.end());
                 for (const auto& p : all_fn_paths) { HANDLE h = CreateFileA(p.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED, nullptr); if (h != INVALID_HANDLE_VALUE) hs.push_back(h); }
@@ -263,7 +262,7 @@ static void start_fn_hotkey_listener() {
             } else if (!want && act) {
                 if (hk) { UnhookWindowsHookEx(hk); hk = nullptr; }
                 for (size_t i = 0; i < hs.size(); ++i) { CancelIo(hs[i]); CloseHandle(hs[i]); if (evs[i]) CloseHandle(evs[i]); }
-                hs.clear(); ovs.clear(); bs.clear(); evs.clear(); g_fn_down.store(false); act = false;
+                hs.clear(); ovs.clear(); bs.clear(); evs.clear(); g_fn_down.store(false); act = false; set_driver_mode(false);
                 std::printf("Fn hotkey listener stopped\n"); std::fflush(stdout);
             }
             DWORD w = MsgWaitForMultipleObjects((DWORD)evs.size(), evs.empty() ? nullptr : evs.data(), FALSE, act ? 500 : 1000, QS_ALLINPUT);
