@@ -186,21 +186,29 @@ def bring_window_to_front(win):
             return
         if win.master is None and "--minimized" in sys.argv and not getattr(win, "_user_restored", False):
             return
-        win.deiconify()
-        win.update_idletasks()
-        win.attributes("-topmost", True)
-        win.lift()
-        try:
-            win.focus_force()
-        except Exception:
-            pass
-        def _release_topmost(w=win):
-            try:
-                if w.winfo_exists():
-                    w.attributes("-topmost", False)
-            except Exception:
-                pass
-        win.after(400, _release_topmost)
+        import time as _t
+        now = _t.monotonic()
+        if now - getattr(win, "_last_front_ts", 0.0) < 0.15:
+            return
+        win._last_front_ts = now
+        if win.state() == "withdrawn" or win.state() == "iconic":
+            win.deiconify()
+        if sys.platform == "win32":
+            import ctypes
+            from ctypes import wintypes
+            u32 = ctypes.windll.user32
+            u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+            u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+            frame_hex = win.wm_frame()
+            raw_hwnd = int(frame_hex, 16) if frame_hex and frame_hex != "0x0" else int(win.winfo_id())
+            hwnd = wintypes.HWND(raw_hwnd)
+            flags = 0x0002 | 0x0001 | 0x0010  # SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+            u32.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, flags)
+            u32.SetWindowPos(hwnd, wintypes.HWND(-2), 0, 0, 0, 0, flags)
+            if win.master is None:
+                u32.SetForegroundWindow(hwnd)
+        else:
+            win.lift()
     except Exception:
         pass
 
@@ -542,6 +550,9 @@ def attach_normal_resize_grip(root):
 
             drag["last_font_m"] = mult
             grip.lift()
+            if not drag["active"]:
+                for w in [root] + [c for c in root.winfo_children() if isinstance(c, tk.Toplevel) and c.winfo_exists()]:
+                    bring_window_to_front(w)
         finally:
             root._reflowing = False
 
