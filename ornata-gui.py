@@ -575,14 +575,16 @@ def choose_color():
         status_var.set("Filter: Added colors only" if only_custom_var.get() else "Filter: All colors")
         _reload_list()
 
-    only_custom_chk = tk.Checkbutton(
-        sec,
+    from ornata_gui_theme import create_right_checkbox
+    only_custom_row = tk.Frame(sec)
+    only_custom_row.pack(fill="x", pady=(0, 4))
+    only_custom_chk = create_right_checkbox(
+        only_custom_row,
         text="Show only added colors",
         variable=only_custom_var,
         command=_on_only_custom_change,
-        anchor="w",
     )
-    only_custom_chk.pack(fill="x", pady=(0, 4))
+    only_custom_chk.pack(side="right", anchor="e")
 
     list_frame = tk.Frame(sec)
     list_frame.pack(fill="both", expand=True, pady=(0, 6))
