@@ -570,6 +570,18 @@ def choose_color():
     search_entry = tk.Entry(search_row, textvariable=search_var)
     search_entry.pack(side="left", fill="x", expand=True)
 
+    only_custom_var = tk.BooleanVar(value=False)
+    def _toggle_only_custom():
+        nxt = not only_custom_var.get()
+        only_custom_var.set(nxt)
+        only_custom_btn.configure(relief=("sunken" if nxt else "raised"))
+        status_var.set("Filter: Added colors only" if nxt else "Filter: All colors")
+        _reload_list()
+
+    only_custom_btn = tk.Button(search_row, text="My Colors", command=_toggle_only_custom)
+    style_push_button(only_custom_btn)
+    only_custom_btn.pack(side="left", padx=(6, 0))
+
     list_frame = tk.Frame(sec)
     list_frame.pack(fill="both", expand=True, pady=(0, 6))
     scrollbar = tk.Scrollbar(list_frame, orient="vertical")
@@ -809,8 +821,11 @@ def choose_color():
         else:
             pool = dd_names
 
-        listbox.delete(0, tk.END)
         custom_set = getattr(load_colors, "custom_keys", set())
+        if only_custom_var.get():
+            pool = [n for n in pool if n.casefold() in custom_set]
+
+        listbox.delete(0, tk.END)
         for idx, item in enumerate(pool):
             listbox.insert(tk.END, item)
             if item.casefold() not in custom_set:
