@@ -413,6 +413,14 @@ Implemented and verified in `v1.1.0`:
 - Cross-platform macro playback via `/dev/uinput` (GhostBSD/FreeBSD) and `SendInput` (Windows)
 - Persistent **Auto-Apply**, **Start / Stop**, and Windows **"Minimize to tray on Exit"** GUI controls
 
+Implemented in `v1.3.0`:
+
+- Unified UI facade (`ornata_gui_ui.py`) and centralized `(?)` section guides & tooltip module (`ornata_gui_tooltips.py`) across **Main**, **Custom Effects**, **Macros**, and all sub-dialogs
+- Flash-free foreground Z-order raising across all 3 docked windows on launch, single-instance activation, and **GUI Size** scaling
+- Simplified **Choose & Manage Colors** dialog with **Add / Remove** custom presets, 1,152 protected built-in presets, right-aligned **Show only added colors** filter, automatic exact-hex name fill, and non-modal **Last Action** status feedback
+- Unified signal responsiveness engine (`helper/signal_response.h` and `ornata_gui_signal.py`) with precomputed 33-entry hue-shift LUT, 18 ms LED PWM base-color gap, Windows orphaned key-release recovery, and **Morse Speed** Auto-Apply
+- Live GUI synchronization for `Fn + F8` (backlight), `Fn + F9` (macro LED), `Fn + F10` (game LED), and `Fn + F11 / F12` (10% brightness steps), plus consistent project icons (`ornata.ico` / `ornata.png`) across every window
+
 Implemented in `v1.2.0`:
 
 - Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
