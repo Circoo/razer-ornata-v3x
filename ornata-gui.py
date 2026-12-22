@@ -559,7 +559,7 @@ def choose_color():
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
         ("Search & Preset List", "- Search filters over 400 named colors (WoW, Razer-Style, W3C CSS, Codebrainz, ISCC-NBS) and updates the live swatch preview."),
-        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Check Show in main Color dropdown to pin favorites, then use Add / Edit / Remove or Set Color."),
+        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Use Add / Edit / Remove to manage saved presets, or click Set Color to apply immediately."),
     ])
     sec.pack(fill="both", expand=True, pady=(0, 8))
 
@@ -605,11 +605,10 @@ def choose_color():
                 hx_low = val.lower()
                 swatch.configure(bg=hx_low, activebackground=hx_low)
                 matched = color_names_by_hex.get(hx_low, "")
-                if matched and "selected_original_name" in locals() and "in_dd_var" in locals():
+                if matched and "selected_original_name" in locals():
                     selected_original_name[0] = matched
                     if name_var.get().strip().casefold() != matched.casefold():
                         name_var.set(matched)
-                    in_dd_var.set(any(n.casefold() == matched.casefold() for n in getattr(load_colors, "dropdown_names", [])))
             except ValueError:
                 pass
 
@@ -789,14 +788,6 @@ def choose_color():
     hex_var.trace_add("write", _sync_swatch)
     _sync_swatch()
 
-    in_dd_var = tk.BooleanVar(value=True)
-    dd_chk = tk.Checkbutton(
-        sec,
-        text="Show in main Color dropdown",
-        variable=in_dd_var,
-        anchor="w",
-    )
-    dd_chk.pack(fill="x", pady=(2, 4))
 
     mgr_row = tk.Frame(sec)
     mgr_row.pack(fill="x", pady=(2, 2))
@@ -843,8 +834,6 @@ def choose_color():
             selected_original_name[0] = chosen_name
             name_var.set(chosen_name)
             hex_var.set(hx)
-            in_dd = any(n.casefold() == key for n in getattr(load_colors, "dropdown_names", []))
-            in_dd_var.set(in_dd)
 
     listbox.bind("<<ListboxSelect>>", _on_select_list)
     search_var.trace_add("write", lambda *_: _reload_list())
@@ -863,7 +852,7 @@ def choose_color():
                 old_name=None,
                 new_name=new_name,
                 new_hex=raw_hex,
-                in_dropdown=bool(in_dd_var.get()),
+                in_dropdown=True,
             )
         except (ValueError, OSError) as err:
             status_var.set(str(err))
@@ -887,19 +876,13 @@ def choose_color():
                 old_name=old_name,
                 new_name=new_name,
                 new_hex=raw_hex,
-                in_dropdown=bool(in_dd_var.get()),
+                in_dropdown=True,
             )
         except (ValueError, OSError) as err:
             status_var.set(str(err))
             return
         selected_original_name[0] = new_name
-        if bool(in_dd_var.get()):
-            _refresh_color_dropdown(select_name=new_name)
-        else:
-            _rem = list(getattr(load_colors, "dropdown_names", []))
-            _cur = color_entry.get().strip().casefold()
-            _next = (_rem[0] if _rem else "") if _cur in (old_name.casefold(), new_name.casefold()) else None
-            _refresh_color_dropdown(select_name=_next)
+        _refresh_color_dropdown(select_name=new_name)
         _reload_list(select_target=new_name)
         status_var.set(f"Updated color: {new_name} ({raw_hex.lower()})")
 
