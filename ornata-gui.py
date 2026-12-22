@@ -559,7 +559,7 @@ def choose_color():
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
         ("Search & Preset List", "- Search filters over 400 named colors (WoW, Razer-Style, W3C CSS, Codebrainz, ISCC-NBS) and updates the live swatch preview."),
-        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Use Add / Edit / Remove to manage saved presets, or click Set Color to apply immediately."),
+        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a preset, or Set Color to apply immediately."),
     ])
     sec.pack(fill="both", expand=True, pady=(0, 8))
 
@@ -791,7 +791,7 @@ def choose_color():
 
     mgr_row = tk.Frame(sec)
     mgr_row.pack(fill="x", pady=(2, 2))
-    for _c in (0, 1, 2):
+    for _c in (0, 1):
         mgr_row.columnconfigure(_c, weight=1, uniform="dlg_mgr")
 
     selected_original_name = [""]
@@ -844,8 +844,11 @@ def choose_color():
         raw_hex = hex_var.get().strip()
         if not raw_hex.startswith("#"):
             raw_hex = "#" + raw_hex
+        if not new_name:
+            status_var.set("Enter a color name before clicking Add")
+            return
         if new_name.casefold() in colors_db:
-            status_var.set(f"'{new_name}' already exists (use Edit)")
+            status_var.set(f"'{new_name}' already exists")
             return
         try:
             colors_db, color_names_by_hex = upsert_color_entry(
@@ -857,34 +860,10 @@ def choose_color():
         except (ValueError, OSError) as err:
             status_var.set(str(err))
             return
-        _refresh_color_dropdown(select_name=new_name)
-        _reload_list(select_target=new_name)
-        status_var.set(f"Added color: {new_name} ({raw_hex.lower()})")
-
-    def _do_edit():
-        global colors_db, color_names_by_hex
-        old_name = selected_original_name[0] or name_var.get().strip()
-        new_name = name_var.get().strip()
-        raw_hex = hex_var.get().strip()
-        if not raw_hex.startswith("#"):
-            raw_hex = "#" + raw_hex
-        if not old_name or old_name.casefold() not in colors_db:
-            status_var.set("Select an existing color to edit")
-            return
-        try:
-            colors_db, color_names_by_hex = upsert_color_entry(
-                old_name=old_name,
-                new_name=new_name,
-                new_hex=raw_hex,
-                in_dropdown=True,
-            )
-        except (ValueError, OSError) as err:
-            status_var.set(str(err))
-            return
         selected_original_name[0] = new_name
         _refresh_color_dropdown(select_name=new_name)
         _reload_list(select_target=new_name)
-        status_var.set(f"Updated color: {new_name} ({raw_hex.lower()})")
+        status_var.set(f"Added color: {new_name} ({raw_hex.lower()})")
 
     def _do_remove():
         global colors_db, color_names_by_hex
@@ -909,15 +888,11 @@ def choose_color():
 
     add_btn = tk.Button(mgr_row, text="Add", command=_do_add)
     style_push_button(add_btn)
-    add_btn.grid(row=0, column=0, sticky="ew", padx=(0, 3))
-
-    edit_btn = tk.Button(mgr_row, text="Edit", command=_do_edit)
-    style_push_button(edit_btn)
-    edit_btn.grid(row=0, column=1, sticky="ew", padx=3)
+    add_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
     rem_btn = tk.Button(mgr_row, text="Remove", command=_do_remove)
     style_push_button(rem_btn)
-    rem_btn.grid(row=0, column=2, sticky="ew", padx=(3, 0))
+    rem_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
     action_row = tk.Frame(outer)
     action_row.pack(fill="x", pady=(4, 0))
