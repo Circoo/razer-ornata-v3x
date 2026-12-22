@@ -30,16 +30,21 @@ def _parse_color_entries():
             except ValueError:
                 continue
             in_dropdown = (len(parts) >= 3 and parts[2].strip() == "1")
-            entries.append((raw_hex, name, in_dropdown))
+            is_custom = (len(parts) >= 4 and parts[3].strip().lower() == "custom")
+            entries.append((raw_hex, name, in_dropdown, is_custom))
     return entries
 
 
 def _write_color_entries(entries):
     tmp_path = COLOR_DB + ".tmp"
     with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
-        for raw_hex, name, in_dropdown in entries:
+        for item in entries:
+            raw_hex, name, in_dropdown = item[0], item[1], item[2]
+            is_c = item[3] if len(item) >= 4 else False
             clean_hex = raw_hex.strip().lstrip("#").lower()
-            if in_dropdown:
+            if is_c:
+                f.write(f"{clean_hex}\t{name.strip()}\t{'1' if in_dropdown else '0'}\tcustom\n")
+            elif in_dropdown:
                 f.write(f"{clean_hex}\t{name.strip()}\t1\n")
             else:
                 f.write(f"{clean_hex}\t{name.strip()}\n")
@@ -80,18 +85,21 @@ def load_colors():
     color_names_by_hex = {}
     dropdown_names = []
     display_names = {}
+    custom_keys = set()
 
     try:
         entries = _parse_color_entries()
-        entries, _ = _migrate_legacy_english_list(entries)
-
         seen_dd = set()
-        for raw_hex, name, in_dropdown in entries:
+        for item in entries:
+            raw_hex, name, in_dropdown = item[0], item[1], item[2]
+            is_c = item[3] if len(item) >= 4 else False
             hex_value = "#" + raw_hex
             key = name.casefold()
             colors[key] = hex_value
             display_names.setdefault(key, name)
             color_names_by_hex.setdefault(hex_value, name)
+            if is_c:
+                custom_keys.add(key)
             if in_dropdown and key not in seen_dd:
                 seen_dd.add(key)
                 dropdown_names.append(name)
@@ -107,6 +115,7 @@ def load_colors():
 
     load_colors.dropdown_names = dropdown_names
     load_colors.display_names = display_names
+    load_colors.custom_keys = custom_keys
     return colors, color_names_by_hex
 
 
@@ -127,22 +136,19 @@ def upsert_color_entry(old_name, new_name, new_hex, in_dropdown=True):
 
     new_entries = []
     replaced = False
-    for raw_hex, name, dd in entries:
+    for item in entries:
+        raw_hex, name, dd = item[0], item[1], item[2]
+        prev_c = item[3] if len(item) >= 4 else False
         k = name.casefold()
-        if old_key and k == old_key:
+        if (old_key and k == old_key) or k == new_key:
             if not replaced:
-                new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
+                new_entries.append((clean_hex, clean_name, bool(in_dropdown), True))
                 replaced = True
             continue
-        if k == new_key:
-            if not replaced:
-                new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
-                replaced = True
-            continue
-        new_entries.append((raw_hex, name, dd))
+        new_entries.append((raw_hex, name, dd, prev_c))
 
     if not replaced:
-        new_entries.append((clean_hex, clean_name, bool(in_dropdown)))
+        new_entries.append((clean_hex, clean_name, bool(in_dropdown), True))
 
     _write_color_entries(new_entries)
     return load_colors()
@@ -154,6 +160,9 @@ def remove_color_entry(target_name):
         return load_colors(), False
 
     entries = _parse_color_entries()
+    for item in entries:
+        if item[1].casefold() == target_key and not (item[3] if len(item) >= 4 else False):
+            raise ValueError(f"'{item[1]}' is a built-in preset and cannot be removed")
     kept = [item for item in entries if item[1].casefold() != target_key]
     removed = len(kept) != len(entries)
     if removed:

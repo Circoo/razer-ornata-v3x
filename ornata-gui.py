@@ -875,7 +875,7 @@ def choose_color():
             return
         try:
             (colors_db, color_names_by_hex), removed = remove_color_entry(target)
-        except OSError as err:
+        except (ValueError, OSError) as err:
             status_var.set(str(err))
             return
         if removed:
@@ -893,6 +893,13 @@ def choose_color():
     rem_btn = tk.Button(mgr_row, text="Remove", command=_do_remove)
     style_push_button(rem_btn)
     rem_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
+
+    def _sync_rem_state(*_a):
+        k = (selected_original_name[0] or name_var.get().strip()).casefold()
+        rem_btn.configure(state=("normal" if k and k in getattr(load_colors, "custom_keys", set()) else "disabled"))
+
+    name_var.trace_add("write", _sync_rem_state)
+    _sync_rem_state()
 
     action_row = tk.Frame(outer)
     action_row.pack(fill="x", pady=(4, 0))
