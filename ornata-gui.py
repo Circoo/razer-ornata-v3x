@@ -571,16 +571,18 @@ def choose_color():
     search_entry.pack(side="left", fill="x", expand=True)
 
     only_custom_var = tk.BooleanVar(value=False)
-    def _toggle_only_custom():
-        nxt = not only_custom_var.get()
-        only_custom_var.set(nxt)
-        only_custom_btn.configure(relief=("sunken" if nxt else "raised"))
-        status_var.set("Filter: Added colors only" if nxt else "Filter: All colors")
+    def _on_only_custom_change():
+        status_var.set("Filter: Added colors only" if only_custom_var.get() else "Filter: All colors")
         _reload_list()
 
-    only_custom_btn = tk.Button(search_row, text="My Colors", command=_toggle_only_custom)
-    style_push_button(only_custom_btn)
-    only_custom_btn.pack(side="left", padx=(6, 0))
+    only_custom_chk = tk.Checkbutton(
+        sec,
+        text="Show only added colors",
+        variable=only_custom_var,
+        command=_on_only_custom_change,
+        anchor="w",
+    )
+    only_custom_chk.pack(fill="x", pady=(0, 4))
 
     list_frame = tk.Frame(sec)
     list_frame.pack(fill="both", expand=True, pady=(0, 6))
