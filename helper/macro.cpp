@@ -264,6 +264,7 @@ static bool is_printable_trigger_code(uint16_t code)
 
 static void play_worker(MacroProfile m, bool triggered_by_key)
 {
+    (void)triggered_by_key;
     g_playing.store(true);
     g_stop_play.store(false);
     {

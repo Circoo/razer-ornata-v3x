@@ -1055,10 +1055,13 @@ def _save_all_settings_on_exit():
     except Exception:
         pass
 
-def exit_gui():
+def exit_gui(force_quit=False):
     _save_all_settings_on_exit()
-    if sys.platform == "win32" and minimize_to_tray_var.get():
-        _hide_window_to_tray()
+    if not force_quit and sys.platform == "win32" and bool(minimize_to_tray_var.get()):
+        if "_hide_to_tray" in globals() and callable(_hide_to_tray):
+            _hide_to_tray()
+        else:
+            _hide_window_to_tray()
         return
 
     try:
@@ -1351,7 +1354,7 @@ if sys.platform == "win32":
                 _tray_icon.stop()
             except Exception:
                 pass
-            exit_gui()
+            exit_gui(force_quit=True)
 
         _ico_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ornata.ico")
         _tray_icon = WindowsTrayIcon(root, _ico_path, _restore_from_tray, _hide_to_tray, _exit_from_tray, lambda: bool(root.winfo_viewable()))

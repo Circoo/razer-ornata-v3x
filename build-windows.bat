@@ -21,6 +21,7 @@ g++ -std=c++17 -O2 -static -Wall -Wextra ^
   ornata-helper.cpp ^
   "%ROOT%\win32\win32_razer_hid.cpp" ^
   "%ROOT%\win32\win32_evdev.cpp" ^
+  "%ROOT%\win32\win32_fn_hotkeys.cpp" ^
   helper\device.cpp ^
   helper\macro.cpp ^
   %THEME_SRCS% ^
