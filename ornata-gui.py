@@ -810,8 +810,11 @@ def choose_color():
             pool = dd_names
 
         listbox.delete(0, tk.END)
-        for item in pool:
+        custom_set = getattr(load_colors, "custom_keys", set())
+        for idx, item in enumerate(pool):
             listbox.insert(tk.END, item)
+            if item.casefold() not in custom_set:
+                listbox.itemconfig(idx, fg="#666666")
 
         target_key = (select_target or "").strip().casefold()
         if target_key:
