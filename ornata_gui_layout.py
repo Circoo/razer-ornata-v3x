@@ -295,23 +295,25 @@ def build_gui(
         color_names = list(getattr(_load_colors_ref, "dropdown_names", []))
 
     color_controls = tk.Frame(color_frame)
-    color_controls.pack(anchor="center")
+    color_controls.pack(fill="x", padx=(2 if _tier == "Very Small" else 4))
 
     color_entry = ttk.Combobox(
         color_controls,
         values=color_names,
-        width=(9 if _tier == "Very Small" else 15)
+        width=(13 if _tier == "Very Small" else 20)
     )
     color_entry.pack(
         side="left",
-        padx=(4 if _tier == "Very Small" else 8)
+        fill="x",
+        expand=True,
+        padx=(0, 4 if _tier == "Very Small" else 6)
     )
 
     set_color_button = tk.Button(
         color_controls,
         text="Set Color",
-        width=10,
-        padx=8,
+        width=8,
+        padx=6,
         pady=4,
         command=set_color
     )
@@ -321,15 +323,15 @@ def build_gui(
     choose_color_button = tk.Button(
         color_controls,
         text="Choose",
-        width=8,
-        padx=14,
+        width=6,
+        padx=6,
         pady=4,
         command=choose_color
     )
     style_push_button(choose_color_button)
     choose_color_button.pack(
         side="left",
-        padx=(2 if _tier == "Very Small" else 5)
+        padx=(3 if _tier == "Very Small" else 5, 0)
     )
 
     color_entry.bind("<KeyRelease>", filter_colors)
