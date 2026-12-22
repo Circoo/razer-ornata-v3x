@@ -578,7 +578,7 @@ def choose_color():
     from ornata_gui_theme import create_right_checkbox
     only_custom_row = tk.Frame(sec)
     only_custom_row.pack(fill="x", pady=(0, 4))
-    only_custom_chk = create_right_checkbox(
+    only_custom_chk, _, _ = create_right_checkbox(
         only_custom_row,
         "Show only added colors",
         variable=only_custom_var,
