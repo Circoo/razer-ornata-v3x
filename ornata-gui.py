@@ -1061,6 +1061,11 @@ def exit_gui():
         _hide_window_to_tray()
         return
 
+    try:
+        if "_tray_icon" in globals() and _tray_icon is not None:
+            _tray_icon.stop()
+    except Exception:
+        pass
     run_backend("ornata-shutdown")
     root.destroy()
 
@@ -1404,7 +1409,7 @@ if sys.platform == "win32":
         effect_value_var.trace_add("write", _sync_tray_tooltip)
         root.after(200, _sync_tray_tooltip)
 
-        root.protocol("WM_DELETE_WINDOW", _hide_to_tray)
+        root.protocol("WM_DELETE_WINDOW", exit_gui)
 
         def _on_unmap(event):
             if event.widget is root and root.state() == "iconic":

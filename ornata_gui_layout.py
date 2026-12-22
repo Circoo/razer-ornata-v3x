@@ -761,8 +761,10 @@ def build_gui(
     )
 
     from ornata_gui_theme import create_right_checkbox
-    fn_hotkeys_var = tk.BooleanVar(value=False)
+    fn_hotkeys_var = tk.BooleanVar(master=root, value=False)
     root.fn_hotkeys_var = fn_hotkeys_var
+    minimize_to_tray_var = tk.BooleanVar(master=root, value=True)
+    root.minimize_to_tray_var = minimize_to_tray_var
 
     status_row = tk.Frame(root)
 
@@ -850,8 +852,6 @@ def build_gui(
     import threading
     win_startup_var.trace_add("write", lambda *_: threading.Thread(target=_set_win_startup_enabled, args=(bool(win_startup_var.get()),), daemon=True).start())
     win_startup_check = None
-
-    minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
     from ornata_gui_theme import attach_info_link
     _fn_sections = [
@@ -908,7 +908,6 @@ def build_gui(
 
     win_startup_check = None
 
-    minimize_to_tray_var = tk.BooleanVar(value=True)
     minimize_to_tray_check = None
     from ornata_gui_theme import attach_info_link
     _fn_sections = [

@@ -49,12 +49,11 @@ static void led_worker() {
     if (g_led_cb) g_led_cb(false);
 }
 
+static std::atomic<bool> g_trigger_lut[512];
+
 bool macro_is_trigger_code(uint16_t code) {
-    if (code == 0 || g_recording.load()) return false;
-    std::lock_guard<std::mutex> lk(g_mu);
-    for (const auto& p : g_profiles)
-        if (p.trigger_code == code) return true;
-    return false;
+    if (code == 0 || code >= 512 || g_recording.load(std::memory_order_relaxed)) return false;
+    return g_trigger_lut[code].load(std::memory_order_relaxed);
 }
 
 static void input_worker()
@@ -166,18 +165,31 @@ static bool load_json(const fs::path& path, MacroProfile& m) {
 void macro_reload_all() {
     std::lock_guard<std::mutex> lk(g_mu);
     g_profiles.clear();
+    for (int i = 0; i < 512; ++i) g_trigger_lut[i].store(false, std::memory_order_relaxed);
     std::error_code ec;
     fs::create_directories(g_macros_dir, ec);
     for (const auto& e : fs::directory_iterator(g_macros_dir, ec)) {
         MacroProfile m;
-        if (e.is_regular_file() && e.path().extension() == ".json" && load_json(e.path(), m))
+        if (e.is_regular_file() && e.path().extension() == ".json" && load_json(e.path(), m)) {
+            if (m.trigger_code > 0 && m.trigger_code < 512)
+                g_trigger_lut[m.trigger_code].store(true, std::memory_order_relaxed);
             g_profiles.push_back(std::move(m));
+        }
     }
 }
 
 void macro_init(MacroLedCallback led_cb, const std::string& macros_dir) {
     g_led_cb = led_cb;
+
+#ifdef _WIN32
+    char ep[MAX_PATH]{};
+    if ((macros_dir.size() < 2 || macros_dir[1] != ':') && GetModuleFileNameA(nullptr, ep, MAX_PATH) > 0)
+        g_macros_dir = (fs::path(ep).parent_path() / "macros").string();
+    else
+        g_macros_dir = macros_dir;
+#else
     g_macros_dir = macros_dir;
+#endif
     g_shutdown.store(false);
     init_key_injector();
     macro_reload_all();

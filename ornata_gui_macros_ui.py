@@ -270,16 +270,39 @@ def open_macros_manager(root, status_callback=None):
 
     macro_listbox.bind("<<ListboxSelect>>", _on_select_macro)
 
+    def _finish_trigger_capture(code):
+        if not state["capturing_trigger"] or not state["draft"]:
+            return
+        state["capturing_trigger"] = False
+        state["pending_mod_id"] = None
+        if not state.get("was_disabled_before_capture", False):
+            set_macros_disabled(False)
+        state["draft"]["trigger_code"] = code
+        trigger_var.set(keycode_to_name(code))
+
     def _start_trigger_capture():
         if not state["draft"]:
             return
+        macro_stop_playback()
         state["capturing_trigger"] = True
+        state["pending_mod_id"] = None
+        state["was_disabled_before_capture"] = load_macros_disabled()
+        if not state["was_disabled_before_capture"]:
+            set_macros_disabled(True)
         trigger_var.set("Press any key...")
         window.focus_force()
 
     def _clear_trigger():
         if not state["draft"]:
             return
+        if state.get("pending_mod_id"):
+            try:
+                window.after_cancel(state["pending_mod_id"])
+            except Exception:
+                pass
+            state["pending_mod_id"] = None
+        if state["capturing_trigger"] and not state.get("was_disabled_before_capture", False):
+            set_macros_disabled(False)
         state["capturing_trigger"] = False
         state["draft"]["trigger_code"] = 0
         trigger_var.set("None")
@@ -302,12 +325,29 @@ def open_macros_manager(root, status_callback=None):
                 parent=window,
             )
             state["capturing_trigger"] = False
+            if not state.get("was_disabled_before_capture", False):
+                set_macros_disabled(False)
             trigger_var.set(keycode_to_name(state["draft"]["trigger_code"]))
             return "break"
 
-        state["capturing_trigger"] = False
-        state["draft"]["trigger_code"] = code
-        trigger_var.set(keycode_to_name(code))
+        # Windows sends a phantom Shift_L (42) / Shift_R (54) before Numpad keys when NumLock is toggled
+        if code in (42, 54, 29, 97, 56, 100):
+            if state.get("pending_mod_id"):
+                try:
+                    window.after_cancel(state["pending_mod_id"])
+                except Exception:
+                    pass
+            state["pending_mod_id"] = window.after(80, lambda c=code: _finish_trigger_capture(c))
+            return "break"
+
+        if state.get("pending_mod_id"):
+            try:
+                window.after_cancel(state["pending_mod_id"])
+            except Exception:
+                pass
+            state["pending_mod_id"] = None
+
+        _finish_trigger_capture(code)
         return "break"
 
     window.bind("<KeyPress>", _on_window_keypress)
@@ -622,6 +662,18 @@ def open_macros_manager(root, status_callback=None):
         if callable(status_callback):
             status_callback()
 
+    def _on_recording_finished():
+        # Uniform refresh called by BOTH the Stop button AND hardware Fn + F9
+        before_files = {m["filename"] for m in state["macros"]}
+        _reload_macro_list()
+        added = [m for m in state["macros"] if m["filename"] not in before_files]
+        if added:
+            _reload_macro_list(select_name=added[-1]["filename"])
+        elif state["macros"]:
+            import os
+            newest = max(state["macros"], key=lambda m: os.path.getmtime(m["path"]))
+            _reload_macro_list(select_name=newest["filename"])
+
     def _start_rec():
         if not macro_start_recording():
             messagebox.showerror(
@@ -630,6 +682,7 @@ def open_macros_manager(root, status_callback=None):
                 parent=window,
             )
             return
+        state["last_helper_state"] = "recording"
         _poll_status()
 
     def _stop_any():
@@ -637,7 +690,8 @@ def open_macros_manager(root, status_callback=None):
         if st == "recording":
             macro_stop_recording()
             macro_reload()
-            _reload_macro_list()
+            state["last_helper_state"] = "idle"
+            _on_recording_finished()
         elif st == "playing":
             macro_stop_playback()
         _poll_status()
@@ -651,27 +705,29 @@ def open_macros_manager(root, status_callback=None):
     def _poll_status():
         if not window.winfo_exists():
             return
+        if state["poll_id"] is not None:
+            try:
+                window.after_cancel(state["poll_id"])
+            except Exception:
+                pass
+            state["poll_id"] = None
+
         st, count, active_name = read_macro_status()
         if st == "recording":
-            live_status_var.set(
-                f"Status: RECORDING ({count} steps) — press Fn+F9 or Stop"
-            )
             macro_footer_status_var.set(f"Recording ({count} steps)")
             record_btn.config(state="disabled")
             stop_btn.config(state="normal")
         elif st == "playing":
-            live_status_var.set(f"Status: PLAYING '{active_name}'")
             macro_footer_status_var.set(f"Playing '{active_name}'")
             record_btn.config(state="disabled")
             stop_btn.config(state="normal")
         else:
-            live_status_var.set(f"Status: Idle ({count} saved)")
             macro_footer_status_var.set(f"Idle ({count} saved)")
             record_btn.config(state="normal")
             stop_btn.config(state="disabled")
 
-        if state["last_helper_state"] == "recording" and st == "idle":
-            _reload_macro_list()
+        if st == "idle" and (state["last_helper_state"] == "recording" or count != len(state["macros"])):
+            _on_recording_finished()
 
         state["last_helper_state"] = st
         if callable(status_callback):

@@ -389,6 +389,7 @@ bool get_game_led(bool& on)
 
 bool set_macro_led(bool on)
 {
+    if (on) set_custom_mode();
     RazerReport report{};
 
     report.status = 0x00;

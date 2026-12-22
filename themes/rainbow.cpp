@@ -49,8 +49,12 @@ static void rainbow(
     uint8_t& g,
     uint8_t& b)
 {
-    double hue =
-        phase * 180.0 / 3.14159265358979323846;
+    double hue = std::fmod(
+        phase * 180.0 / 3.14159265358979323846,
+        360.0);
+    if (hue < 0.0) {
+        hue += 360.0;
+    }
 
     hsv_to_rgb(hue, r, g, b);
 }

@@ -55,16 +55,34 @@ static void evdev_to_win_scan(uint16_t code, WORD& scan, DWORD& flags)
     }
 }
 
+static uint16_t hook_key_to_evdev(const KBDLLHOOKSTRUCT* kb)
+{
+    const bool ext = (kb->flags & LLKHF_EXTENDED) != 0;
+    switch (kb->vkCode) {
+        case VK_NUMPAD7: return 71; case VK_NUMPAD8: return 72; case VK_NUMPAD9: return 73;
+        case VK_SUBTRACT: return 74; case VK_NUMPAD4: return 75; case VK_NUMPAD5: return 76;
+        case VK_NUMPAD6: return 77; case VK_ADD: return 78; case VK_NUMPAD1: return 79;
+        case VK_NUMPAD2: return 80; case VK_NUMPAD3: return 81; case VK_NUMPAD0: return 82;
+        case VK_DECIMAL: return 83; case VK_MULTIPLY: return 55; case VK_DIVIDE: return 98;
+    }
+    if (!ext) {
+        switch (kb->vkCode) {
+            case VK_HOME: return 71; case VK_UP: return 72; case VK_PRIOR: return 73;
+            case VK_LEFT: return 75; case VK_CLEAR: return 76; case VK_RIGHT: return 77;
+            case VK_END: return 79; case VK_DOWN: return 80; case VK_NEXT: return 81;
+            case VK_INSERT: return 82; case VK_DELETE: return 83;
+        }
+    }
+    DWORD scan = kb->scanCode ? kb->scanCode : MapVirtualKeyW(kb->vkCode, MAPVK_VK_TO_VSC);
+    return win_scan_to_evdev(scan, ext);
+}
+
 static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
 {
     if (code == HC_ACTION) {
         const auto* kb = reinterpret_cast<const KBDLLHOOKSTRUCT*>(lp);
         if ((kb->flags & LLKHF_INJECTED) == 0) {
-            DWORD scan = kb->scanCode;
-            if (scan == 0 && kb->vkCode != 0) {
-                scan = MapVirtualKeyW(kb->vkCode, MAPVK_VK_TO_VSC);
-            }
-            const uint16_t ev_code = win_scan_to_evdev(scan, (kb->flags & LLKHF_EXTENDED) != 0);
+            const uint16_t ev_code = hook_key_to_evdev(kb);
             if (ev_code != 0 && ev_code != 67) {
                 EvdevEvent ev{};
                 ev.type = 1;
@@ -87,11 +105,19 @@ static void hook_loop()
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
     g_tid = GetCurrentThreadId();
     HHOOK hk = SetWindowsHookExW(WH_KEYBOARD_LL, kb_proc, GetModuleHandleW(nullptr), 0);
+    UINT_PTR timer_id = SetTimer(nullptr, 0, 2000, nullptr);
     MSG msg{};
     while (g_run.load() && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+        if (msg.message == WM_TIMER && msg.wParam == timer_id) {
+            if (!hk) {
+                hk = SetWindowsHookExW(WH_KEYBOARD_LL, kb_proc, GetModuleHandleW(nullptr), 0);
+            }
+            continue;
+        }
         TranslateMessage(&msg);
         DispatchMessageW(&msg);
     }
+    if (timer_id) KillTimer(nullptr, timer_id);
     if (hk) UnhookWindowsHookEx(hk);
 }
 
@@ -135,8 +161,7 @@ bool inject_key_event(uint16_t code, bool pressed)
     INPUT input{};
     input.type = INPUT_KEYBOARD;
     evdev_to_win_scan(code, input.ki.wScan, input.ki.dwFlags);
-    UINT ext_scan = input.ki.wScan | ((input.ki.dwFlags & KEYEVENTF_EXTENDEDKEY) ? 0xE000 : 0);
-    input.ki.wVk = static_cast<WORD>(MapVirtualKeyW(ext_scan, MAPVK_VSC_TO_VK_EX));
+    input.ki.wVk = 0;
     if (!pressed) input.ki.dwFlags |= KEYEVENTF_KEYUP;
     return SendInput(1, &input, sizeof(INPUT)) == 1;
 }

@@ -22,10 +22,8 @@ if not defined PYTHONW_CMD (
     set "PYTHONW_CMD=pythonw"
 )
 
-tasklist /FI "IMAGENAME eq ornata-helper.exe" 2>NUL | find /I "ornata-helper.exe" >NUL
-if errorlevel 1 (
-    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '.\ornata-helper.exe' -WindowStyle Hidden"
-    timeout /t 1 /nobreak >nul
-)
+taskkill /F /IM ornata-helper.exe >NUL 2>&1
+powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '.\ornata-helper.exe' -WindowStyle Hidden"
+timeout /t 1 /nobreak >nul
 
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList 'ornata-gui.py' -WorkingDirectory '%CD%'; Start-Sleep -Milliseconds 1200"
