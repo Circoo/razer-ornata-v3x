@@ -26,4 +26,9 @@ taskkill /F /IM ornata-helper.exe >NUL 2>&1
 powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '.\ornata-helper.exe' -WindowStyle Hidden"
 timeout /t 1 /nobreak >nul
 
-powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList 'ornata-gui.py' -WorkingDirectory '%CD%'; Start-Sleep -Milliseconds 1200"
+set "EXTRA_ARGS=%*"
+if defined EXTRA_ARGS (
+    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList @('ornata-gui.py', '%EXTRA_ARGS%') -WorkingDirectory '%CD%'; Start-Sleep -Milliseconds 1200"
+) else (
+    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '%PYTHONW_CMD%' -ArgumentList 'ornata-gui.py' -WorkingDirectory '%CD%'; Start-Sleep -Milliseconds 1200"
+)
