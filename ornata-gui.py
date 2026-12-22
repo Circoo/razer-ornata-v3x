@@ -948,7 +948,7 @@ def choose_color():
     style_push_button(apply_btn)
     apply_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
-    close_btn = tk.Button(action_row, text="Done", command=dlg.destroy)
+    close_btn = tk.Button(action_row, text="Cancel", command=dlg.destroy)
     style_push_button(close_btn)
     close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
