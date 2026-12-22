@@ -605,7 +605,7 @@ def choose_color():
                 hx_low = val.lower()
                 swatch.configure(bg=hx_low, activebackground=hx_low)
                 matched = color_names_by_hex.get(hx_low, "")
-                if matched:
+                if matched and "selected_original_name" in locals() and "in_dd_var" in locals():
                     selected_original_name[0] = matched
                     if name_var.get().strip().casefold() != matched.casefold():
                         name_var.set(matched)
@@ -967,6 +967,7 @@ def choose_color():
 
     dlg.bind("<Escape>", lambda _e: dlg.destroy())
     _reload_list(select_target=color_entry.get().strip())
+    _sync_swatch()
     _style_and_scale_popup_editor(dlg)
 
 def _refresh_color_dropdown(select_name=None):
