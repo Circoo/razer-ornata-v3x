@@ -866,9 +866,10 @@ def build_gui(
             "- Fn + F11 / F12: Brightness Down / Up (10% steps)",
         ),
         (
-            "Why Off Is Recommended",
-            "- Keeps the keyboard in native hardware mode without activating the global keyboard hook or vendor HID Fn listener.\n"
-            "- Avoids driver-mode conflicts with other Razer utilities (the system tray icon remains active and event-driven).",
+            "When Off (Native Firmware Mode)",
+            "- Keeps the keyboard in native hardware mode without activating the software vendor HID Fn listener.\n"
+            "- Fn + F9 and Fn + F10 only trigger onboard firmware indicators (which automatically turn back off within ~2 seconds when Fn hotkeys is OFF).\n"
+            "- Turn Fn hotkeys ON if you want Fn + F9 macro recording and live GUI synchronization for Fn + F8-F12.",
         ),
     ]
     _startup_sections = [

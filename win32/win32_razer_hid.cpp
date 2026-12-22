@@ -304,6 +304,10 @@ static void start_fn_hotkey_listener() {
                 if (GetOverlappedResult(hs[i], &ovs[i], &n, FALSE) && n >= 2 && bs[i][0] == 0x04) g_fn_down.store(bs[i][1] != 0x00);
                 ResetEvent(evs[i]); std::fill(bs[i].begin(), bs[i].end(), 0); ReadFile(hs[i], bs[i].data(), 64, nullptr, &ovs[i]);
             }
+            if (!want && !act) {
+                if (!g_macro_led_on) set_razer_led_direct(0x07, false);
+                if (!g_game_led_on) set_razer_led_direct(0x08, false);
+            }
             MSG msg{}; while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&msg); DispatchMessageW(&msg); }
         }
     }).detach();
@@ -413,6 +417,10 @@ static void usb_bus_unlock() {
 }
 
 bool razer_send_report(int, RazerReport& r, uint16_t idx) {
+    if (r.command_class == 0x03 && r.command_id == 0x00 && r.arguments[0] == 0x01) {
+        if (r.arguments[1] == 0x07) g_macro_led_on = (r.arguments[2] != 0x00);
+        else if (r.arguments[1] == 0x08) g_game_led_on = (r.arguments[2] != 0x00);
+    }
     usb_bus_lock();
     if (!g_is_worker && r.command_class == 0x0f && r.command_id == 0x02 && r.arguments[2] != 0x08) {
         std::lock_guard<std::mutex> lk(g_mu);
