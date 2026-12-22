@@ -558,8 +558,8 @@ def choose_color():
     sec = create_section_frame(outer, "Color Presets & Custom")
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
-        ("Search & Preset List", "- Search filters over 400 named colors (WoW, Razer-Style, W3C CSS, Codebrainz, ISCC-NBS) and updates the live swatch preview."),
-        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a preset, or Set Color to apply immediately."),
+        ("Search, Filter & Preset List", "- Search filters over 1,150 named colors (built-in presets appear in muted grey and cannot be removed; user-added colors appear in black).\n- Check Show only added colors to list only custom colors you added."),
+        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Cancel to close."),
     ])
     sec.pack(fill="both", expand=True, pady=(0, 8))
 
