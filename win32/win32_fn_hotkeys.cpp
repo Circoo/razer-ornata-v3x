@@ -54,7 +54,7 @@ void win32_fn_set_device_paths(const std::vector<std::string>& m0, const std::ve
     std::lock_guard<std::mutex> lk(g_fn_mu); g_mi00_paths = m0; g_fn_hid_paths = fn; g_mi02_paths = m2;
 }
 void win32_set_fn_hotkeys_enabled(bool en) {
-    if (!en) { g_game_led_on.store(false); g_macro_led_on.store(false); }
+    if (!en) { macro_stop_recording(); g_game_led_on.store(false); g_macro_led_on.store(false); }
     if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
 }
 void win32_fn_on_report_sent(uint8_t cls, uint8_t id, const uint8_t* args) {

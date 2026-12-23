@@ -272,6 +272,16 @@ static void play_worker(MacroProfile m, bool triggered_by_key)
         g_active_name = m.name;
     }
 
+    bool held_keys[512]{};
+    auto release_all_held = [&]() {
+        for (uint16_t c = 0; c < 512; ++c) {
+            if (held_keys[c]) {
+                inject_key_event(c, false);
+                held_keys[c] = false;
+            }
+        }
+    };
+
     for (int r = 0; r < m.repeat && !g_stop_play.load() && !g_shutdown.load(); ++r) {
         for (size_t i = 0; i < m.steps.size() && !g_stop_play.load() && !g_shutdown.load(); ++i) {
             uint32_t d = (i == 0 && r == 0)
@@ -290,10 +300,15 @@ static void play_worker(MacroProfile m, bool triggered_by_key)
             }
 #endif
             if (!g_stop_play.load()) {
-                inject_key_event(m.steps[i].code, m.steps[i].pressed);
+                uint16_t sc = m.steps[i].code;
+                bool pr = m.steps[i].pressed;
+                inject_key_event(sc, pr);
+                if (sc < 512) held_keys[sc] = pr;
             }
         }
+        release_all_held();
     }
+    release_all_held();
 
     {
         std::lock_guard<std::mutex> lk(g_mu);
