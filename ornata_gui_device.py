@@ -229,7 +229,7 @@ def read_game_led(silent=False):
 
     return parts[1] == "1"
 
-def ensure_helper():
+def ensure_helper(silent=False):
     socket_path = "/tmp/razer-ornata.sock"
 
     try:
@@ -325,11 +325,12 @@ def ensure_helper():
             check=False
         )
 
-    messagebox.showerror(
-        "Razer Ornata V3 X",
-        "Could not start the Ornata helper.\n\n"
-        "Make sure the Razer Ornata V3 X is connected."
-    )
+    if not silent:
+        messagebox.showerror(
+            "Razer Ornata V3 X",
+            "Could not start the Ornata helper.\n\n"
+            "Make sure the Razer Ornata V3 X is connected."
+        )
     return False
 
 

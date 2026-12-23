@@ -986,8 +986,7 @@ def filter_colors(event=None):
 def open_macros():
     open_macros_manager(root, refresh_macro_status)
 
-if not ensure_helper():
-    raise SystemExit(1)
+_helper_ready = ensure_helper(silent=True)
 
 def set_builtin_effect(_val=None):
     try:
@@ -1078,7 +1077,8 @@ def exit_gui(force_quit=False):
             _tray_icon.stop()
     except Exception:
         pass
-    run_backend("ornata-shutdown")
+    if os.path.exists("/tmp/razer-ornata.sock"):
+        run_backend("ornata-shutdown")
     root.destroy()
 
 def on_custom_effect_applied(label):
@@ -1163,7 +1163,8 @@ def _apply_fn_hotkeys_setting(enabled, persist=True):
     run_backend("ornata-fn-hotkeys-on" if enabled else "ornata-fn-hotkeys-off")
 
 fn_hotkeys_var.set(load_fn_hotkeys())
-_apply_fn_hotkeys_setting(bool(fn_hotkeys_var.get()), persist=False)
+if _helper_ready:
+    _apply_fn_hotkeys_setting(bool(fn_hotkeys_var.get()), persist=False)
 fn_hotkeys_var.trace_add(
     "write",
     lambda *_: _apply_fn_hotkeys_setting(bool(fn_hotkeys_var.get()), persist=True),
@@ -1174,7 +1175,18 @@ minimize_to_tray_var.trace_add(
     lambda *_: save_minimize_to_tray(bool(minimize_to_tray_var.get())),
 )
 
-if saved_effect != "CUSTOM":
+if not _helper_ready:
+    device_value_var.set("Not connected")
+    status_var.set("Razer Ornata V3 X not connected")
+    if saved_effect != "CUSTOM":
+        effect_var.set(saved_effect)
+    saved_br = load_saved_brightness()
+    if saved_br is not None:
+        updating_controls = True
+        brightness_var.set(saved_br)
+        brightness_value_var.set(f"{round(saved_br * 255 / 100)} ({saved_br}%)")
+        updating_controls = False
+elif saved_effect != "CUSTOM":
     effect_var.set(saved_effect)
     set_effect()
 else:
@@ -1192,26 +1204,28 @@ else:
             set_effect()
     root._resume_custom_fn = _resume_custom_on_boot
     root.after(150, _resume_custom_on_boot)
-saved_br = load_saved_brightness()
-if saved_br is not None:
-    updating_controls = True
-    brightness_var.set(saved_br)
-    brightness_value_var.set(f"{round(saved_br * 255 / 100)} ({saved_br}%)")
-    updating_controls = False
-    control_set_brightness(
-        saved_br,
-        brightness_var,
-        brightness_value_var,
-        status_var,
-        False
-    )
-else:
-    brightness = read_brightness()
-    if brightness is not None:
-        brightness_percent = round(
-            brightness * 100 / 255
+
+if _helper_ready:
+    saved_br = load_saved_brightness()
+    if saved_br is not None:
+        updating_controls = True
+        brightness_var.set(saved_br)
+        brightness_value_var.set(f"{round(saved_br * 255 / 100)} ({saved_br}%)")
+        updating_controls = False
+        control_set_brightness(
+            saved_br,
+            brightness_var,
+            brightness_value_var,
+            status_var,
+            False
         )
-        brightness_var.set(brightness_percent)
+    else:
+        brightness = read_brightness()
+        if brightness is not None:
+            brightness_percent = round(
+                brightness * 100 / 255
+            )
+            brightness_var.set(brightness_percent)
         brightness_value_var.set(
             f"{brightness_percent}%"
         )
