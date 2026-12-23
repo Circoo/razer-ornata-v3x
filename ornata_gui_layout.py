@@ -892,7 +892,7 @@ def build_gui(
     ]
     if sys.platform == "win32":
         setup_checkbox_specs.append(("Windows startup", win_startup_var, "win_startup"))
-    setup_checkbox_specs.append(("Tray on Exit", minimize_to_tray_var, "tray_exit"))
+        setup_checkbox_specs.append(("Tray on Exit", minimize_to_tray_var, "tray_exit"))
 
     setup_checkbox_rows = {}
     for idx, (lbl_txt, var_obj, key_name) in enumerate(setup_checkbox_specs):
