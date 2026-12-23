@@ -10,7 +10,7 @@ Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $zipOut -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Path $appDir -Force | Out-Null
 
-Copy-Item *.exe, *.tsv, *.txt, *.ico -Destination $appDir -Force
+Copy-Item *.exe, *.tsv, *.txt, *.ico, *.png -Destination $appDir -Force
 git ls-files "*.py" | ForEach-Object { Copy-Item $_ -Destination $appDir -Force }
 foreach ($sub in @("palettes", "wow-themes", "win32")) {
     if (Test-Path $sub) {
@@ -88,7 +88,7 @@ $startBat = @(
     '    timeout /t 1 /nobreak >nul',
     ')',
     '',
-    'start "" "%PYTHONW_CMD%" ornata-gui.py'
+    'start "" "%PYTHONW_CMD%" ornata-gui.py %*'
 )
 Set-Content -Encoding ASCII -Path (Join-Path $stage "Start Razer Ornata V3 X.bat") -Value $startBat
 
