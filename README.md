@@ -272,6 +272,19 @@ make ornata-helper
 For standalone utilities, testing instructions, and the complete development
 workflow, see `docs/BUILD.md`.
 
+## Windows Support
+
+Prebuilt Windows releases run directly via `start-ornata-windows.bat` (requires Python 3.11+).
+
+To build `ornata-helper.exe` from source with LLVM-MinGW `g++`:
+
+```bat
+build-windows.bat
+start-ornata-windows.bat
+```
+
+Windows builds include system tray minimization, `--minimized` startup support, and modular Fn hotkey synchronization (`win32/win32_fn_hotkeys.cpp`). Full version history is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Project documentation
 
 ### `docs/BUILD.md`
