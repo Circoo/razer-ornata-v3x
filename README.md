@@ -408,45 +408,10 @@ detects `Fn` combinations on the Ornata V3 X secondary HID interface:
 Ensure the FreeBSD `hidraw` kernel module is loaded (`kldload hidraw` or
 `sysrc kld_list+=hidraw`).
 
-## Release status (`v1.0.0`)
+## Release history
 
-Implemented and verified in `v1.0.0`:
+Current release: **v1.3.0** ? see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com) for full version notes.
 
-- Static RGB color selection, brightness control, backlight toggle, and lock key toggles
-- 21 native C++ themes (20 procedural + continuous Cyberpunk color-table theme)
-- Custom JSON color palettes with RGB, HSV, and HSL interpolation
-- World of Warcraft class/spec combat themes (`wow-combat`) with GUI editor
-- Event-driven **Typing** reactive hue-shift effect and **Morse Code** signal effect
-- Hardware `Fn + F9` (Macro LED) and `Fn + F10` (Game Mode LED) hotkey support
-
-Implemented and verified in `v1.1.0`:
-
-- Hardware (`Fn + F9`) and GUI macro recorder with blinking **M** LED (`0x07`) and JSON profile storage in `macros/`
-- GUI Macro Manager & Step Editor with global trigger keys, repeat counts, and fixed/recorded delays
-- Cross-platform macro playback via `/dev/uinput` (GhostBSD/FreeBSD) and `SendInput` (Windows)
-- Persistent **Auto-Apply**, **Start / Stop**, and Windows **"Minimize to tray on Exit"** GUI controls
-
-Implemented in `v1.3.0`:
-
-- Unified UI facade (`ornata_gui_ui.py`) and centralized `(?)` section guides & tooltip module (`ornata_gui_tooltips.py`) across **Main**, **Custom Effects**, **Macros**, and all sub-dialogs
-- Flash-free foreground Z-order raising across all 3 docked windows on launch, single-instance activation, and **GUI Size** scaling
-- Simplified **Choose & Manage Colors** dialog with **Add / Remove** custom presets, 1,152 protected built-in presets, right-aligned **Show only added colors** filter, automatic exact-hex name fill, and non-modal **Last Action** status feedback
-- Unified signal responsiveness engine (`helper/signal_response.h` and `ornata_gui_signal.py`) with precomputed 33-entry hue-shift LUT, 18 ms LED PWM base-color gap, Windows orphaned key-release recovery, and **Morse Speed** Auto-Apply
-- Live GUI synchronization for `Fn + F8` (backlight), `Fn + F9` (macro LED), `Fn + F10` (game LED), and `Fn + F11 / F12` (10% brightness steps), plus consistent project icons (`ornata.ico` / `ornata.png`) across every window
-
-Implemented in `v1.2.0`:
-
-- Real-time **Audio Reactive** lighting with 4 modes (**Chroma Wave**, **Effect Pulse**, **VU Meter**, and **Beat Flash**)
-- Configurable **Sensitivity** (30%-250%), sampling **Speed** presets (20ms-65ms), and **Effect Pulse** target theme/effect linking
-- Cross-platform system audio output capture via Windows Core Audio (`IAudioMeterInformation`) and GhostBSD/FreeBSD PulseAudio (`parec` + `pactl` `AudioOutput` monitor capture)
-- 5-step **GUI Size** selector (`80%` to `130%`), **Lock GUI** toggle with persistent window state (`ornata_gui_window_manager.py`), uniform `396x770` window/dialog geometry, and gapless 3-window left/right docking (`ornata_gui_theme.py`)
-- Centralized **Last Action** and **Status** tracking across **Main**, **Custom Effects**, **Macros**, and modal editors (`ornata_gui_status.py`)
-- Unified US-English color database (`ornata-colors.tsv` combining **WoW**, **Razer-Style**, **141 W3C CSS**, **Codebrainz**, and **267 ISCC-NBS** colors) with an integrated **Choose & Manage Colors** dialog (**Add / Remove** custom presets, protected built-in presets, **Show only added colors** filter, and live RGB custom color picker)
-- Unified in-app photosensitivity warnings (`create_warning_label`) across **Audio Reactive**, **Morse Code**, and **WoW Theme** editors plus PNG application icon (`ornata.png`)
-- Opt-in **Fn hotkeys (F1-F12, Off recommended)** checkbox (disabled by default to eliminate idle background listener overhead), Windows **Windows startup** (`--minimized` tray boot via `Windows Startup folder shortcut`), and **Tray on Exit** options
-- Automatic save-on-exit and resume-on-startup persistence for brightness (`~/.config/razer-ornata-v3x/brightness`), active built-in effects, custom themes, **Audio Reactive** settings, window scale, lock state, and foreground focus on launch
-- Unified UI facade (`ornata_gui_ui.py`), uniform inline `(?)` info popups across all setup/effect/macro checkboxes, consistent project icon (`ornata.ico` / `ornata.png`) across every window, and smooth live GUI synchronization for `Fn + F8` (backlight), `Fn + F9` (macro LED), `Fn + F10` (game LED), and `Fn + F11 / F12` (10% brightness steps)
-- Unified signal responsiveness engine (`helper/signal_response.h` and `ornata_gui_signal.py`) with precomputed 33-entry hue-shift LUT, 18 ms LED PWM base-color gap, Windows orphaned key-release recovery, and **Morse Speed** Auto-Apply
 ## Trademarks & Disclaimer
 
 Razer and Ornata are trademarks or registered trademarks of Razer Inc. This project is an independent, unofficial open-source tool and is not affiliated with, endorsed, or sponsored by Razer Inc.
