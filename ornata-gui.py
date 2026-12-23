@@ -1235,13 +1235,13 @@ update_status_color(
     int(current_color[5:7], 16)
 )
 
-game_led = read_game_led()
-
-if game_led is not None:
-    game_led_slider.set(
-        1 if game_led else 0
-    )
-    game_led_state = game_led
+if _helper_ready:
+    game_led = read_game_led()
+    if game_led is not None:
+        game_led_slider.set(
+            1 if game_led else 0
+        )
+        game_led_state = game_led
 
 import threading as _bg_threading
 _game_led_busy = False
@@ -1324,6 +1324,8 @@ def sync_device_status():
         global device_fail_count, _device_was_disconnected, _device_poll_busy
         try:
             ok = check_device_connected()
+            if not ok and ensure_helper(silent=True):
+                ok = check_device_connected()
             def _apply(connected=ok):
                 global device_fail_count, _device_was_disconnected
                 if connected:

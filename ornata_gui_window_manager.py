@@ -234,7 +234,10 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     if win.master is None:
         if not getattr(win, "_startup_centered", False):
             win._startup_centered = True
-            win.geometry(f"{w}x{h}")
+            x0 = max(0, (win.winfo_screenwidth() - w) // 2)
+            y0 = max(36, (win.winfo_screenheight() - h) // 2)
+            win.wm_positionfrom("user")
+            win.geometry(f"{w}x{h}+{x0}+{y0}")
             def _do_center():
                 if not win.winfo_exists() or getattr(win, "_docked_children", []):
                     return
