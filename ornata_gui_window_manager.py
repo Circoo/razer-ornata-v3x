@@ -238,19 +238,6 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
             y0 = max(36, (win.winfo_screenheight() - h) // 2)
             win.wm_positionfrom("user")
             win.geometry(f"{w}x{h}+{x0}+{y0}")
-            def _do_center():
-                if not win.winfo_exists() or getattr(win, "_docked_children", []):
-                    return
-                if not win.winfo_ismapped() or win.state() != "normal":
-                    return
-                w2 = win.winfo_width() if win.winfo_width() > 1 else w
-                h2 = win.winfo_height() if win.winfo_height() > 1 else h
-                x2 = max(0, (win.winfo_screenwidth() - w2) // 2)
-                y2 = max(36, (win.winfo_screenheight() - h2) // 2)
-                win.wm_positionfrom("user")
-                win.geometry(f"+{x2}+{y2}")
-            win.after(80, _do_center)
-            win.after(250, _do_center)
         elif win.winfo_ismapped() and win.state() == "normal":
             rx, ry = _outer_xy(win)
             win.geometry(f"{w}x{h}+{rx}+{ry}")
