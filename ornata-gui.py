@@ -1027,6 +1027,15 @@ def _hide_window_to_tray():
     root.withdraw()
 
 def _save_all_settings_on_exit():
+    if sys.platform != "win32":
+        try:
+            save_color(current_color)
+        except Exception:
+            pass
+        try:
+            save_brightness(int(brightness_var.get()))
+        except Exception:
+            pass
     try:
         os.makedirs(os.path.dirname(EFFECT_STATE_FILE), exist_ok=True)
         with open(EFFECT_STATE_FILE, "w", encoding="utf-8") as f:
@@ -1086,6 +1095,12 @@ def on_custom_effect_applied(label):
     else:
         effect_value_var.set("None")
         message_value_var.set("")
+
+if sys.platform != "win32" and os.environ.get("DISPLAY"):
+    try:
+        subprocess.run(["xmodmap", "-e", "add mod3 = Scroll_Lock"], check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
 
 root = tk.Tk()
 root.withdraw()

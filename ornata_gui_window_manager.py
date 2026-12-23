@@ -427,6 +427,8 @@ def attach_normal_resize_grip(root):
         mult = _snap_scale_stop(root, mult)
         root._normal_scale_mult = mult
         if persist:
+            if sys.platform != "win32":
+                save_gui_window_state(mult=mult)
             if _save_job[0] is not None:
                 try:
                     root.after_cancel(_save_job[0])

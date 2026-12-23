@@ -877,7 +877,7 @@ def apply_main_window_layout(root, mult):
 
     btn_font = (fam, max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
     b_gap = max(2, int(round(4 * m)))
-    for idx, key in enumerate(("custom_effects_button", "macros_button", "exit_button")):
+    for idx, key in enumerate(("custom_effects_button", "macros_button", "minimize_button", "exit_button")):
         btn = widgets.get(key)
         if btn is not None:
             btn.configure(width=0, font=btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))

@@ -270,7 +270,7 @@ def build_gui(
     from ornata_gui_window_manager import load_gui_window_state as _early_load_state
     _em, _el = _early_load_state()
     root._gui_locked = bool(_el)
-    root._normal_scale_mult = (_em if _el else 1.0)
+    root._normal_scale_mult = (_em if (_el or sys.platform != "win32") else 1.0)
     setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
     from ornata_gui_window_manager import attach_normal_resize_grip, bring_window_to_front
     attach_normal_resize_grip(root)
@@ -493,7 +493,7 @@ def build_gui(
     from ornata_gui_window_manager import load_gui_window_state
     _init_m, _init_locked = load_gui_window_state()
     root._gui_locked = bool(_init_locked)
-    root._normal_scale_mult = (_init_m if _init_locked else 1.0)
+    root._normal_scale_mult = (_init_m if (_init_locked or sys.platform != "win32") else 1.0)
     lock_gui_slider = SegmentedToggle(
         lock_gui_control,
         "OFF",
@@ -713,7 +713,7 @@ def build_gui(
     compact_scale_var = tk.BooleanVar(value=False)
     _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
     _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
-    _target_m = float(_init_m if _init_locked else 1.0)
+    _target_m = float(_init_m if (_init_locked or sys.platform != "win32") else 1.0)
     _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
     gui_size_var = tk.StringVar(value=_init_label)
 
@@ -894,6 +894,7 @@ def build_gui(
         setup_checkbox_specs.append(("Windows startup", win_startup_var, "win_startup"))
         setup_checkbox_specs.append(("Tray on Exit", minimize_to_tray_var, "tray_exit"))
 
+
     setup_checkbox_rows = {}
     for idx, (lbl_txt, var_obj, key_name) in enumerate(setup_checkbox_specs):
         row_w, chk_w, lbl_w = create_right_checkbox(lock_tip_pair, lbl_txt, var_obj, tier=_tier)
@@ -903,39 +904,10 @@ def build_gui(
             attach_info_link(row_w, root, "Windows startup", "Windows Startup", _startup_sections)
         elif key_name == "tray_exit":
             attach_info_link(row_w, root, "Tray on Exit", "Tray on Exit", _tray_sections)
+
         row_w._ui_role = "setup_checkbox"
         row_w.pack(side="top", anchor="e", pady=(8 if idx == 0 else 2, 2))
         setup_checkbox_rows[key_name] = row_w
-
-    win_startup_check = None
-
-    minimize_to_tray_check = None
-    from ornata_gui_theme import attach_info_link
-    _fn_sections = [
-        (
-            "Supported Fn Key Combinations (F1-F12)",
-            "- Fn + F1: Mute / Unmute audio\n"
-            "- Fn + F2 / F3: Volume Down / Volume Up\n"
-            "- Fn + F5 / F6 / F7: Previous / Play-Pause / Next Track\n"
-            "- Fn + F8: Toggle Keyboard Backlight ON / OFF\n"
-            "- Fn + F9: Start / Stop Macro Recording (M LED)\n"
-            "- Fn + F10: Toggle Game Mode (G LED)\n"
-            "- Fn + F11 / F12: Brightness Down / Up (10% steps)",
-        ),
-        (
-            "Why Off Is Recommended",
-            "- Keeps the keyboard in native hardware mode without activating the global keyboard hook or vendor HID Fn listener.\n"
-            "- Avoids driver-mode conflicts with other Razer utilities (the system tray icon remains active and event-driven).",
-        ),
-    ]
-    _tray_sections = [
-        (
-            "Minimize to System Tray on Exit",
-            "- When ON, clicking the window close button (X) or Exit hides the GUI to the system tray instead of stopping the background helper.\n"
-            "- Keeps Fn hotkeys, global macro triggers, and active lighting running cleanly in the background.",
-        ),
-    ]
-
 
     win_startup_check = setup_checkbox_rows.get("win_startup")
     minimize_to_tray_check = setup_checkbox_rows.get("tray_exit")
@@ -1009,7 +981,7 @@ def build_gui(
         set_color_button.configure(width=(7 if is_c else 10), padx=(4 if is_c else 10))
         choose_color_button.configure(width=(6 if is_c else 8), padx=(4 if is_c else 10))
         custom_effects_button.master.pack_configure(fill="x")
-        for _b in (custom_effects_button, macros_button, exit_button):
+        for _b in ([custom_effects_button, macros_button] + ([minimize_button] if minimize_button is not None else []) + [exit_button]):
             _b.configure(width=0, padx=(4 if is_c else 10), pady=(2 if is_c else 4))
         root.update_idletasks()
         nw, nh = get_scaled_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
@@ -1052,7 +1024,7 @@ def build_gui(
         root.update_idletasks()
         if not is_c:
             _sm, _sl = load_gui_window_state()
-            root._normal_scale_mult = (_sm if (_sl or getattr(root, "_gui_locked", False)) else 1.0)
+            root._normal_scale_mult = (_sm if (_sl or getattr(root, "_gui_locked", False) or sys.platform != "win32") else 1.0)
         setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         if callable(getattr(root, "_sync_resize_grip", None)):
             root._sync_resize_grip()
@@ -1106,7 +1078,8 @@ def build_gui(
         fill="x",
         pady=(0, 0)
     )
-    for _col in (0, 1, 2):
+    _bot_cols = (0, 1, 2) if sys.platform == "win32" else (0, 1, 2, 3)
+    for _col in _bot_cols:
         bottom_button_frame.columnconfigure(_col, weight=1)
 
     custom_effects_button = tk.Button(
@@ -1135,6 +1108,27 @@ def build_gui(
     macros_button.grid(row=0, column=1, sticky="ew", padx=4)
 
 
+    minimize_button = None
+    if sys.platform != "win32":
+        def _minimize_gui_unix():
+            for child in list(root.winfo_children()):
+                if isinstance(child, tk.Toplevel) and child.winfo_exists():
+                    try:
+                        child.withdraw()
+                    except Exception:
+                        pass
+            root.iconify()
+
+        minimize_button = tk.Button(
+            bottom_button_frame,
+            text="Minimize",
+            padx=(2 if _tier == "Very Small" else 10),
+            pady=4,
+            command=_minimize_gui_unix,
+        )
+        style_push_button(minimize_button)
+        minimize_button.grid(row=0, column=2, sticky="ew", padx=4)
+
     exit_button = tk.Button(
         bottom_button_frame,
         text="Exit",
@@ -1145,8 +1139,8 @@ def build_gui(
 
     style_push_button(exit_button)
 
-    exit_button.grid(row=0, column=2, sticky="ew", padx=(4, 0))
-    root._layout_refs.update({"custom_effects_button": custom_effects_button, "macros_button": macros_button, "exit_button": exit_button})
+    exit_button.grid(row=0, column=(2 if sys.platform == "win32" else 3), sticky="ew", padx=(4, 0))
+    root._layout_refs.update({"custom_effects_button": custom_effects_button, "macros_button": macros_button, "minimize_button": minimize_button, "exit_button": exit_button})
 
 
     _on_toggle_compact_scale()

@@ -18,8 +18,6 @@ def show_uniform_info_popup(parent_win, title, sections):
     dlg = tk.Toplevel(root_w)
     dlg.title(title)
     dlg.transient(root_w)
-    dlg.resizable(False, False)
-    dlg.grab_set()
     base_dir = os.path.dirname(os.path.abspath(__file__))
     ico_p = os.path.join(base_dir, "ornata.ico")
     png_p = os.path.join(base_dir, "ornata.png")
@@ -34,25 +32,32 @@ def show_uniform_info_popup(parent_win, title, sections):
         pass
     body = tk.Frame(dlg, padx=14, pady=12)
     body.pack(fill="both", expand=True)
-    w_target = max(300, root_w.winfo_width() - 56)
+    w_target = max(320, root_w.winfo_width() - 40)
     for idx, (sec_title, sec_body) in enumerate(sections):
         sec = create_section_frame(body, sec_title)
+        sec.configure(padx=10, pady=6)
         sec.pack(fill="x", pady=(0, 10 if idx == len(sections) - 1 else 8))
-        tk.Label(sec, text=sec_body, justify="left", anchor="w", wraplength=w_target).pack(fill="x", pady=2)
-    ok_btn = tk.Button(body, text="OK", width=10, padx=12, pady=4, command=dlg.destroy)
+        tk.Label(sec, text=sec_body, justify="left", anchor="w", wraplength=max(280, w_target - 28)).pack(fill="x", pady=2)
+    ok_btn = tk.Button(body, text="OK", width=10, padx=12, pady=4)
     style_push_button(ok_btn)
-    ok_btn.pack(anchor="center")
+    ok_btn.pack(anchor="center", pady=(4, 0))
+
+    dlg.update_idletasks()
+    pop_w = max(w_target + 28, body.winfo_reqwidth(), 340)
+    pop_h = max(body.winfo_reqheight(), 160)
 
     def _sync_pos(_ev=None):
         if not dlg.winfo_exists() or not root_w.winfo_exists():
             return
-        rw = root_w.winfo_width()
-        rx = root_w.winfo_x()
-        ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - dlg.winfo_reqheight()) // 2)
-        dlg.geometry(f"{rw}x{dlg.winfo_reqheight()}+{rx}+{ry}")
+        rx = root_w.winfo_x() + max(0, (root_w.winfo_width() - pop_w) // 2)
+        ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - pop_h) // 2)
+        dlg.geometry(f"{pop_w}x{pop_h}+{rx}+{ry}")
 
-    dlg.update_idletasks()
     _sync_pos()
+    dlg.update()
+    dlg.grab_set()
+    if sys.platform == "win32":
+        dlg.resizable(False, False)
     bind_id = root_w.bind("<Configure>", _sync_pos, add="+")
 
     def _close():
