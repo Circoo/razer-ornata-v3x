@@ -121,7 +121,7 @@ static void save_json(const fs::path& path, const MacroProfile& m) {
           << ", \"delay_ms\": " << st.delay_ms << " }" << (i + 1 < m.steps.size() ? "," : "") << "\n";
     }
     f << "  ]\n}\n";
-    f.close();
+    f.flush();
 #ifndef _WIN32
     fs::permissions(
         path,

@@ -509,18 +509,20 @@ static bool start_typing_listener()
     set_custom_frame(typing_r, typing_g, typing_b);
     set_custom();
 
-    typing_lighting_thread =
-        std::thread(typing_lighting_worker);
+    typing_lighting_thread = std::thread([] {
+#ifdef _WIN32
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
+        typing_lighting_worker();
+    });
 
     typing_thread = std::thread([] {
+#ifdef _WIN32
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+#endif
         typing_running = true;
         typing_input_worker();
     });
-
-#ifdef _WIN32
-    SetThreadPriority(typing_lighting_thread.native_handle(), THREAD_PRIORITY_HIGHEST);
-    SetThreadPriority(typing_thread.native_handle(), THREAD_PRIORITY_HIGHEST);
-#endif
 
     return true;
 }
@@ -2441,7 +2443,7 @@ int main(int argc, char** argv)
     SetPriorityClass(GetCurrentProcess(), HIGH_PRIORITY_CLASS);
     if (HMODULE winmm = LoadLibraryA("winmm.dll")) {
         using TimeBeginPeriodFn = unsigned int (__stdcall *)(unsigned int);
-        if (auto fn = reinterpret_cast<TimeBeginPeriodFn>(GetProcAddress(winmm, "timeBeginPeriod"))) {
+        if (auto fn = reinterpret_cast<TimeBeginPeriodFn>(reinterpret_cast<void*>(GetProcAddress(winmm, "timeBeginPeriod")))) {
             fn(1);
         }
     }
