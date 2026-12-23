@@ -410,7 +410,7 @@ Ensure the FreeBSD `hidraw` kernel module is loaded (`kldload hidraw` or
 
 ## Release history
 
-Current release: **v1.3.0** ? see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com) for full version notes.
+Current release: **v1.3.0** - see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com) for full version notes.
 
 ## Trademarks & Disclaimer
 
