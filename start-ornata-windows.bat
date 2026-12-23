@@ -16,7 +16,11 @@ for %%P in (
 )
 
 if not defined PYTHONW_CMD (
-    where pyw >nul 2>&1 && set "PYTHONW_CMD=pyw"
+    for /f "delims=" %%W in ('where pyw 2^>nul') do (
+        echo "%%W" | findstr /I /C:"WindowsApps" >nul || (
+            if not defined PYTHONW_CMD set "PYTHONW_CMD=%%W"
+        )
+    )
 )
 if not defined PYTHONW_CMD (
     set "PYTHONW_CMD=pythonw"

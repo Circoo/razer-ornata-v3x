@@ -2,7 +2,16 @@
 setlocal
 set "ROOT=%~dp0"
 cd /d "%ROOT%\themes"
-python generate-themes.py
+set "PY_CMD="
+for %%P in ("%LOCALAPPDATA%\Programs\Python\Python313\python.exe" "%LOCALAPPDATA%\Programs\Python\Python312\python.exe" "%LOCALAPPDATA%\Programs\Python\Python311\python.exe" "%ProgramFiles%\Python313\python.exe" "%ProgramFiles%\Python312\python.exe" "%ProgramFiles%\Python311\python.exe") do (
+  if not defined PY_CMD if exist %%~P set "PY_CMD=%%~P"
+)
+if not defined PY_CMD (
+  for /f "delims=" %%W in ('where python 2^>nul') do (
+    echo "%%W" | findstr /I /C:"WindowsApps" >nul || if not defined PY_CMD set "PY_CMD=%%W"
+  )
+)
+if defined PY_CMD if exist "%ROOT%\themes\themes.txt" "%PY_CMD%" "%ROOT%\sort-themes.py"
 cd /d "%ROOT%\"
 if exist generated-themes.cpp del generated-themes.cpp
 
