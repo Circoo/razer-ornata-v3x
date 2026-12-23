@@ -209,6 +209,7 @@ The GUI does not directly manage the USB device for custom animated themes.
 Key GUI capabilities include:
 
 - **Guided first-run GUI Size & Lock GUI setup** inside **Status**: while **Lock GUI** is `OFF`, **Status** displays a **`Setup Required:`** notice with the 5-step **GUI Size** bar (`80% | 90% | 100% | 115% | 130%`); setting **Lock GUI** to `ON` persists scale and lock state (`gui_window_state.json`) and reveals the live **Color**, **Device**, **Effect**, **Speed**, and **Macro** readouts.
+- **GhostBSD / FreeBSD taskbar Minimize & X11 Scroll Lock sync:** Dedicated **Minimize** button keeps `ornata-helper` running in the background while automatic `xmodmap` (`mod3`) mapping keeps the physical Scroll Lock key and LED synchronized.
 - **3-window left/right docking** that keeps **Custom Effects** flush left, **Main** centered, and **Macros** flush right with synchronized height and matching `groove` section borders.
 - **Centralized Last Action & Status readout (`ornata_gui_status.py`)** tracking all button, toggle, checkbox, segmented bar, and dialog interactions across every window.
 
