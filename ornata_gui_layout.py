@@ -270,7 +270,7 @@ def build_gui(
     from ornata_gui_window_manager import load_gui_window_state as _early_load_state
     _em, _el = _early_load_state()
     root._gui_locked = bool(_el)
-    root._normal_scale_mult = (_em if (_el or sys.platform != "win32") else 1.0)
+    root._normal_scale_mult = _em
     setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, _tier)
     from ornata_gui_window_manager import attach_normal_resize_grip, bring_window_to_front
     attach_normal_resize_grip(root)
@@ -493,7 +493,7 @@ def build_gui(
     from ornata_gui_window_manager import load_gui_window_state
     _init_m, _init_locked = load_gui_window_state()
     root._gui_locked = bool(_init_locked)
-    root._normal_scale_mult = (_init_m if (_init_locked or sys.platform != "win32") else 1.0)
+    root._normal_scale_mult = _init_m
     lock_gui_slider = SegmentedToggle(
         lock_gui_control,
         "OFF",
@@ -713,7 +713,7 @@ def build_gui(
     compact_scale_var = tk.BooleanVar(value=False)
     _size_map = {"80%": 0.85, "90%": 0.90, "100%": 1.00, "115%": 1.15, "130%": 1.30}
     _rev_size_map = {0.85: "80%", 0.80: "80%", 0.90: "90%", 1.00: "100%", 1.15: "115%", 1.30: "130%"}
-    _target_m = float(_init_m if (_init_locked or sys.platform != "win32") else 1.0)
+    _target_m = float_init_m
     _init_label = _rev_size_map[min(_rev_size_map, key=lambda k: abs(k - _target_m))]
     gui_size_var = tk.StringVar(value=_init_label)
 
@@ -1024,7 +1024,7 @@ def build_gui(
         root.update_idletasks()
         if not is_c:
             _sm, _sl = load_gui_window_state()
-            root._normal_scale_mult = (_sm if (_sl or getattr(root, "_gui_locked", False) or sys.platform != "win32") else 1.0)
+            root._normal_scale_mult = _sm
         setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         if callable(getattr(root, "_sync_resize_grip", None)):
             root._sync_resize_grip()

@@ -37,7 +37,7 @@ g++ -std=c++17 -O2 -static -Wall -Wextra ^
   -o ornata-helper.exe ^
   -lhid -lsetupapi -lws2_32 -luser32 -lshell32 -lpthread
 
-if errorlevel 1 ( echo Build failed! & pause & exit /b 1 )
+if errorlevel 1 ( echo Build failed! & pause & goto :eof )
 
 echo Build succeeded!
 pause
