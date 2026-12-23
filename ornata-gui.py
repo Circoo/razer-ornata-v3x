@@ -1470,8 +1470,8 @@ sync_macro_status()
 
 if "--minimized" not in sys.argv:
     root.update_idletasks()
-    _rw = root.winfo_reqwidth()
-    _rh = root.winfo_reqheight()
+    _rw = root.winfo_width() if root.winfo_width() > 1 else root.winfo_reqwidth()
+    _rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
     _sx = max(0, (root.winfo_screenwidth() - _rw) // 2)
     _sy = max(0, (root.winfo_screenheight() - _rh) // 2)
     root.geometry(f"+{_sx}+{_sy}")
