@@ -248,7 +248,7 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     win.minsize(w, h)
     win.maxsize(w, h)
     win.resizable(False, False)
-    win.after(60, lambda w=win: bring_window_to_front(w))
+    if win.master is not None: win.after(60, lambda w=win: bring_window_to_front(w))
     return w, h
 
 def attach_dockable_window(root, child, match_height=True, slot=None, preferred_side=None):
@@ -620,6 +620,6 @@ def attach_normal_resize_grip(root):
         root.geometry(f"+{sx}+{sy}")
         if callable(getattr(root, "_dock_reflow", None)):
             root._dock_reflow()
-    root.after(260, lambda m=effective_m: _restore_saved(m))
+    _restore_saved(effective_m)
     _sync_visibility()
     return grip

@@ -1,4 +1,4 @@
-﻿import builtins, ctypes, os, socket, subprocess, sys
+import builtins, ctypes, os, socket, subprocess, sys
 
 if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
     sys._ornata_sitecustomize_loaded = True
@@ -222,6 +222,7 @@ if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
     _orig_tk_init = _tk.Tk.__init__
     def _tray_tk_init(self, *a, **kw):
         _orig_tk_init(self, *a, **kw)
+        self.withdraw()
         _apply_win_ico(self)
         def _on_unmap(ev):
             if ev.widget is self and self.state() == "iconic":

@@ -43,10 +43,7 @@ class SegmentedToggle:
             lambda event: self._draw()
         )
 
-        self.canvas.after(
-            1,
-            self._draw
-        )
+        self._draw()
 
     def _draw(self):
         self.canvas.delete("all")
@@ -148,10 +145,7 @@ class SegmentedSelector:
             lambda event: self._draw()
         )
 
-        self.canvas.after(
-            1,
-            self._draw
-        )
+        self._draw()
 
     def _variable_changed(
         self,
@@ -1190,4 +1184,7 @@ def build_gui(
         fn_hotkeys_var=fn_hotkeys_var,
         setup_checkbox_rows=setup_checkbox_rows,
     )
+    if callable(getattr(root, '_select_saved_scale_label', None)):
+        root._select_saved_scale_label()
+    root.update_idletasks()
     return _res

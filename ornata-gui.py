@@ -1104,6 +1104,7 @@ if sys.platform != "win32" and os.environ.get("DISPLAY"):
 
 root = tk.Tk()
 root.withdraw()
+root.geometry("+-10000+-10000")
 root.protocol("WM_DELETE_WINDOW", exit_gui)
 import atexit
 atexit.register(_save_all_settings_on_exit)
@@ -1466,8 +1467,7 @@ def sync_macro_status():
     active = isinstance(st, dict) and (st.get("recording") or st.get("playing"))
     root.after(300 if active else 2000, sync_macro_status)
 
-sync_macro_status()
-
+root.after(100, sync_macro_status)
 if "--minimized" not in sys.argv:
     root.update_idletasks()
     _rw = root.winfo_width() if root.winfo_width() > 1 else root.winfo_reqwidth()
