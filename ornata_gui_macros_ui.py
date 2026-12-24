@@ -181,6 +181,8 @@ def open_macros_manager(root, status_callback=None):
             pass
 
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
+    if not disable_macros_var.get():
+        _ensure_bsd_numlock_on()
     def _on_toggle_disable_macros():
         dis = bool(disable_macros_var.get())
         set_macros_disabled(dis)
