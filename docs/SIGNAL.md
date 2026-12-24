@@ -34,4 +34,4 @@ The **Signal** generator in **Custom Effects** converts text messages into timed
    - **Effect Pulse:** Modulates your last selected **Procedural** or **Palette** theme, or runs a steady **WoW** base wave (`dark`, `primary`, `secondary`) where only enabled **Accent 1 / Accent 2** colors flash on strong game audio peaks.
    - **VU Meter:** Maps live output level across a green-to-red meter gradient.
    - **Beat Flash:** High-contrast pulses on beat transients using the main window color.
-3. For in-game WoW play, set **Sensitivity** around **`55%?70%`** so ambient audio keeps the steady class colors active while heavy ability/combat peaks trigger crisp accent flashes.
+3. For in-game WoW play, use **Sensitivity** (`30%?250%`) to tune accent trigger frequency: **`55%?70%`** keeps ambient audio on steady class colors while heavy combat/ability peaks trigger crisp accent flashes, whereas **`100%+`** triggers accents more frequently on medium audio hits.

@@ -261,7 +261,7 @@ You can pair any World of Warcraft theme with **Signal -> Audio Reactive -> Effe
 1. In **Custom Effects...**, set **Generator** to **Wow** and select your class or specialization preset (for example, **Warrior**, **Frost Mage**, or **Rogue Modern**).
 2. *(Optional)* Click **Edit...** to tune **Accent 1** / **Accent 2** durations (`ms`) and **Interpolation Smoothness** (`0?1000`), then click **Save** or **Apply**.
 3. Switch **Generator** to **Signal**, set **Effect** to **Audio Reactive**, and choose **Audio Mode -> Effect Pulse** (the **Generator information** box will confirm `Target Effect: <Theme> (Wow)`).
-4. Set **Sensitivity** around **`55%?70%`** and **Speed** to **Fast** or **Very Fast**:
+4. Set **Sensitivity** (`30%?250%`) to control how often accents fire (`55%?70%` reserves **Accent 1** and **Accent 2** for heavy combat/spell peaks; `100%+` triggers accents more frequently on medium hits) and set **Speed** to **Fast** or **Very Fast**:
    - **Base wave (`dark`, `primary`, `secondary`):** Flows smoothly at steady brightness without distracting full-keyboard brightness pumping.
    - **Combat audio peaks (`accent1`, `accent2`):** Only enabled accent colors flash for their configured durations when strong game audio transients occur.
 
