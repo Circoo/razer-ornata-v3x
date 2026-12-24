@@ -50,6 +50,9 @@ static void led_worker() {
 }
 
 static std::atomic<bool> g_trigger_lut[512];
+#ifndef _WIN32
+static std::atomic<bool> g_numlock_on{false};
+#endif
 
 bool macro_is_trigger_code(uint16_t code) {
     if (code == 0 || code >= 512 || g_recording.load(std::memory_order_relaxed)) return false;
@@ -64,14 +67,29 @@ static void input_worker()
     }
 
     auto devs = open_evdev_devices(paths);
+#ifndef _WIN32
+    for (const auto& d : devs) {
+        unsigned long leds[1] = {0};
+        if (d.fd >= 0 && ioctl(d.fd, EVIOCGLED(sizeof(leds)), leds) >= 0) {
+            g_numlock_on.store((leds[0] & (1UL << LED_NUML)) != 0, std::memory_order_relaxed);
+            break;
+        }
+    }
+#endif
 
     while (!g_shutdown.load() && !devs.empty()) {
         EvdevEvent ev{};
         std::size_t idx = 0;
-        if (wait_for_evdev_event(devs, ev, idx, 50) &&
-            ev.type == 1 &&
-            (ev.value == 0 || ev.value == 1)) {
-            macro_on_key_event(ev.code, ev.value == 1, false);
+        if (wait_for_evdev_event(devs, ev, idx, 50)) {
+#ifndef _WIN32
+            if (ev.type == EV_LED && ev.code == LED_NUML) {
+                g_numlock_on.store(ev.value != 0, std::memory_order_relaxed);
+                continue;
+            }
+#endif
+            if (ev.type == 1 && (ev.value == 0 || ev.value == 1)) {
+                macro_on_key_event(ev.code, ev.value == 1, false);
+            }
         }
     }
 
@@ -262,6 +280,42 @@ bool macro_toggle_recording()
 }
 
 #ifndef _WIN32
+static bool query_x11_numlock_on()
+{
+    const char* sudo_user = std::getenv("SUDO_USER");
+    char cmd[256];
+    if (sudo_user && sudo_user[0] != 0) {
+        std::snprintf(
+            cmd, sizeof(cmd),
+            "DISPLAY=:0 XAUTHORITY=/home/%s/.Xauthority xset q 2>/dev/null",
+            sudo_user
+        );
+    } else {
+        std::snprintf(cmd, sizeof(cmd), "DISPLAY=:0 xset q 2>/dev/null");
+    }
+    FILE* fp = popen(cmd, "r");
+    if (!fp) return g_numlock_on.load(std::memory_order_relaxed);
+    char line[256];
+    bool found = false;
+    bool on = false;
+    while (std::fgets(line, sizeof(line), fp)) {
+        const char* pos = std::strstr(line, "Num Lock:");
+        if (pos) {
+            found = true;
+            pos += 9;
+            while (*pos == 32 || *pos == 9) ++pos;
+            on = (std::strncmp(pos, "on", 2) == 0);
+            break;
+        }
+    }
+    pclose(fp);
+    if (found) {
+        g_numlock_on.store(on, std::memory_order_relaxed);
+        return on;
+    }
+    return g_numlock_on.load(std::memory_order_relaxed);
+}
+
 static bool is_printable_trigger_code(uint16_t code)
 {
     if ((code >= 2 && code <= 13) ||
@@ -269,9 +323,12 @@ static bool is_printable_trigger_code(uint16_t code)
         (code >= 30 && code <= 41) ||
         (code >= 43 && code <= 53) ||
         code == 55 || code == 57 ||
-        (code >= 71 && code <= 83) ||
+        code == 74 || code == 78 ||
         code == 98) {
         return true;
+    }
+    if (code >= 71 && code <= 83) {
+        return query_x11_numlock_on();
     }
     return false;
 }
@@ -306,12 +363,16 @@ static void play_worker(MacroProfile m, bool triggered_by_key)
                 std::this_thread::sleep_for(std::chrono::milliseconds(d));
             }
 #ifndef _WIN32
-            if (i == 0 && r == 0 && triggered_by_key &&
-                is_printable_trigger_code(m.trigger_code) && !g_stop_play.load()) {
-                inject_key_event(14, true);
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
-                inject_key_event(14, false);
-                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            if (i == 0 && r == 0 && triggered_by_key && !g_stop_play.load()) {
+                if (d < 65) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(65 - d));
+                }
+                if (is_printable_trigger_code(m.trigger_code) && !g_stop_play.load()) {
+                    inject_key_event(14, true);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(12));
+                    inject_key_event(14, false);
+                    std::this_thread::sleep_for(std::chrono::milliseconds(15));
+                }
             }
 #endif
             if (!g_stop_play.load()) {
