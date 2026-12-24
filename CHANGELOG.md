@@ -2,6 +2,10 @@
 
 All notable releases for the Ornata V3 X native control suite.
 
+## Unreleased
+- Eliminated Windows GUI startup flicker, early icon-load blink in the upper-left corner, and delayed scale jump.
+- Updated uild-windows.bat to auto-detect a supported LLVM-MinGW (MartinStorsjo.LLVM-MinGW.UCRT) compiler and prompt to install it via winget when missing.
+
 ## v1.3.0
 - Added unified UI facade and centralized section tooltips across all windows.
 - Added flash-free window raising on launch, scaling, and single-instance activation.

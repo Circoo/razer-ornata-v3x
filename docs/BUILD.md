@@ -58,6 +58,17 @@ contains the list of registered themes and writes
 The Makefile regenerates `themes/generated-themes.cpp` when the generator
 is newer than the generated file.
 
+## Building on Windows
+
+On Windows 10/11, build ornata-helper.exe using:
+
+    build-windows.bat
+
+The build script requires **LLVM-MinGW (UCRT runtime)** (MartinStorsjo.LLVM-MinGW.UCRT) and Python 3.11+.
+
+- **Automatic Compiler Detection:** uild-windows.bat verifies that g++ is Clang/LLVM-based and scans standard WinGet and C:\llvm-mingw* directories so incompatible compilers (such as MSVC or legacy MinGW) do not break the build.
+- **One-Click winget Setup:** If no supported LLVM-MinGW UCRT toolchain is found on the machine, the script prompts [Y/N] to download and install MartinStorsjo.LLVM-MinGW.UCRT automatically via winget.
+
 ## Building all default targets
 
 To build all default targets, run:
