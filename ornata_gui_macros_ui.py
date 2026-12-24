@@ -188,7 +188,7 @@ def open_macros_manager(root, status_callback=None):
         set_macros_disabled(dis)
         if not dis:
             _ensure_bsd_numlock_on()
-    _bsd_dis_note = "\n- GhostBSD / FreeBSD: Automatically turns NumLock ON when re-enabled if any macro uses a Numpad 0-9 trigger (you can still toggle NumLock off manually anytime)." if sys.platform != "win32" else ""
+    _bsd_dis_note = "\n- GhostBSD / FreeBSD: Automatically turns NumLock ON when Macros opens with triggers active or when re-enabled if any macro uses a Numpad 0-9 trigger (you can still toggle NumLock off manually anytime)." if sys.platform != "win32" else ""
     _dis_sections = [
         (
             "Disable Macro Triggers",

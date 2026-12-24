@@ -39,6 +39,12 @@ physical keycodes regardless of whether **Num Lock** is ON or OFF.
 injected keystroke).
 * **Fixed (ms) + `Apply`:** Overwrite all step delays in the macro with a
 uniform millisecond interval.
+* **Disable Macro Triggers:** Temporarily pauses all bound macro trigger keys
+without clearing your saved assignments. On **GhostBSD / FreeBSD**, opening
+**Macros...** with triggers active or unchecking **Disable Macro Triggers**
+automatically enables **Num Lock** (`numlockx on`) whenever a saved macro uses
+a `Numpad 0`–`Numpad 9` / `Numpad .` trigger so X11 does not emit cursor keys
+before playback (you can still press **Num Lock** manually at any time).
 * **Recorded Steps (`+ Step`, `Edit`, `Remove`, `Up`, `Down`):**
 * **`+ Step`:** Capture a key and insert paired `DOWN` and `UP` events with
 the chosen delay.
