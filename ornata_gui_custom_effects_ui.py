@@ -1077,6 +1077,7 @@ def open_custom_effects(
         from ornata_gui_ui import attach_section_guide
         attach_section_guide(sf, window, "Sensitivity", "Audio Sensitivity (30% - 250%)", [
             ("Input Gain Scaling", "- Below 100%: Tames loud music or games so peaks do not saturate.\n- 100%: Direct unscaled system audio level.\n- Above 100% (up to 250%): Boosts quiet desktop audio or low-volume streams."),
+            ("WoW Accent Trigger Frequency", "- In Effect Pulse with a WoW theme, Sensitivity also controls how often Accent 1 & Accent 2 flash.\n- 55% - 70%: Keeps WoW accents reserved for heavy combat/spell peaks.\n- 100%+: Triggers accent flashes more frequently on medium audio hits."),
         ])
         row = tk.Frame(sf)
         row.pack(fill="x", padx=8, pady=4)
