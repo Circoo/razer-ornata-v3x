@@ -106,6 +106,8 @@ def open_custom_effects(
         return
 
     window = tk.Toplevel(root)
+    window.withdraw()
+    window.geometry("+-10000+-10000")
     custom_effects_window = window
 
     window.title(
@@ -1649,6 +1651,8 @@ def open_custom_effects(
     apply_even_padding(window)
     setup_uniform_window(window, MAIN_BASE_WIDTH, BASE_HEIGHT)
     attach_dockable_window(root, window, match_height=True, slot=0, preferred_side="left")
+    from ornata_gui_windows import reveal_child_window
+    reveal_child_window(window, root)
     window.after(120, apply_current_effect)
 
 def open_palette_editor(parent, name=None, on_saved=None):

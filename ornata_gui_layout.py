@@ -1022,12 +1022,8 @@ def build_gui(
         setup_uniform_window(root, MAIN_BASE_WIDTH, BASE_HEIGHT, tier)
         if callable(getattr(root, "_sync_resize_grip", None)):
             root._sync_resize_grip()
-        if callable(getattr(root, "_dock_reflow", None)):
-            def _reflow_and_raise():
-                from ornata_gui_ui import bring_app_group_to_front
-                root._dock_reflow()
-                bring_app_group_to_front(root)
-            root.after(20, _reflow_and_raise)
+        if callable(getattr(root, "_dock_reflow", None)) and root.state() != "withdrawn":
+            root._dock_reflow()
         for w in list(getattr(root, "_docked_children", [])):
             if w.winfo_exists():
                 apply_ui_scale_fonts(w, tier)
@@ -1036,7 +1032,8 @@ def build_gui(
                 setup_uniform_window(w, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)
         if not is_c and callable(getattr(root, "_apply_continuous_scale", None)):
             root._apply_continuous_scale(getattr(root, "_normal_scale_mult", 1.0))
-        root.event_generate("<Configure>")
+        if root.state() != "withdrawn":
+            root.event_generate("<Configure>")
 
     root._layout_refs = {
         "title": title,
@@ -1138,7 +1135,6 @@ def build_gui(
 
 
     _on_toggle_compact_scale()
-    root.after(20, _on_toggle_compact_scale)
 
     from types import SimpleNamespace
     _res = (
@@ -1184,7 +1180,5 @@ def build_gui(
         fn_hotkeys_var=fn_hotkeys_var,
         setup_checkbox_rows=setup_checkbox_rows,
     )
-    if callable(getattr(root, '_select_saved_scale_label', None)):
-        root._select_saved_scale_label()
     root.update_idletasks()
     return _res

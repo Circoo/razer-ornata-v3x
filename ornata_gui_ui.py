@@ -59,3 +59,10 @@ def bring_app_group_to_front(root):
     bring_window_to_front(root)
 from ornata_gui_utils import get_scaled_window_size
 from ornata_gui_tooltips import GUIDES, attach_info_link, attach_section_guide, get_guide, show_uniform_info_popup
+from ornata_gui_windows import (
+    open_custom_effects_window,
+    open_macros_window,
+    prepare_child_window,
+    present_main_window,
+    reveal_child_window,
+)

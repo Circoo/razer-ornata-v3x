@@ -36,6 +36,8 @@ def open_macros_manager(root, status_callback=None):
         return
 
     window = tk.Toplevel(root)
+    window.withdraw()
+    window.geometry("+-10000+-10000")
     _macros_window = window
     window.title("Razer Ornata V3 X - Macros")
 
@@ -740,4 +742,6 @@ def open_macros_manager(root, status_callback=None):
     setup_uniform_window(window, MACROS_BASE_WIDTH, BASE_HEIGHT)
     attach_dockable_window(root, window, match_height=True, slot=1, preferred_side="right")
     _reload_macro_list()
+    from ornata_gui_windows import reveal_child_window
+    reveal_child_window(window, root)
     _poll_status()

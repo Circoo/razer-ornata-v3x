@@ -984,7 +984,7 @@ def filter_colors(event=None):
     color_entry["values"] = matches
 
 def open_macros():
-    open_macros_manager(root, refresh_macro_status)
+    open_macros_window(root, refresh_macro_status)
 
 _helper_ready = ensure_helper(silent=True)
 
@@ -1141,7 +1141,7 @@ lock_states = read_lock_states()
     set_brightness,
     set_effect,
     set_builtin_effect,
-    lambda: open_custom_effects(
+    lambda: open_custom_effects_window(
         root,
         lambda: current_color,
         lambda: bool(backlight_slider.get()),
@@ -1409,7 +1409,7 @@ if sys.platform == "win32":
             except Exception:
                 pass
 
-        root.after(100, _apply_win32_taskbar_icon)
+        _apply_win32_taskbar_icon()
 
         def _sync_tray_tooltip(*_args):
             if not device_value_var.get().strip().startswith("Connected"):
@@ -1467,15 +1467,7 @@ def sync_macro_status():
     root.after(300 if active else 2000, sync_macro_status)
 
 root.after(100, sync_macro_status)
-if "--minimized" not in sys.argv:
-    root.update_idletasks()
-    _rw = root.winfo_width() if root.winfo_width() > 1 else root.winfo_reqwidth()
-    _rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
-    _sx = max(0, (root.winfo_screenwidth() - _rw) // 2)
-    _sy = max(0, (root.winfo_screenheight() - _rh) // 2)
-    root.geometry(f"+{_sx}+{_sy}")
-    root.deiconify()
-    root.update()
-    _bring_to_front()
+from ornata_gui_windows import open_custom_effects_window, open_macros_window, present_main_window
+present_main_window(root, _hide_to_tray if sys.platform == "win32" else None)
 
 root.mainloop()
