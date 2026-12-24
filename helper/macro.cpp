@@ -241,6 +241,21 @@ bool macro_stop_recording() {
     return true;
 }
 
+
+bool macro_cancel_recording() {
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        if (!g_recording.load()) return false;
+        g_recording.store(false);
+        g_rec_steps.clear();
+        std::memset(g_key_down, 0, sizeof(g_key_down));
+        g_active_name = "none";
+    }
+    if (g_led_cb) g_led_cb(false);
+    std::printf("Macro: Recording canceled\n");
+    return true;
+}
+
 bool macro_toggle_recording()
 {
     return g_recording.load() ? macro_stop_recording() : macro_start_recording();
