@@ -164,15 +164,33 @@ def open_macros_manager(root, status_callback=None):
     footer_bottom_row = tk.Frame(main_frame)
     footer_bottom_row.pack(fill="x", pady=(6, 0))
 
+    def _ensure_bsd_numlock_on():
+        if sys.platform == "win32":
+            return
+        try:
+            numpad_codes = {71, 72, 73, 75, 76, 77, 79, 80, 81, 82, 83}
+            if not any(int(m.get("trigger_code", 0) or 0) in numpad_codes for m in list_macros()):
+                return
+            import shutil, subprocess
+            nl = shutil.which("numlockx") or ("/usr/local/bin/numlockx" if os.path.exists("/usr/local/bin/numlockx") else None)
+            if nl:
+                subprocess.Popen([nl, "on"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except Exception:
+            pass
+
     disable_macros_var = tk.BooleanVar(value=load_macros_disabled())
     def _on_toggle_disable_macros():
-        set_macros_disabled(bool(disable_macros_var.get()))
+        dis = bool(disable_macros_var.get())
+        set_macros_disabled(dis)
+        if not dis:
+            _ensure_bsd_numlock_on()
+    _bsd_dis_note = "\n- GhostBSD / FreeBSD: Automatically turns NumLock ON when re-enabled if any macro uses a Numpad 0-9 trigger (you can still toggle NumLock off manually anytime)." if sys.platform != "win32" else ""
     _dis_sections = [
         (
             "Disable Macro Triggers",
             "- Temporarily pauses all assigned macro trigger keys so typing, chatting, or browsing does not accidentally fire macros.\n"
             "- Preserves all saved trigger key assignments so you can re-enable them with one click.\n"
-            "- Hardware Fn + F9 macro recording still works whenever Fn hotkeys are enabled.",
+            "- Hardware Fn + F9 macro recording still works whenever Fn hotkeys are enabled." + _bsd_dis_note,
         ),
     ]
     _dis_row, disable_macros_chk, _ = create_right_checkbox(
