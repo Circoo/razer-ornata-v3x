@@ -86,8 +86,9 @@ def open_macros_manager(root, status_callback=None):
     delete_macro_btn.pack(fill="x")
 
     right_frame = create_section_frame(main_frame, "Macro Editor")
+    _bsd_numlock_tip = "\n- GhostBSD / FreeBSD Numpad Tip: Keep NumLock ON when using Numpad 0-9 as a Trigger Key (when NumLock is OFF, X11 sends cursor keys like End/Home before playback)." if sys.platform != "win32" else ""
     attach_section_guide(right_frame, window, "Macro Editor", "Macro Trigger, Timing & Step Editor", [
-        ("Trigger Key, Repeat & Delays", "- Trigger Key (Set Key / Clear): Assigns a global hotkey that fires the macro when pressed.\n- Repeat & Start (ms): Sets how many times the macro runs and the initial settle delay before step 1.\n- Fixed (ms) + Apply: Replaces every recorded step delay with a uniform millisecond interval."),
+        ("Trigger Key, Repeat & Delays", "- Trigger Key (Set Key / Clear): Assigns a global hotkey that fires the macro when pressed." + _bsd_numlock_tip + "\n- Repeat & Start (ms): Sets how many times the macro runs and the initial settle delay before step 1.\n- Fixed (ms) + Apply: Replaces every recorded step delay with a uniform millisecond interval."),
         ("Step List & Save Changes", "- Use + Step, Edit, Del, Up, and Dn to add, modify, remove, or reorder individual DOWN/UP key events.\n- Click Save Changes to write updates to disk and reload triggers in the helper."),
     ])
     right_frame.pack_configure(fill="both", expand=True)
