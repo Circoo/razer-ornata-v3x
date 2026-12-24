@@ -3,8 +3,13 @@ set -e
 
 cd "$(dirname "$0")"
 
-echo "[1/3] Pulling latest updates from GitHub..."
-git pull origin master
+echo "[1/3] Fetching and syncing master, dev, and tags from GitHub..."
+git fetch --all --tags --prune --force
+git checkout master
+git reset --hard origin/master
+git checkout dev
+git reset --hard origin/dev
+git checkout master
 
 echo "[2/3] Stopping running ornata-helper if active..."
 if pgrep -x ornata-helper >/dev/null 2>&1; then
