@@ -25,3 +25,13 @@ The **Signal** generator in **Custom Effects** converts text messages into timed
 
 * **GUI Signal Engine (`ornata_gui_custom_effects.py`):** Runs on a daemon thread (`MORSE_THREAD`) controlled by `MORSE_STOP` so signaling can be stopped cleanly at any time.
 * **Hardware Output:** Uses `ornata-custom-mode`, `ornata-custom-frame`, and `ornata-set-custom` through the helper socket.
+
+## Audio Reactive & WoW Theme Gaming Mode (`Custom Effects...` -> `Signal` -> `Audio Reactive`)
+
+1. **Optional WoW Target Setup:** Select **Generator -> Wow** and pick a class/spec preset first (and optionally tune **Accent 1 / Accent 2** durations and **Interpolation Smoothness** in **Edit...**).
+2. Switch **Generator** to **Signal**, **Effect** to **Audio Reactive**, and choose an **Audio Mode**:
+   - **Chroma Wave:** Smooth Razer hue wave accelerated by audio energy.
+   - **Effect Pulse:** Modulates your last selected **Procedural** or **Palette** theme, or runs a steady **WoW** base wave (`dark`, `primary`, `secondary`) where only enabled **Accent 1 / Accent 2** colors flash on strong game audio peaks.
+   - **VU Meter:** Maps live output level across a green-to-red meter gradient.
+   - **Beat Flash:** High-contrast pulses on beat transients using the main window color.
+3. For in-game WoW play, set **Sensitivity** around **`55%?70%`** so ambient audio keeps the steady class colors active while heavy ability/combat peaks trigger crisp accent flashes.

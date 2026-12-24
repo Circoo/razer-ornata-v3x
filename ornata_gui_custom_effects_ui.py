@@ -1068,7 +1068,8 @@ def open_custom_effects(
         )
         from ornata_gui_ui import attach_section_guide
         attach_section_guide(_am_sec, window, "Audio Mode", "Audio Reactive Modes", [
-            ("Real-Time Audio Modes", "- Chroma Wave: Flows smoothly across hues driven by audio energy.\n- Effect Pulse: Modulates brightness of your last selected Procedural, Palette, or WoW theme.\n- VU Meter: Maps live output volume directly to color intensity.\n- Beat Flash: Triggers sharp high-contrast pulses on bass and beat peaks."),
+            ("Real-Time Audio Modes", "- Chroma Wave: Flows smoothly across hues driven by audio energy.\n- Effect Pulse: Pulses brightness of your last Procedural or Palette theme, or runs a steady WoW class wave where only Accent 1 & Accent 2 flash on game audio peaks.\n- VU Meter: Maps live output volume directly to color intensity.\n- Beat Flash: Triggers sharp high-contrast pulses on bass and beat peaks."),
+            ("Gaming with WoW Themes + Audio", "1. Select Generator -> Wow and choose your class/spec theme (e.g. Warrior, Frost Mage, Rogue Modern).\n2. Optional: Click Edit... to adjust Accent 1 / Accent 2 flash durations (ms) and Interpolation Smoothness.\n3. Switch Generator -> Signal, Effect -> Audio Reactive, Audio Mode -> Effect Pulse.\n4. Set Sensitivity around 55%-70% so your base class colors stay steady while heavy combat/ability sounds pop Accent 1 & Accent 2."),
         ])
 
     def build_audio_sensitivity_control():
@@ -1381,7 +1382,7 @@ def open_custom_effects(
                 if audio_mode_var.get() == "Effect Pulse":
                     t_gen, t_eff = get_last_target_effect()
                     tk.Label(info_frame, text=f"Target Effect: {t_eff} ({t_gen})", anchor="w").pack(fill="x")
-                _audio_ms = {"Very Slow": "65ms", "Slow": "50ms", "Normal": "38ms", "Fast": "28ms", "Very Fast": "20ms"}.get(speed_var.get(), "38ms")
+                _audio_ms = {"Very Slow": "45ms", "Slow": "32ms", "Normal": "22ms", "Fast": "16ms", "Very Fast": "12ms"}.get(speed_var.get(), "22ms")
                 tk.Label(info_frame, text=f"Speed: {speed_var.get()} ({_audio_ms})", anchor="w").pack(fill="x")
                 tk.Label(info_frame, text="Speed Role: Sampling rate & attack/decay responsiveness", anchor="w").pack(fill="x")
                 _audio_src = "Windows Core Audio Output" if os.name == "nt" else "GhostBSD / FreeBSD Audio Output (parec)"

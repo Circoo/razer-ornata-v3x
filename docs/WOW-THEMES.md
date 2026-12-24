@@ -254,6 +254,19 @@ The GUI should also be tested after changing theme files.
 
 ---
 
+## Combining WoW Themes with Audio Reactive (In-Game Combat Accents)
+
+You can pair any World of Warcraft theme with **Signal -> Audio Reactive -> Effect Pulse** so your keyboard holds a steady class/spec wave during normal play and flashes **Accent 1** / **Accent 2** on strong in-game combat audio peaks:
+
+1. In **Custom Effects...**, set **Generator** to **Wow** and select your class or specialization preset (for example, **Warrior**, **Frost Mage**, or **Rogue Modern**).
+2. *(Optional)* Click **Edit...** to tune **Accent 1** / **Accent 2** durations (`ms`) and **Interpolation Smoothness** (`0?1000`), then click **Save** or **Apply**.
+3. Switch **Generator** to **Signal**, set **Effect** to **Audio Reactive**, and choose **Audio Mode -> Effect Pulse** (the **Generator information** box will confirm `Target Effect: <Theme> (Wow)`).
+4. Set **Sensitivity** around **`55%?70%`** and **Speed** to **Fast** or **Very Fast**:
+   - **Base wave (`dark`, `primary`, `secondary`):** Flows smoothly at steady brightness without distracting full-keyboard brightness pumping.
+   - **Combat audio peaks (`accent1`, `accent2`):** Only enabled accent colors flash for their configured durations when strong game audio transients occur.
+
+---
+
 ## File location
 
 All WoW theme definitions belong in:

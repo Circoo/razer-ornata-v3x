@@ -194,10 +194,10 @@ def open_add_theme_dialog(parent, on_saved=None):
             if not replace:
                 return
 
-        if not save_wow_theme(
+        if not (__import__('ornata_gui_audio').invalidate_target_cache() or save_wow_theme(
             name,
             colors
-        ):
+        )):
             messagebox.showerror(
                 "WoW Theme",
                 "Unable to save the theme. "
@@ -597,7 +597,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             for role in COLOR_ROLES
         }
 
-        if not save_wow_theme(
+        if not (__import__('ornata_gui_audio').invalidate_target_cache() or save_wow_theme(
             theme_name,
             colors,
             accent1_enabled_var.get(),
@@ -606,7 +606,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             accent2_duration_var.get(),
             interpolation_enabled_var.get(),
             interpolation_duration_var.get()
-        ):
+        )):
             messagebox.showerror(
                 "WoW Theme",
                 "Unable to save the theme.",

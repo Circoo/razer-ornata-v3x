@@ -153,7 +153,7 @@ _PROCEDURAL_PALETTES = {
     "Violet": ((45, 0, 105), (125, 20, 225), (195, 85, 255), (85, 10, 165)),
 }
 
-def _interp_stops(stops, t_norm, interp="rgb"):
+def _interp_stops(stops, t_norm, interp="rgb", smooth=1.0):
     if not stops:
         return (68, 214, 44)
     if len(stops) == 1:
@@ -161,7 +161,14 @@ def _interp_stops(stops, t_norm, interp="rgb"):
     pos = (t_norm % 1.0) * len(stops)
     idx = int(pos) % len(stops)
     nxt = (idx + 1) % len(stops)
-    f = pos - int(pos)
+    raw_f = pos - int(pos)
+    if smooth <= 0.02:
+        f = 0.0
+    elif smooth >= 0.98:
+        f = raw_f
+    else:
+        edge = 0.5 * (1.0 - smooth)
+        f = 0.0 if raw_f <= edge else (1.0 if raw_f >= (1.0 - edge) else (raw_f - edge) / max(1e-6, 1.0 - 2.0 * edge))
     c0, c1 = stops[idx], stops[nxt]
     if interp in ("hsv", "hsl"):
         h0, s0, v0 = colorsys.rgb_to_hsv(c0[0] / 255.0, c0[1] / 255.0, c0[2] / 255.0)
@@ -202,11 +209,17 @@ _CACHED_TARGET_KEY = None
 _CACHED_TARGET_LUT = None
 _CACHED_TARGET_ACCENTS = ()
 
+def invalidate_target_cache():
+    global _CACHED_TARGET_KEY, _CACHED_TARGET_LUT, _CACHED_TARGET_ACCENTS
+    _CACHED_TARGET_KEY = None
+    _CACHED_TARGET_LUT = None
+    _CACHED_TARGET_ACCENTS = ()
+
 def _get_target_lut(gen, eff_name):
     global _CACHED_TARGET_KEY, _CACHED_TARGET_LUT, _CACHED_TARGET_ACCENTS
     key = (gen, eff_name)
     if key != _CACHED_TARGET_KEY or _CACHED_TARGET_LUT is None:
-        stops, interp, accents = _PROCEDURAL_PALETTES.get(eff_name, _PROCEDURAL_PALETTES["Rainbow"]), "rgb", ()
+        stops, interp, smooth, accents = _PROCEDURAL_PALETTES.get(eff_name, _PROCEDURAL_PALETTES["Rainbow"]), "rgb", 1.0, ()
         if gen == "Palette":
             from ornata_gui_custom_effects import get_palette
             pal = get_palette(eff_name)
@@ -218,13 +231,28 @@ def _get_target_lut(gen, eff_name):
             if wt and wt.get("colors"):
                 c = wt["colors"]
                 stops = (_hex_to_rgb(c["dark"]), _hex_to_rgb(c["primary"]), _hex_to_rgb(c["secondary"]))
+                if not wt.get("interpolation_enabled", True):
+                    smooth = 0.0
+                else:
+                    try:
+                        smooth = max(0.0, min(1.0, float(wt.get("interpolation_duration", 1000)) / 1000.0))
+                    except (TypeError, ValueError):
+                        smooth = 1.0
                 acc = []
                 if wt.get("accent1_enabled") and c.get("accent1"):
-                    acc.append(_hex_to_rgb(c["accent1"]))
+                    try:
+                        d1 = max(20, min(1000, int(wt.get("accent1_duration", 160))))
+                    except (TypeError, ValueError):
+                        d1 = 160
+                    acc.append((_hex_to_rgb(c["accent1"]), d1))
                 if wt.get("accent2_enabled") and c.get("accent2"):
-                    acc.append(_hex_to_rgb(c["accent2"]))
+                    try:
+                        d2 = max(20, min(1000, int(wt.get("accent2_duration", 70))))
+                    except (TypeError, ValueError):
+                        d2 = 70
+                    acc.append((_hex_to_rgb(c["accent2"]), d2))
                 accents = tuple(acc)
-        _CACHED_TARGET_LUT = tuple(_interp_stops(stops, i / 256.0, interp) for i in range(256))
+        _CACHED_TARGET_LUT = tuple(_interp_stops(stops, i / 256.0, interp, smooth) for i in range(256))
         _CACHED_TARGET_ACCENTS = accents
         _CACHED_TARGET_KEY = key
     return _CACHED_TARGET_LUT
@@ -376,21 +404,30 @@ def _worker(prev_bl):
                 acc_thresh = max(0.055, 0.155 / max(0.35, sn / 100.0))
                 acc_flash = getattr(_worker, "_acc_flash", 0.0)
                 acc_cd = getattr(_worker, "_acc_cd", 0.0)
+                acc_until = getattr(_worker, "_acc_until", 0.0)
+                acc_dur = getattr(_worker, "_acc_dur", 0.12)
                 now_t = time.monotonic()
                 if d > thresh:
                     flash = min(1.0, max(flash, 0.72) + d * 2.8)
                 else:
                     flash *= max(0.45, 0.85 - al * 0.4)
-                if _CACHED_TARGET_ACCENTS and d > acc_thresh and raw_g > 0.42 and (now_t - acc_cd) >= 0.18:
+                min_cd = max(0.18, acc_dur + 0.06)
+                if _CACHED_TARGET_ACCENTS and d > acc_thresh and raw_g > 0.42 and (now_t - acc_cd) >= min_cd:
+                    acc_idx = (1 if (len(_CACHED_TARGET_ACCENTS) > 1 and (raw_g > 0.78 or d > acc_thresh * 1.6)) else 0)
+                    acc_rgb, dur_ms = _CACHED_TARGET_ACCENTS[acc_idx]
+                    acc_dur = max(0.02, dur_ms / 1000.0)
+                    acc_until = now_t + acc_dur
                     acc_flash = 1.0
                     _worker._acc_cd = now_t
-                    acc_idx = (1 if (len(_CACHED_TARGET_ACCENTS) > 1 and (raw_g > 0.78 or d > acc_thresh * 1.6)) else 0)
-                    _worker._active_accent = _CACHED_TARGET_ACCENTS[acc_idx]
+                    _worker._acc_until = acc_until
+                    _worker._acc_dur = acc_dur
+                    _worker._active_accent = acc_rgb
+                elif now_t < acc_until and acc_dur > 0.0:
+                    rem = max(0.0, (acc_until - now_t) / acc_dur)
+                    acc_flash = rem ** 0.65
                 else:
-                    acc_flash *= 0.58
-                    if acc_flash < 0.08:
-                        acc_flash = 0.0
-                        _worker._active_accent = None
+                    acc_flash = 0.0
+                    _worker._active_accent = None
                 _worker._acc_flash = acc_flash
                 prev = (0.45 * prev + 0.55 * min(1.0, raw_g)) if raw_g >= prev else (0.15 * prev + 0.85 * min(1.0, raw_g))
                 wave_step = {"Very Slow": 0.0025, "Slow": 0.0040, "Normal": 0.0065, "Fast": 0.0100, "Very Fast": 0.0150}.get(sp, 0.0065)
