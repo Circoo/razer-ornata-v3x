@@ -234,7 +234,7 @@ if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
     _orig_top_init = _tk.Toplevel.__init__
     def _ico_top_init(self, *a, **kw):
         _orig_top_init(self, *a, **kw)
-        _apply_win_ico(self)
+        self.after_idle(lambda w=self: _apply_win_ico(w) if w.winfo_exists() else None)
     _tk.Toplevel.__init__ = _ico_top_init
 
     _orig_run = subprocess.run

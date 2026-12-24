@@ -1,60 +1,123 @@
 #!/usr/bin/env python3
-"""Centralized window presentation, off-screen pre-rendering, and top-level window launchers."""
+"""Centralized window presentation and top-level window launchers."""
 
 import sys
+import tkinter as tk
 
-
-def present_main_window(root, hide_to_tray_fn=None):
-    """Pre-render the main window off-screen and reveal it in a single atomic pass."""
-    if "--minimized" in sys.argv:
-        root.withdraw()
-        if callable(hide_to_tray_fn):
-            root.after(50, hide_to_tray_fn)
-        return
-
-    root.geometry("+-10000+-10000")
-    root.deiconify()
-    root.update()
-
-    if callable(getattr(root, "_dock_reflow", None)):
-        root._dock_reflow()
-    root.update()
-
-    rw = root.winfo_width() if root.winfo_width() > 1 else root.winfo_reqwidth()
-    rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
-    sx = max(0, (root.winfo_screenwidth() - rw) // 2)
-    sy = max(0, (root.winfo_screenheight() - rh) // 2)
-    root.geometry(f"+{sx}+{sy}")
-    root.lift()
-    root.focus_force()
-
-
-def prepare_child_window(win):
-    """Keep a newly created Toplevel off-screen and withdrawn until its widgets are built."""
+def _get_win32_top_hwnd(win):
+    import ctypes
+    u32 = ctypes.windll.user32
     try:
-        win.withdraw()
-        win.geometry("+-10000+-10000")
+        frame_hex = win.wm_frame()
+        if frame_hex and frame_hex != "0x0":
+            return int(frame_hex, 16)
     except Exception:
         pass
-    return win
+    return u32.GetParent(win.winfo_id()) or win.winfo_id()
 
+def _disable_win32_dwm_anim(win):
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        dwm = getattr(ctypes.windll, "dwmapi", None)
+        hwnd = _get_win32_top_hwnd(win)
+        if dwm is not None and not getattr(win, "_dwm_no_anim", False):
+            val = ctypes.c_int(1)
+            dwm.DwmSetWindowAttribute(hwnd, 3, ctypes.byref(val), ctypes.sizeof(val))
+            win._dwm_no_anim = True
+    except Exception:
+        pass
 
-def reveal_child_window(win, root=None):
-    """Flush layout and docking off-screen, then reveal the finished child window once."""
+def atomic_reveal_window(win):
+    """Deiconify and paint all widgets/canvases while alpha=0 so DWM never shows a blank canvas."""
     if win is None:
         return
     try:
         if not win.winfo_exists():
             return
         win.update_idletasks()
-        master = root if root is not None else win.master
-        if master is not None and callable(getattr(master, "_dock_reflow", None)):
-            master._dock_reflow()
-        win.deiconify()
-        win.lift()
+        _disable_win32_dwm_anim(win)
+        if sys.platform == "win32":
+            import ctypes
+            u32 = ctypes.windll.user32
+            hwnd = _get_win32_top_hwnd(win)
+            GWL_EXSTYLE = -20
+            WS_EX_LAYERED = 0x00080000
+            LWA_ALPHA = 0x00000002
+            orig_ex = u32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            u32.SetWindowLongW(hwnd, GWL_EXSTYLE, orig_ex | WS_EX_LAYERED)
+            u32.SetLayeredWindowAttributes(hwnd, 0, 0, LWA_ALPHA)
+            if win.state() == "withdrawn":
+                win.deiconify()
+            win.update()
+            u32.SetLayeredWindowAttributes(hwnd, 0, 255, LWA_ALPHA)
+        else:
+            if win.state() == "withdrawn":
+                win.deiconify()
+            win.update_idletasks()
     except Exception:
-        pass
+        try:
+            if win.state() == "withdrawn":
+                win.deiconify()
+        except Exception:
+            pass
 
+def create_docked_toplevel(root, title=""):
+    """Create a Toplevel that stays withdrawn from frame 0 so it never flashes at (0,0)."""
+    win = tk.Toplevel(root)
+    win.withdraw()
+    if title:
+        win.title(title)
+    _disable_win32_dwm_anim(win)
+    return win
+
+def present_main_window(root, hide_to_tray_fn=None):
+    """Pre-render the main window and reveal it in front of all other windows."""
+    if "--minimized" in sys.argv:
+        root.withdraw()
+        if callable(hide_to_tray_fn):
+            root.after(50, hide_to_tray_fn)
+        return
+
+    root.update_idletasks()
+    rw = root.winfo_width() if root.winfo_width() > 1 else root.winfo_reqwidth()
+    rh = root.winfo_height() if root.winfo_height() > 1 else root.winfo_reqheight()
+    sx = max(0, (root.winfo_screenwidth() - rw) // 2)
+    sy = max(0, (root.winfo_screenheight() - rh) // 2)
+    root.geometry(f"+{sx}+{sy}")
+    root.update_idletasks()
+    atomic_reveal_window(root)
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+            u32 = ctypes.windll.user32
+            k32 = ctypes.windll.kernel32
+            u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+            u32.SetForegroundWindow.argtypes = [wintypes.HWND]
+            hwnd = wintypes.HWND(_get_win32_top_hwnd(root))
+            fg = u32.GetForegroundWindow()
+            cur_tid = k32.GetCurrentThreadId()
+            fg_tid = u32.GetWindowThreadProcessId(fg, None) if fg else 0
+            attached = bool(fg_tid and fg_tid != cur_tid and u32.AttachThreadInput(fg_tid, cur_tid, True))
+            try:
+                flags = 0x0001 | 0x0002 | 0x0040  # SWP_NOSIZE | SWP_NOMOVE | SWP_SHOWWINDOW
+                u32.SetWindowPos(hwnd, wintypes.HWND(-1), 0, 0, 0, 0, flags)
+                u32.SetWindowPos(hwnd, wintypes.HWND(-2), 0, 0, 0, 0, flags)
+                u32.BringWindowToTop(hwnd)
+                u32.SetForegroundWindow(hwnd)
+            finally:
+                if attached:
+                    u32.AttachThreadInput(fg_tid, cur_tid, False)
+        except Exception:
+            root.lift()
+    else:
+        root.lift()
+    root.focus_force()
+def reveal_child_window(win, root=None):
+    """Ensure a docked child window is visible without extra topmost toggles."""
+    atomic_reveal_window(win)
 
 def open_custom_effects_window(
     root,
@@ -72,7 +135,6 @@ def open_custom_effects_window(
         get_brightness,
         on_custom_effect_applied,
     )
-
 
 def open_macros_window(root, refresh_status_callback=None):
     """Launch or focus the Macros window via the unified UI path."""

@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """Centralized inline (?) tooltip/guide widgets, uniform info popups, and guide catalog."""
 
 import os
@@ -16,6 +16,7 @@ def show_uniform_info_popup(parent_win, title, sections):
     from ornata_gui_theme import create_section_frame, style_push_button
     root_w = parent_win.winfo_toplevel()
     dlg = tk.Toplevel(root_w)
+    dlg.withdraw()
     dlg.title(title)
     dlg.transient(root_w)
     base_dir = os.path.dirname(os.path.abspath(__file__))
@@ -53,11 +54,12 @@ def show_uniform_info_popup(parent_win, title, sections):
         ry = root_w.winfo_rooty() + max(20, (root_w.winfo_height() - pop_h) // 2)
         dlg.geometry(f"{pop_w}x{pop_h}+{rx}+{ry}")
 
-    _sync_pos()
-    dlg.update()
-    dlg.grab_set()
     if sys.platform == "win32":
         dlg.resizable(False, False)
+    _sync_pos()
+    dlg.update_idletasks()
+    dlg.deiconify()
+    dlg.grab_set()
     bind_id = root_w.bind("<Configure>", _sync_pos, add="+")
 
     def _close():

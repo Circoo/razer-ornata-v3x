@@ -382,12 +382,37 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
             rx = min(max(0, scr_w - rw - used_r), cw + gap)
             root.geometry(f"{rw}x{rh}+{rx}+{ry}")
         root._dock_reflow = _reflow_all
+        if sys.platform == "win32":
+            try:
+                import ctypes
+                u32 = ctypes.windll.user32
+                dwm = getattr(ctypes.windll, "dwmapi", None)
+                hwnd = u32.GetParent(child.winfo_id()) or child.winfo_id()
+                if dwm is not None:
+                    val = ctypes.c_int(1)
+                    dwm.DwmSetWindowAttribute(hwnd, 3, ctypes.byref(val), ctypes.sizeof(val))
+                    child._dwm_no_anim = True
+            except Exception:
+                pass
         _reflow_all()
-        child.after(120, _reflow_all)
-        child.after(140, lambda c=child: bring_window_to_front(c))
-        child.after(350, lambda: state.update({"ready": True}))
+        cw0, ch0 = _slot_size(child)
+        rx0, ry0 = _outer_xy(root)
+        rw0, _ = _slot_size(root)
+        gap0 = 2 if sys.platform == "win32" else 13
+        x0 = (rx0 + rw0 + gap0) if state["side"] == "right" else (rx0 - cw0 - gap0)
+        child.geometry(f"{cw0}x{ch0}+{x0}+{ry0}")
+        child.update_idletasks()
+        from ornata_gui_windows import atomic_reveal_window
+        atomic_reveal_window(child)
+        _reflow_all()
+        child.lift()
+        child.after(200, lambda: state.update({"ready": True}))
 
-    child.after(20, _init_dock)
+    try:
+        child.withdraw()
+    except Exception:
+        pass
+    _init_dock()
     return _reflow_all
 
 def attach_normal_resize_grip(root):
@@ -543,7 +568,7 @@ def attach_normal_resize_grip(root):
             grip.lift()
             if not drag["active"]:
                 for w in [root] + [c for c in root.winfo_children() if isinstance(c, tk.Toplevel) and c.winfo_exists()]:
-                    bring_window_to_front(w)
+                    if w.state() != "withdrawn": bring_window_to_front(w)
         finally:
             root._reflowing = False
 

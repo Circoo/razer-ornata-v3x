@@ -914,17 +914,17 @@ def build_gui(
 
     def _sync_size_bar_lock(locked):
         if locked:
-            if lock_tip_pair.winfo_ismapped():
+            if lock_tip_pair.winfo_manager() == "pack":
                 lock_tip_pair.pack_forget()
             for sr in _normal_status_rows:
-                if not sr.winfo_ismapped():
+                if sr.winfo_manager() != "pack":
                     sr.pack(fill="x", pady=1)
             _toggle_message_row()
         else:
             for sr in _normal_status_rows + (message_pair,):
-                if sr.winfo_ismapped():
+                if sr.winfo_manager() == "pack":
                     sr.pack_forget()
-            if not lock_tip_pair.winfo_ismapped():
+            if lock_tip_pair.winfo_manager() != "pack":
                 lock_tip_pair.pack(fill="x", pady=2)
     def _select_saved_scale_label():
         _was_locked = bool(getattr(root, "_gui_locked", False))
