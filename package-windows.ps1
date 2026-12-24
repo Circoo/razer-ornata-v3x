@@ -1,10 +1,29 @@
+param(
+    [string]$Version = "",
+    [switch]$PublishRelease
+)
+
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 
+if ([string]::IsNullOrWhiteSpace($Version)) {
+    try {
+        $Version = (git describe --tags --abbrev=0 2>$null).Trim()
+    } catch {}
+    if ([string]::IsNullOrWhiteSpace($Version)) {
+        $Version = "v1.3.2"
+    }
+}
+if (-not $Version.StartsWith("v")) {
+    $Version = "v$Version"
+}
+
 $stage = Join-Path $env:TEMP "razer-ornata-v3x-stage"
 $appDir = Join-Path $stage "app"
-$downloads = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path; if (-not (Test-Path $downloads)) { $downloads = [Environment]::GetFolderPath("Desktop") }; $zipOut = Join-Path $downloads "razer-ornata-v3x-v1.3.2-windows.zip"
+$downloads = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path
+if (-not (Test-Path $downloads)) { $downloads = [Environment]::GetFolderPath("Desktop") }
+$zipOut = Join-Path $downloads "razer-ornata-v3x-$Version-windows.zip"
 
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $zipOut -Force -ErrorAction SilentlyContinue
@@ -128,3 +147,66 @@ Compress-Archive -Path "$stage\*" -DestinationPath $zipOut
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "[OK] Clean Windows release ZIP built at: $zipOut"
 
+function Find-GhCli {
+    $cmd = Get-Command gh -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    foreach ($p in @(
+        "$env:ProgramFiles\GitHub CLI\gh.exe",
+        "$env:LOCALAPPDATA\Programs\GitHub CLI\gh.exe"
+    )) {
+        if (Test-Path $p) { return $p }
+    }
+    return $null
+}
+
+$doPublish = $PublishRelease.IsPresent
+if (-not $doPublish) {
+    $ans = Read-Host "Publish or update GitHub Release $Version now? [y/N]"
+    if ($ans -match "^[yY]") { $doPublish = $true }
+}
+
+if ($doPublish) {
+    $ghExe = Find-GhCli
+    if (-not $ghExe) {
+        Write-Host "[INFO] GitHub CLI (gh) not found on this PC."
+        if (Get-Command winget -ErrorAction SilentlyContinue) {
+            $inst = Read-Host "Install GitHub CLI via winget now? [Y/n]"
+            if ($inst -notmatch "^[nN]") {
+                winget install --id GitHub.cli -e --source winget --accept-package-agreements --accept-source-agreements
+                $ghExe = Find-GhCli
+            }
+        }
+    }
+    if (-not $ghExe) {
+        Write-Warning "GitHub CLI (gh) is unavailable. Upload $zipOut manually at https://github.com"
+        exit 0
+    }
+
+    & $ghExe auth status 2>$null | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "[INFO] Please sign in to GitHub CLI..."
+        & $ghExe auth login
+    }
+
+    $notes = "Release $Version"
+    if (Test-Path "CHANGELOG.md") {
+        $clRaw = Get-Content "CHANGELOG.md" -Raw -Encoding UTF8
+        $escapedVer = [regex]::Escape($Version)
+        if ($clRaw -match "(?ms)^##\s+$escapedVer\s*\r?\n(.*?)(?=^##\s+|\z)") {
+            $notes = $Matches[1].Trim()
+        }
+    }
+    $notesFile = Join-Path $env:TEMP "ornata-release-$Version.md"
+    [System.IO.File]::WriteAllText($notesFile, $notes, [System.Text.UTF8Encoding]::new($false))
+
+    & $ghExe release view $Version 2>$null | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        & $ghExe release upload $Version "$zipOut" --clobber
+        & $ghExe release edit $Version --notes-file "$notesFile"
+        Write-Host "[OK] Updated GitHub Release $Version with $zipOut"
+    } else {
+        & $ghExe release create $Version "$zipOut" --title "$Version" --notes-file "$notesFile"
+        Write-Host "[OK] Published GitHub Release $Version with $zipOut"
+    }
+    Remove-Item $notesFile -Force -ErrorAction SilentlyContinue
+}
