@@ -1348,7 +1348,6 @@ def sync_device_status():
     root.after(3000, sync_device_status)
 
 update_lock_states()
-root.after(180, _bring_to_front)
 sync_device_status()
 register_status_root(root, status_var)
 update_toggle_status("Ready")
@@ -1478,7 +1477,5 @@ if "--minimized" not in sys.argv:
     root.deiconify()
     root.update()
     _bring_to_front()
-    root.after(200, _bring_to_front)
-    root.after(600, _bring_to_front)
 
 root.mainloop()
