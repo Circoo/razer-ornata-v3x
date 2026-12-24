@@ -2433,7 +2433,7 @@ static void fn_hotkey_listener()
     for (int fd : fds)
         close(fd);
 }
-static void set_fn_hotkeys_enabled(bool en) { std::lock_guard<std::mutex> lk(fn_thread_mtx); if (en && !fn_hotkeys_enabled.exchange(true)) { fn_listener_stop.store(false); fn_thread = std::thread(fn_hotkey_listener); } else if (!en && fn_hotkeys_enabled.exchange(false)) { macro_stop_recording(); fn_listener_stop.store(true); if (fn_thread.joinable()) fn_thread.join(); std::printf("Fn hotkey listener stopped\n"); std::fflush(stdout); } }
+static void set_fn_hotkeys_enabled(bool en) { std::lock_guard<std::mutex> lk(fn_thread_mtx); if (en && !fn_hotkeys_enabled.exchange(true)) { fn_listener_stop.store(false); fn_thread = std::thread(fn_hotkey_listener); } else if (!en && fn_hotkeys_enabled.exchange(false)) { macro_cancel_recording(); macro_stop_playback(); fn_listener_stop.store(true); if (fn_thread.joinable()) fn_thread.join(); std::printf("Fn hotkey listener stopped\n"); std::fflush(stdout); } }
 #else
 static void set_fn_hotkeys_enabled(bool en) { win32_set_fn_hotkeys_enabled(en); }
 #endif

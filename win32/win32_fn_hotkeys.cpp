@@ -1,4 +1,4 @@
-﻿#include "win32_fn_hotkeys.h"
+#include "win32_fn_hotkeys.h"
 #include "helper/macro.h"
 #include "helper/device.h"
 #include "razer_report.h"
@@ -39,12 +39,40 @@ static void set_driver_mode(bool on) {
     if (razer_send_report(0, dm, 0x0002)) { Sleep(3); RazerReport resp{}; razer_get_report(0, resp, 0x0002); }
 }
 
+static void win32_release_stuck_keys() {
+    for (int wait = 0; wait < 20; ++wait) {
+        bool any_down = false;
+        for (int vk = 0x08; vk <= 0xFE; ++vk) {
+            if (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2) continue;
+            if ((GetAsyncKeyState(vk) & 0x8000) != 0) { any_down = true; break; }
+        }
+        if (!any_down) break;
+        Sleep(20);
+    }
+}
+
+static void win32_flush_keyups_after_dm_reset() {
+    std::vector<INPUT> ups;
+    for (int vk = 0x08; vk <= 0xFE; ++vk) {
+        if (vk == VK_LBUTTON || vk == VK_RBUTTON || vk == VK_MBUTTON || vk == VK_XBUTTON1 || vk == VK_XBUTTON2) continue;
+        if ((GetAsyncKeyState(vk) & 0x8000) != 0) {
+            INPUT in{};
+            in.type = INPUT_KEYBOARD;
+            in.ki.wVk = static_cast<WORD>(vk);
+            in.ki.wScan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+            in.ki.dwFlags = KEYEVENTF_KEYUP;
+            ups.push_back(in);
+        }
+    }
+    if (!ups.empty()) SendInput(static_cast<UINT>(ups.size()), ups.data(), sizeof(INPUT));
+}
+
 void win32_sync_fn_hotkey_state(bool force_reassert) {
     bool want = g_fn_hotkeys_enabled.load(), act = g_listener_active.load();
     if (want) {
         if (!act || force_reassert) { set_driver_mode(true); win32_set_razer_led_direct(0x08, g_game_led_on.load()); win32_set_razer_led_direct(0x07, g_macro_led_on.load()); }
     } else {
-        if (act || force_reassert) { g_game_led_on.store(false); g_macro_led_on.store(false); set_driver_mode(false); }
+        if (act || force_reassert) { g_game_led_on.store(false); g_macro_led_on.store(false); win32_release_stuck_keys(); set_driver_mode(false); win32_flush_keyups_after_dm_reset(); }
         if (!g_macro_led_on.load()) win32_set_razer_led_direct(0x07, false);
         if (!g_game_led_on.load()) win32_set_razer_led_direct(0x08, false);
     }
@@ -54,7 +82,7 @@ void win32_fn_set_device_paths(const std::vector<std::string>& m0, const std::ve
     std::lock_guard<std::mutex> lk(g_fn_mu); g_mi00_paths = m0; g_fn_hid_paths = fn; g_mi02_paths = m2;
 }
 void win32_set_fn_hotkeys_enabled(bool en) {
-    if (!en) { macro_stop_recording(); g_game_led_on.store(false); g_macro_led_on.store(false); }
+    if (!en) { macro_cancel_recording(); macro_stop_playback(); g_game_led_on.store(false); g_macro_led_on.store(false); }
     if (g_fn_hotkeys_enabled.exchange(en) != en) { std::printf("Fn hotkey listener %s\n", en ? "enabled" : "disabled (recommended)"); std::fflush(stdout); }
 }
 void win32_fn_on_report_sent(uint8_t cls, uint8_t id, const uint8_t* args) {

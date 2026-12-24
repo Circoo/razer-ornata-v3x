@@ -30,6 +30,7 @@ void macro_shutdown();
 bool macro_is_trigger_code(uint16_t code);
 bool macro_start_recording();
 bool macro_stop_recording();
+bool macro_cancel_recording();
 bool macro_toggle_recording();
 
 void macro_reload_all();
