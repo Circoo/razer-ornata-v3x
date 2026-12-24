@@ -35,7 +35,7 @@ if not defined PYTHONW_CMD (
 
 taskkill /F /IM ornata-helper.exe >nul 2>&1
 if exist ".\ornata-helper.exe" (
-    start "" /B ".\ornata-helper.exe" <nul >nul 2>&1
+    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -FilePath '.\ornata-helper.exe' -WindowStyle Hidden"
     timeout /t 1 /nobreak >nul
 )
 
