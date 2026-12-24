@@ -5,13 +5,15 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <map>
 #include <mutex>
 #include <thread>
 #include <vector>
 
 static std::mutex g_mu;
 static std::condition_variable g_cv;
-static std::deque<EvdevEvent> g_q;
+static std::map<int, std::deque<EvdevEvent>> g_queues;
+static int g_next_fd = 1;
 static std::atomic<bool> g_run{false};
 static DWORD g_tid = 0;
 static std::thread g_thr;
@@ -90,9 +92,13 @@ static LRESULT CALLBACK kb_proc(int code, WPARAM wp, LPARAM lp)
                 ev.value = (wp == WM_KEYDOWN || wp == WM_SYSKEYDOWN) ? 1 : 0;
                 {
                     std::lock_guard<std::mutex> lk(g_mu);
-                    if (g_q.size() < 256) g_q.push_back(ev);
+                    for (auto& kv : g_queues) {
+                        if (kv.second.size() < 512) {
+                            kv.second.push_back(ev);
+                        }
+                    }
                 }
-                g_cv.notify_one();
+                g_cv.notify_all();
                 if (macro_is_trigger_code(ev_code)) return 1;
             }
         }
@@ -126,29 +132,65 @@ std::vector<std::string> find_evdev_devices_by_name(const std::string&) { return
 std::vector<EvdevDevice> open_evdev_devices(const std::vector<std::string>& p)
 {
     if (p.empty()) return {};
-    if (!g_run.exchange(true)) g_thr = std::thread(hook_loop);
-    std::lock_guard<std::mutex> lk(g_mu);
-    g_q.clear();
-    return {{1, "WIN32_KB"}};
+    int fd = 0;
+    bool start_thr = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        fd = g_next_fd++;
+        g_queues[fd] = {};
+        if (!g_run.exchange(true)) {
+            start_thr = true;
+        }
+    }
+    if (start_thr) {
+        if (g_thr.joinable()) g_thr.join();
+        g_thr = std::thread(hook_loop);
+    }
+    return {{fd, "WIN32_KB"}};
 }
 
-void flush_evdev_devices(const std::vector<EvdevDevice>&) { std::lock_guard<std::mutex> lk(g_mu); g_q.clear(); }
+void flush_evdev_devices(const std::vector<EvdevDevice>& d)
+{
+    std::lock_guard<std::mutex> lk(g_mu);
+    for (const auto& dev : d) {
+        auto it = g_queues.find(dev.fd);
+        if (it != g_queues.end()) it->second.clear();
+    }
+}
 
 bool wait_for_evdev_event(const std::vector<EvdevDevice>& d, EvdevEvent& ev, std::size_t& idx, int ms)
 {
     if (d.empty()) return false;
+    const int fd = d[0].fd;
     std::unique_lock<std::mutex> lk(g_mu);
-    auto pred = [] { return !g_q.empty(); };
+    auto pred = [fd] {
+        auto it = g_queues.find(fd);
+        return it == g_queues.end() || !it->second.empty();
+    };
     if (ms < 0) g_cv.wait(lk, pred);
     else if (!g_cv.wait_for(lk, std::chrono::milliseconds(ms), pred)) return false;
-    ev = g_q.front(); g_q.pop_front(); idx = 0;
+    auto it = g_queues.find(fd);
+    if (it == g_queues.end() || it->second.empty()) return false;
+    ev = it->second.front();
+    it->second.pop_front();
+    idx = 0;
     return true;
 }
 
 void close_evdev_devices(std::vector<EvdevDevice>& d)
 {
+    bool stop_thr = false;
+    {
+        std::lock_guard<std::mutex> lk(g_mu);
+        for (const auto& dev : d) {
+            g_queues.erase(dev.fd);
+        }
+        if (g_queues.empty() && g_run.exchange(false)) {
+            stop_thr = true;
+        }
+    }
     d.clear();
-    if (g_run.exchange(false)) {
+    if (stop_thr) {
         if (g_tid) PostThreadMessageW(g_tid, WM_QUIT, 0, 0);
         if (g_thr.joinable()) g_thr.join();
     }

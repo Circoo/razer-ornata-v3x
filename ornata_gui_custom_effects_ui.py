@@ -107,7 +107,6 @@ def open_custom_effects(
 
     window = tk.Toplevel(root)
     window.withdraw()
-    window.geometry("+-10000+-10000")
     custom_effects_window = window
 
     window.title(
@@ -1670,6 +1669,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
         interpolation = "rgb"
 
     editor = tk.Toplevel(parent)
+    editor.withdraw()
     editor.title(
         "Edit Palette" if editing else "Add Palette"
     )

@@ -28,7 +28,7 @@ The project currently has:
 - Hardware Fn + F9 macro recording with blinking M LED (0x07) and GUI Macro Editor
 - Cross-platform macro playback via uinput (GhostBSD/FreeBSD) and SendInput (Windows)
 - Real-time **Audio Reactive** lighting on both GhostBSD/FreeBSD (`parec` + `pactl` monitor capture) and Windows (Core Audio)
-- **Compact** GUI toggle with factor-based dynamic scaling, proportional edge/corner resizing, and gapless 3-window left/right docking
+- **Compact** GUI toggle with factor-based dynamic scaling, proportional edge/corner resizing, and gapless 3-window left/right docking, atomic flicker-free window presentation, and group click-to-raise
 
 The procedural themes share the native theme engine and support the common
 animation speed settings. Individual themes should be tested when their
@@ -275,7 +275,7 @@ workflow, see `docs/BUILD.md`.
 
 ## Windows Support
 
-Prebuilt Windows releases ([razer-ornata-v3x-v1.3.1-windows.zip](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.1/razer-ornata-v3x-v1.3.1-windows.zip)) run directly via `start-ornata-windows.bat` (requires Python 3.11+).
+Prebuilt Windows releases ([razer-ornata-v3x-v1.3.2-windows.zip](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.2/razer-ornata-v3x-v1.3.2-windows.zip)) run directly via `start-ornata-windows.bat` (requires Python 3.11+).
 
 To build `ornata-helper.exe` from source with LLVM-MinGW `g++`:
 
@@ -411,7 +411,7 @@ Ensure the FreeBSD `hidraw` kernel module is loaded (`kldload hidraw` or
 
 ## Release history
 
-Current release: **[v1.3.1](https://github.com/Circoo/razer-ornata-v3x/releases/tag/v1.3.1)** ([Windows ZIP](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.1/razer-ornata-v3x-v1.3.1-windows.zip)) - see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com/Circoo/razer-ornata-v3x/releases) for full version notes.
+Current release: **[v1.3.2](https://github.com/Circoo/razer-ornata-v3x/releases/tag/v1.3.2)** ([Windows ZIP](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.2/razer-ornata-v3x-v1.3.2-windows.zip)) - see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com/Circoo/razer-ornata-v3x/releases) for full version notes.
 
 ## Trademarks & Disclaimer
 

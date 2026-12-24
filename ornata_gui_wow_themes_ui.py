@@ -41,6 +41,7 @@ ROLE_LABELS = {
 
 def open_add_theme_dialog(parent, on_saved=None):
     window = tk.Toplevel(parent)
+    window.withdraw()
 
     window.title("Add WoW Theme")
     window.resizable(False, False)
@@ -252,6 +253,7 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         return
 
     window = tk.Toplevel(parent)
+    window.withdraw()
 
     window.title("Edit WoW Theme")
     window.resizable(False, False)

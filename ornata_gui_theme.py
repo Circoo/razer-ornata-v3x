@@ -623,8 +623,13 @@ def _style_and_scale_popup_editor(editor):
         editor.maxsize(w, h)
         editor.geometry(f"{w}x{h}+{px}+{py}")
         editor.resizable(False, False)
+        from ornata_gui_windows import atomic_reveal_window
+        atomic_reveal_window(editor)
     except Exception:
-        pass
+        try:
+            editor.deiconify()
+        except Exception:
+            pass
 
 
 PHOTOSENSITIVITY_WARNING = "WARNING: Rapid flashes may trigger seizures in people with photosensitive epilepsy."

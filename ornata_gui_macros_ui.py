@@ -37,7 +37,6 @@ def open_macros_manager(root, status_callback=None):
 
     window = tk.Toplevel(root)
     window.withdraw()
-    window.geometry("+-10000+-10000")
     _macros_window = window
     window.title("Razer Ornata V3 X - Macros")
 
@@ -358,6 +357,7 @@ def open_macros_manager(root, status_callback=None):
 
     def _open_step_dialog(existing_step=None):
         dlg = tk.Toplevel(window)
+        dlg.withdraw()
         dlg.title("Edit Macro Step" if existing_step else "Add Macro Key")
         dlg.resizable(False, False)
         dlg.transient(window)
@@ -563,6 +563,7 @@ def open_macros_manager(root, status_callback=None):
 
     def _new_macro():
         dlg = tk.Toplevel(window)
+        dlg.withdraw()
         dlg.title("New Macro")
         dlg.resizable(False, False)
         dlg.transient(window)

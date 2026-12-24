@@ -402,7 +402,8 @@ def attach_dockable_window(root, child, match_height=True, slot=None, preferred_
         x0 = (rx0 + rw0 + gap0) if state["side"] == "right" else (rx0 - cw0 - gap0)
         child.geometry(f"{cw0}x{ch0}+{x0}+{ry0}")
         child.update_idletasks()
-        from ornata_gui_windows import atomic_reveal_window
+        from ornata_gui_windows import atomic_reveal_window, bind_group_raise
+        bind_group_raise(child, root)
         atomic_reveal_window(child)
         _reflow_all()
         child.lift()

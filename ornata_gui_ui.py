@@ -62,7 +62,6 @@ from ornata_gui_tooltips import GUIDES, attach_info_link, attach_section_guide, 
 from ornata_gui_windows import (
     open_custom_effects_window,
     open_macros_window,
-    prepare_child_window,
     present_main_window,
     reveal_child_window,
 )

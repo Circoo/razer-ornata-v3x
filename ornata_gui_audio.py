@@ -1,4 +1,4 @@
-﻿import array, colorsys, ctypes, json, os, random, shutil, socket, subprocess, sys, threading, time
+import array, colorsys, ctypes, json, os, random, shutil, socket, subprocess, sys, threading, time
 from ctypes import wintypes
 from ornata_gui_device import run_backend
 
@@ -200,12 +200,13 @@ class _FastFrameStream:
 
 _CACHED_TARGET_KEY = None
 _CACHED_TARGET_LUT = None
+_CACHED_TARGET_ACCENTS = ()
 
 def _get_target_lut(gen, eff_name):
-    global _CACHED_TARGET_KEY, _CACHED_TARGET_LUT
+    global _CACHED_TARGET_KEY, _CACHED_TARGET_LUT, _CACHED_TARGET_ACCENTS
     key = (gen, eff_name)
     if key != _CACHED_TARGET_KEY or _CACHED_TARGET_LUT is None:
-        stops, interp = _PROCEDURAL_PALETTES.get(eff_name, _PROCEDURAL_PALETTES["Rainbow"]), "rgb"
+        stops, interp, accents = _PROCEDURAL_PALETTES.get(eff_name, _PROCEDURAL_PALETTES["Rainbow"]), "rgb", ()
         if gen == "Palette":
             from ornata_gui_custom_effects import get_palette
             pal = get_palette(eff_name)
@@ -216,11 +217,15 @@ def _get_target_lut(gen, eff_name):
             wt = get_wow_theme(eff_name)
             if wt and wt.get("colors"):
                 c = wt["colors"]
-                st = [_hex_to_rgb(c["dark"]), _hex_to_rgb(c["primary"]), _hex_to_rgb(c["secondary"])]
-                if wt.get("accent1_enabled"): st.append(_hex_to_rgb(c["accent1"]))
-                if wt.get("accent2_enabled"): st.append(_hex_to_rgb(c["accent2"]))
-                stops = tuple(st)
+                stops = (_hex_to_rgb(c["dark"]), _hex_to_rgb(c["primary"]), _hex_to_rgb(c["secondary"]))
+                acc = []
+                if wt.get("accent1_enabled") and c.get("accent1"):
+                    acc.append(_hex_to_rgb(c["accent1"]))
+                if wt.get("accent2_enabled") and c.get("accent2"):
+                    acc.append(_hex_to_rgb(c["accent2"]))
+                accents = tuple(acc)
         _CACHED_TARGET_LUT = tuple(_interp_stops(stops, i / 256.0, interp) for i in range(256))
+        _CACHED_TARGET_ACCENTS = accents
         _CACHED_TARGET_KEY = key
     return _CACHED_TARGET_LUT
 
@@ -287,7 +292,7 @@ def _create_meter():
     return _WinMeter() if sys.platform == "win32" else _PosixMeter()
 
 def _worker(prev_bl):
-    speeds = {"Very Slow": (0.065, 0.24), "Slow": (0.050, 0.36), "Normal": (0.038, 0.54), "Fast": (0.028, 0.72), "Very Fast": (0.020, 0.88)}
+    speeds = {"Very Slow": (0.045, 0.32), "Slow": (0.032, 0.48), "Normal": (0.022, 0.68), "Fast": (0.016, 0.82), "Very Fast": (0.012, 0.94)}
     with _LOCK:
         hue, hue_ver = _hex_to_hue(_COLOR), _HUE_VER
     meter, stream, sm, prev, flash, phase, last = None, _FastFrameStream(), 0.0, 0.0, 0.0, 0.0, None
@@ -299,7 +304,8 @@ def _worker(prev_bl):
                 sp, md, hx, sn, tb = _SPEED, _MODE, _COLOR, _SENS, _TURBO
                 if _HUE_VER != hue_ver:
                     hue, hue_ver = _hex_to_hue(hx), _HUE_VER
-            iv, al = speeds.get(sp, (0.038, 0.54))
+            iv, al = speeds.get(sp, (0.022, 0.68))
+            if tb: iv = max(0.010, iv * 0.75); al = min(0.98, al + 0.14)
             try:
                 raw = meter.get_peak()
             except Exception:
@@ -310,7 +316,7 @@ def _worker(prev_bl):
                     continue
             gain = (sn / 100.0) * 1.45
             cv = min(1.0, (raw ** 0.78) * gain)
-            attack = min(0.85, al * 1.8)
+            attack = 0.98 if tb else min(0.96, max(0.85, al * 1.6))
             sm = (attack * cv + (1.0 - attack) * sm) if cv >= sm else (al * cv + (1.0 - al) * sm)
             if md == "Chroma Wave":
                 # Continuous Razer signature wave accelerated by audio energy
@@ -367,19 +373,48 @@ def _worker(prev_bl):
                 raw_g = (raw ** 0.78) * gain
                 d = max(0.0, min(1.35, raw_g) - prev)
                 thresh = max(0.022, 0.075 / max(0.35, sn / 100.0))
+                acc_thresh = max(0.055, 0.155 / max(0.35, sn / 100.0))
+                acc_flash = getattr(_worker, "_acc_flash", 0.0)
+                acc_cd = getattr(_worker, "_acc_cd", 0.0)
+                now_t = time.monotonic()
                 if d > thresh:
-                    flash = min(1.0, max(flash, 0.65) + d * 2.8)
+                    flash = min(1.0, max(flash, 0.72) + d * 2.8)
                 else:
-                    flash *= max(0.45, 0.86 - al * 0.4)
-                prev = (0.50 * prev + 0.50 * min(1.0, raw_g)) if raw_g >= prev else (0.20 * prev + 0.80 * min(1.0, raw_g))
-                wave_step = {"Very Slow": 0.0010, "Slow": 0.0016, "Normal": 0.0025, "Fast": 0.0039, "Very Fast": 0.0062}.get(sp, 0.0025)
-                wave_step = {"Very Slow": 0.0010, "Slow": 0.0016, "Normal": 0.0025, "Fast": 0.0039, "Very Fast": 0.0062}.get(sp, 0.0025)
-                phase = (phase + 0.0025) % 1.0
-                br, bg, bb = _sample_target_effect_rgb(gen, eff_name, phase)
-                lv = max(0.08, min(1.0, max(0.08 + 0.52 * sm, flash)))
-                rgb = (int(br * lv), int(bg * lv), int(bb * lv))
-            if last is None or not isinstance(last, tuple) or max(abs(rgb[0]-last[0]), abs(rgb[1]-last[1]), abs(rgb[2]-last[2])) >= 3:
-                if not run_backend("ornata-custom-frame", f"{rgb[0]:02x}", f"{rgb[1]:02x}", f"{rgb[2]:02x}"): break
+                    flash *= max(0.45, 0.85 - al * 0.4)
+                if _CACHED_TARGET_ACCENTS and d > acc_thresh and raw_g > 0.42 and (now_t - acc_cd) >= 0.18:
+                    acc_flash = 1.0
+                    _worker._acc_cd = now_t
+                    acc_idx = (1 if (len(_CACHED_TARGET_ACCENTS) > 1 and (raw_g > 0.78 or d > acc_thresh * 1.6)) else 0)
+                    _worker._active_accent = _CACHED_TARGET_ACCENTS[acc_idx]
+                else:
+                    acc_flash *= 0.58
+                    if acc_flash < 0.08:
+                        acc_flash = 0.0
+                        _worker._active_accent = None
+                _worker._acc_flash = acc_flash
+                prev = (0.45 * prev + 0.55 * min(1.0, raw_g)) if raw_g >= prev else (0.15 * prev + 0.85 * min(1.0, raw_g))
+                wave_step = {"Very Slow": 0.0025, "Slow": 0.0040, "Normal": 0.0065, "Fast": 0.0100, "Very Fast": 0.0150}.get(sp, 0.0065)
+                if gen == "Wow":
+                    phase = (phase + wave_step) % 1.0
+                    br, bg, bb = _sample_target_effect_rgb(gen, eff_name, phase)
+                    base_lv = 0.72
+                    acc_col = getattr(_worker, "_active_accent", None)
+                    if acc_col is not None and acc_flash > 0.08:
+                        mix = min(1.0, acc_flash)
+                        ar, ag, ab = acc_col
+                        br = int(br * base_lv * (1.0 - mix) + ar * mix)
+                        bg = int(bg * base_lv * (1.0 - mix) + ag * mix)
+                        bb = int(bb * base_lv * (1.0 - mix) + ab * mix)
+                        rgb = (min(255, br), min(255, bg), min(255, bb))
+                    else:
+                        rgb = (int(br * base_lv), int(bg * base_lv), int(bb * base_lv))
+                else:
+                    phase = (phase + wave_step * (1.0 + 2.5 * sm)) % 1.0
+                    br, bg, bb = _sample_target_effect_rgb(gen, eff_name, phase)
+                    lv = max(0.10, min(1.0, max(0.10 + 0.55 * sm, flash)))
+                    rgb = (int(br * lv), int(bg * lv), int(bb * lv))
+            if last is None or not isinstance(last, tuple) or max(abs(rgb[0]-last[0]), abs(rgb[1]-last[1]), abs(rgb[2]-last[2])) >= 1:
+                if not stream.send_rgb(rgb[0], rgb[1], rgb[2]): break
                 last = rgb
             if AUDIO_STOP.wait(iv): break
     finally:

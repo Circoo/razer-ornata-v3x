@@ -56,6 +56,46 @@ COLOR_DB = os.path.join(BASE, "ornata-colors.tsv")
 COLOR_STATE_FILE = os.path.expanduser(
     "~/.config/razer-ornata-v3x/color"
 )
+ONLY_CUSTOM_COLORS_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/only_custom_colors"
+)
+
+
+def load_only_custom_colors():
+    try:
+        with open(ONLY_CUSTOM_COLORS_STATE_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip().lower() in ("1", "true", "yes", "on")
+    except OSError:
+        return False
+
+
+def save_only_custom_colors(enabled):
+    try:
+        os.makedirs(os.path.dirname(ONLY_CUSTOM_COLORS_STATE_FILE), exist_ok=True)
+        with open(ONLY_CUSTOM_COLORS_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write("1\n" if enabled else "0\n")
+    except OSError:
+        pass
+ONLY_CUSTOM_COLORS_STATE_FILE = os.path.expanduser(
+    "~/.config/razer-ornata-v3x/only_custom_colors"
+)
+
+
+def load_only_custom_colors():
+    try:
+        with open(ONLY_CUSTOM_COLORS_STATE_FILE, "r", encoding="utf-8") as f:
+            return f.read().strip().lower() in ("1", "true", "yes", "on")
+    except OSError:
+        return False
+
+
+def save_only_custom_colors(enabled):
+    try:
+        os.makedirs(os.path.dirname(ONLY_CUSTOM_COLORS_STATE_FILE), exist_ok=True)
+        with open(ONLY_CUSTOM_COLORS_STATE_FILE, "w", encoding="utf-8") as f:
+            f.write("1\n" if enabled else "0\n")
+    except OSError:
+        pass
 
 
 def load_saved_color():
@@ -548,6 +588,7 @@ def choose_color():
     from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, style_push_button
 
     dlg = tk.Toplevel(root)
+    dlg.withdraw()
     dlg.title("Choose & Manage Colors")
     dlg.transient(root)
     dlg.grab_set()
@@ -570,9 +611,11 @@ def choose_color():
     search_entry = tk.Entry(search_row, textvariable=search_var)
     search_entry.pack(side="left", fill="x", expand=True)
 
-    only_custom_var = tk.BooleanVar(value=False)
+    only_custom_var = tk.BooleanVar(value=load_only_custom_colors())
     def _on_only_custom_change():
-        status_var.set("Filter: Added colors only" if only_custom_var.get() else "Filter: All colors")
+        val = bool(only_custom_var.get())
+        save_only_custom_colors(val)
+        status_var.set("Filter: Added colors only" if val else "Filter: All colors")
         _reload_list()
 
     from ornata_gui_theme import create_right_checkbox
@@ -642,6 +685,7 @@ def choose_color():
             init_r, init_g, init_b = 255, 255, 255
 
         picker = tk.Toplevel(dlg)
+        picker.withdraw()
         picker.title("Pick Custom Color")
         picker.transient(dlg)
         picker.grab_set()

@@ -72,8 +72,52 @@ def create_docked_toplevel(root, title=""):
     _disable_win32_dwm_anim(win)
     return win
 
+def bind_group_raise(win, root=None):
+    """Bring all open windows in the 3-window group forward when any one of them is activated."""
+    if win is None or getattr(win, "_group_raise_bound", False):
+        return
+    win._group_raise_bound = True
+    rw = root if root is not None else (win if win.master is None else win.master)
+
+    def _raise_group(event=None):
+        try:
+            if event is not None and event.widget is not win:
+                return
+            if not win.winfo_exists() or not rw.winfo_exists():
+                return
+            if win.grab_current() is not None:
+                return
+            import time
+            now = time.monotonic()
+            if now - getattr(rw, "_group_raise_ts", 0.0) < 0.25:
+                return
+            rw._group_raise_ts = now
+            siblings = [w for w in ([rw] + list(getattr(rw, "_docked_children", []))) if w is not win and w.winfo_exists() and w.state() == "normal"]
+            if not siblings:
+                return
+            if sys.platform == "win32":
+                import ctypes
+                from ctypes import wintypes
+                u32 = ctypes.windll.user32
+                u32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+                flags = 0x0002 | 0x0001 | 0x0010  # SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+                anchor_hwnd = wintypes.HWND(_get_win32_top_hwnd(win))
+                for w in siblings:
+                    sib_hwnd = wintypes.HWND(_get_win32_top_hwnd(w))
+                    u32.SetWindowPos(sib_hwnd, anchor_hwnd, 0, 0, 0, 0, flags)
+                    anchor_hwnd = sib_hwnd
+            else:
+                for w in siblings:
+                    w.lift()
+                win.lift()
+        except Exception:
+            pass
+
+    win.bind("<FocusIn>", _raise_group, add="+")
+    win.bind("<Button-1>", _raise_group, add="+")
 def present_main_window(root, hide_to_tray_fn=None):
     """Pre-render the main window and reveal it in front of all other windows."""
+    bind_group_raise(root, root)
     if "--minimized" in sys.argv:
         root.withdraw()
         if callable(hide_to_tray_fn):
