@@ -275,7 +275,7 @@ workflow, see `docs/BUILD.md`.
 
 ## Windows Support
 
-Prebuilt Windows releases run directly via `start-ornata-windows.bat` (requires Python 3.11+).
+Prebuilt Windows releases ([razer-ornata-v3x-v1.3.1-windows.zip](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.1/razer-ornata-v3x-v1.3.1-windows.zip)) run directly via `start-ornata-windows.bat` (requires Python 3.11+).
 
 To build `ornata-helper.exe` from source with LLVM-MinGW `g++`:
 
@@ -411,7 +411,7 @@ Ensure the FreeBSD `hidraw` kernel module is loaded (`kldload hidraw` or
 
 ## Release history
 
-Current release: **v1.3.1** - see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com) for full version notes.
+Current release: **[v1.3.1](https://github.com/Circoo/razer-ornata-v3x/releases/tag/v1.3.1)** ([Windows ZIP](https://github.com/Circoo/razer-ornata-v3x/releases/download/v1.3.1/razer-ornata-v3x-v1.3.1-windows.zip)) - see [CHANGELOG.md](CHANGELOG.md) or [GitHub Releases](https://github.com/Circoo/razer-ornata-v3x/releases) for full version notes.
 
 ## Trademarks & Disclaimer
 
