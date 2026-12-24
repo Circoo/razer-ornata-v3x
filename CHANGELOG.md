@@ -2,9 +2,12 @@
 
 All notable releases for the Ornata V3 X native control suite.
 
-## Unreleased
+## v1.3.1
 - Eliminated Windows GUI startup flicker, early icon-load blink in the upper-left corner, and delayed scale jump.
-- Updated uild-windows.bat to auto-detect a supported LLVM-MinGW (MartinStorsjo.LLVM-MinGW.UCRT) compiler and prompt to install it via winget when missing.
+- Updated `build-windows.bat` to auto-detect a supported LLVM-MinGW (`MartinStorsjo.LLVM-MinGW.UCRT`) compiler and prompt to install it via `winget` when missing.
+- Added GhostBSD / FreeBSD dedicated Minimize button (taskbar minimize while keeping `ornata-helper` active), automatic X11 `mod3 = Scroll_Lock` mapping, and X11/Marco `(?)` popup rendering fixes.
+- Changed disabling Fn hotkeys to cancel/discard active macro recordings (`macro_cancel_recording`) instead of saving partial keystrokes, and added key-up flushing across Driver Mode resets to prevent stuck keys.
+- Added `update-windows.bat` and `update-bsd.sh` with automatic `master`, `dev`, and tag synchronization.
 
 ## v1.3.0
 - Added unified UI facade and centralized section tooltips across all windows.
@@ -22,6 +25,3 @@ All notable releases for the Ornata V3 X native control suite.
 
 ## v1.1.0
 - Added Fn + F9 and GUI macro recorder, JSON profiles, step editor, and native key injection.
-
-## v1.0.0
-- Added native USB HID control, 21 custom themes, palettes, WoW combat themes, Typing, and Morse effects.

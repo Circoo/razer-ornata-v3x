@@ -4,7 +4,7 @@ Set-Location $root
 
 $stage = Join-Path $env:TEMP "razer-ornata-v3x-stage"
 $appDir = Join-Path $stage "app"
-$downloads = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path; if (-not (Test-Path $downloads)) { $downloads = [Environment]::GetFolderPath("Desktop") }; $zipOut = Join-Path $downloads "razer-ornata-v3x-v1.3.0-windows.zip"
+$downloads = (New-Object -ComObject Shell.Application).NameSpace("shell:Downloads").Self.Path; if (-not (Test-Path $downloads)) { $downloads = [Environment]::GetFolderPath("Desktop") }; $zipOut = Join-Path $downloads "razer-ornata-v3x-v1.3.1-windows.zip"
 
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $zipOut -Force -ErrorAction SilentlyContinue
