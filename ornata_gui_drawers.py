@@ -157,6 +157,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     outer.pack(**pack_kw)
     entry["shown"] = True
     _sync_drawer_buttons(root)
+    root.after(20, lambda: _sync_drawer_buttons(root))
     root.after(15, lambda: _sync_drawer_buttons(root))
 
     root.after(60, lambda: _set_root_resize_lock(root, False, final_size=(target_w, cur_h)))
