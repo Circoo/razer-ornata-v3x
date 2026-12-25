@@ -585,7 +585,7 @@ def update_status_color(r, g, b):
 def choose_color():
     global current_color, colors_db, color_names_by_hex
 
-    from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, style_push_button
+    from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, pack_section_frame, style_push_button
 
     from ornata_gui_inline import mount_inline_section
     from ornata_gui_theme import get_uniform_layout
@@ -605,17 +605,13 @@ def choose_color():
             _keep_names.add(str(_ch))
     _mid = [w for w in root.winfo_children() if w.winfo_manager() == "pack" and str(w) not in _keep_names and str(w) != str(root.winfo_children()[-1])]
     dlg = mount_inline_section(root, _mid, before_widget=_anchor, parent_window=root, title="Razer Ornata V3 X - Choose & Manage Colors", pady=(0, 4))
-    _ulay = get_uniform_layout()
-    outer = tk.Frame(dlg, padx=_ulay["outer_padx"], pady=0)
-    outer.pack(fill="both", expand=True)
-
-    sec = create_section_frame(outer, "Color Presets & Custom")
+    sec = create_section_frame(dlg, "Color Presets & Custom")
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
         ("Search, Filter & Preset List", "- Search filters over 1,150 named colors (built-in presets appear in muted grey and cannot be removed; user-added colors appear in black).\n- Check Show only added colors to list only custom colors you added."),
         ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Cancel to close."),
     ])
-    sec.pack(fill="both", expand=True, pady=(0, 8))
+    pack_section_frame(sec, fill="both", expand=True, pady=(0, 4))
 
     search_row = tk.Frame(sec)
     search_row.pack(fill="x", pady=(2, 4))
@@ -1009,9 +1005,6 @@ def choose_color():
     style_push_button(close_btn)
     close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
-    sec_div = tk.Frame(outer, height=2, bd=1, relief="sunken", bg="#b8b8b8")
-    sec_div.pack_propagate(False)
-    sec_div.pack(fill="x", pady=(6, 4))
     root.bind("<Escape>", lambda _e: dlg.destroy() if dlg.winfo_exists() else None, add="+")
     _reload_list(select_target=color_entry.get().strip())
     _sync_swatch()
