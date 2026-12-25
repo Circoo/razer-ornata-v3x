@@ -45,6 +45,22 @@ from ornata_gui_status import (
 )
 
 
+def create_window_footer(parent, button_specs, status_row=None, padx=0, tier=None):
+    """Create a unified bottom-pinned footer (Divider -> Action Buttons -> Status Row) across windows."""
+    import tkinter as tk
+    is_c = is_compact_mode(tier)
+    bot_pad = 6 if is_c else 16
+    if status_row is None:
+        status_row = tk.Frame(parent)
+    status_row.pack(side="bottom", fill="x", padx=padx, pady=(2, bot_pad))
+    btn_row, btns = create_button_row(parent, button_specs, pady=(4, 4))
+    btn_row.pack_configure(side="bottom", fill="x", padx=padx, pady=(4, 4))
+    sep = tk.Frame(parent, height=2, bd=1, relief="sunken", bg="#b8b8b8")
+    sep.pack_propagate(False)
+    sep.pack(side="bottom", fill="x", padx=padx, pady=(6, 4))
+    return sep, btn_row, btns, status_row
+
+
 def bring_app_group_to_front(root):
     """Raise all docked child windows and the main window together as one cohesive group."""
     if root is None:

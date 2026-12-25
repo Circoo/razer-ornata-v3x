@@ -131,7 +131,7 @@ def open_custom_effects(
     frame = tk.Frame(
         window,
         padx=(8 if _is_compact_ce else 14),
-        pady=(6 if _is_compact_ce else 20)
+        pady=(6 if _is_compact_ce else 14, 0)
     )
 
     window._ce_main_frame = frame
@@ -1822,8 +1822,12 @@ def open_custom_effects(
         lambda event: effect_changed()
     )
 
-    status_row = tk.Frame(frame)
-    status_row.pack(fill="x", pady=(2, 0))
+    from ornata_gui_ui import create_window_footer
+    playback_sep, button_frame, _ss_btns, status_row = create_window_footer(
+        frame,
+        [("start", "Start"), ("stop", "Stop")],
+        padx=0,
+    )
 
     if callable(getattr(root, "update_status", None)):
         status_var.trace_add("write", lambda *_a: root.update_status(status_var.get()))
@@ -1843,13 +1847,6 @@ def open_custom_effects(
         info_sections=_aa_sections,
     )
     _aa_row.pack(side="right", anchor="s")
-
-    status_row.pack_configure(side="bottom", fill="x", pady=(2, 6))
-    button_frame, _ss_btns = create_button_row(frame, [("start", "Start"), ("stop", "Stop")], pady=(4, 4))
-    button_frame.pack_configure(side="bottom", fill="x", pady=(4, 4))
-    playback_sep = tk.Frame(frame, height=2, bd=1, relief="sunken", bg="#b8b8b8")
-    playback_sep.pack_propagate(False)
-    playback_sep.pack(side="bottom", fill="x", pady=(6, 4))
     window._ce_footer_anchor = playback_sep
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
     window._ce_start_button = start_button
