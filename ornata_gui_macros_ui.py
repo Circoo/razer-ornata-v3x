@@ -87,6 +87,20 @@ def open_macros_manager(root, status_callback=None):
     style_push_button(delete_macro_btn)
     delete_macro_btn.pack(fill="x")
 
+    new_macro_inline = tk.Frame(left_frame)
+    tk.Label(new_macro_inline, text="New macro name:", anchor="w").pack(fill="x", pady=(0, 4))
+    new_macro_name_var = tk.StringVar()
+    new_macro_entry = tk.Entry(new_macro_inline, textvariable=new_macro_name_var, bg="white")
+    new_macro_entry.pack(fill="x", pady=(0, 6))
+    _nm_btns = tk.Frame(new_macro_inline)
+    _nm_btns.pack(fill="x")
+    create_macro_ok_btn = tk.Button(_nm_btns, text="Create")
+    style_push_button(create_macro_ok_btn)
+    create_macro_ok_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+    create_macro_cancel_btn = tk.Button(_nm_btns, text="Cancel")
+    style_push_button(create_macro_cancel_btn)
+    create_macro_cancel_btn.pack(side="left", fill="x", expand=True)
+
     right_frame = create_section_frame(main_frame, "Macro Editor")
     _bsd_numlock_tip = "\n- GhostBSD / FreeBSD Numpad Tip: Keep NumLock ON when using Numpad 0-9 as a Trigger Key (when NumLock is OFF, X11 sends cursor keys like End/Home before playback)." if sys.platform != "win32" else ""
     attach_section_guide(right_frame, window, "Macro Editor", "Macro Trigger, Timing & Step Editor", [
@@ -155,8 +169,31 @@ def open_macros_manager(root, status_callback=None):
     steps_listbox.pack(side="left", fill="both", expand=True)
     steps_scroll.pack(side="right", fill="y")
 
-    _, _sbtns = create_button_row(right_frame, [("add", "+ Step"), ("edit", "Edit"), ("del", "Del"), ("up", "Up"), ("dn", "Dn")])
+    step_btns_row, _sbtns = create_button_row(right_frame, [("add", "+ Step"), ("edit", "Edit"), ("del", "Del"), ("up", "Up"), ("dn", "Dn")])
     add_step_btn, edit_step_btn, del_step_btn, up_step_btn, down_step_btn = _sbtns["add"], _sbtns["edit"], _sbtns["del"], _sbtns["up"], _sbtns["dn"]
+
+    step_inline_frame = tk.Frame(right_frame, relief="groove", bd=1, padx=6, pady=6)
+    step_inline_title_var = tk.StringVar(value="Add Macro Key")
+    tk.Label(step_inline_frame, textvariable=step_inline_title_var, anchor="w", font=("TkDefaultFont", 9, "bold")).pack(fill="x", pady=(0, 4))
+    _sig = tk.Frame(step_inline_frame)
+    _sig.pack(fill="x")
+    _sig.columnconfigure(1, weight=1)
+    tk.Label(_sig, text="Key:").grid(row=0, column=0, sticky="w", pady=2)
+    step_inline_key_var = tk.StringVar(value="Press any key...")
+    step_inline_key_lbl = tk.Label(_sig, textvariable=step_inline_key_var, anchor="w", relief="sunken", bg="white", fg="gray", padx=4, pady=2)
+    step_inline_key_lbl.grid(row=0, column=1, sticky="we", padx=(6, 0), pady=2)
+    tk.Label(_sig, text="Delay (ms):").grid(row=1, column=0, sticky="w", pady=2)
+    step_inline_del_var = tk.StringVar(value="25")
+    step_inline_spin = tk.Spinbox(_sig, from_=0, to=60000, increment=5, textvariable=step_inline_del_var, width=10, bg="white")
+    step_inline_spin.grid(row=1, column=1, sticky="w", padx=(6, 0), pady=2)
+    _sib = tk.Frame(step_inline_frame)
+    _sib.pack(fill="x", pady=(6, 0))
+    step_inline_ok_btn = tk.Button(_sib, text="OK")
+    style_push_button(step_inline_ok_btn)
+    step_inline_ok_btn.pack(side="left", fill="x", expand=True, padx=(0, 4))
+    step_inline_cancel_btn = tk.Button(_sib, text="Cancel")
+    style_push_button(step_inline_cancel_btn)
+    step_inline_cancel_btn.pack(side="left", fill="x", expand=True)
 
     _, _save_btns = create_button_row(right_frame, [("save", "Save Changes")])
     save_btn = _save_btns["save"]
@@ -378,175 +415,97 @@ def open_macros_manager(root, status_callback=None):
     capture_trigger_btn.config(command=_start_trigger_capture)
     clear_trigger_btn.config(command=_clear_trigger)
 
-    def _open_step_dialog(existing_step=None):
-        dlg = tk.Toplevel(window)
-        dlg.withdraw()
-        dlg.title("Edit Macro Step" if existing_step else "Add Macro Key")
-        dlg.resizable(False, False)
-        dlg.transient(window)
-        dlg.grab_set()
-        from ornata_gui_utils import _style_and_scale_popup_editor
-        dlg.after(10, lambda d=dlg: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
+    step_inline_state = {"active": False, "edit_idx": None, "code": 0, "old_code": 0, "old_pressed": True}
 
-        frm = tk.Frame(dlg, padx=16, pady=12)
-        frm.pack(fill="both", expand=True)
+    def _close_inline_step():
+        step_inline_state["active"] = False
+        step_inline_state["edit_idx"] = None
+        try:
+            window.unbind("<KeyPress>", step_inline_state.get("bind_id", ""))
+        except Exception:
+            pass
+        step_inline_frame.pack_forget()
+        step_btns_row.pack(fill="x", pady=(4, 0), before=save_btn.master)
 
+    def _open_inline_step(edit_idx=None):
+        if not state["draft"]:
+            return
+        if step_inline_state["active"]:
+            _close_inline_step()
         try:
             default_gap = max(0, int(fixed_delay_var.get()))
         except ValueError:
             default_gap = 25
+        existing_step = state["draft"]["steps"][edit_idx] if edit_idx is not None else None
+        step_inline_state.update({"active": True, "edit_idx": edit_idx, "code": existing_step["code"] if existing_step else 0, "old_code": existing_step["code"] if existing_step else 0, "old_pressed": existing_step["pressed"] if existing_step else True})
+        step_inline_title_var.set("Edit Macro Step" if existing_step else "Add Macro Key")
+        if existing_step:
+            step_inline_key_var.set(keycode_to_name(existing_step["code"]))
+            step_inline_key_lbl.config(fg="black")
+            step_inline_del_var.set(str(existing_step["delay_ms"]))
+        else:
+            step_inline_key_var.set("Press any key...")
+            step_inline_key_lbl.config(fg="gray")
+            step_inline_del_var.set(str(default_gap))
 
-        step_state = {
-            "code": existing_step["code"] if existing_step else 0,
-            "capturing": existing_step is None,
-        }
-
-        tk.Label(frm, text="Key:").grid(row=0, column=0, sticky="w", pady=4)
-        key_var = tk.StringVar(value="Press any key...")
-        key_label = tk.Label(
-            frm,
-            textvariable=key_var,
-            width=20,
-            anchor="w",
-            relief="sunken",
-            bg="white",
-            fg="gray",
-            padx=2,
-            pady=2,
-        )
-        key_label.grid(row=0, column=1, columnspan=2, sticky="w", padx=(8, 0), pady=4)
-
-        def _on_dlg_key(event):
-            if dlg.focus_get() is del_spin:
+        def _on_key(event):
+            if not step_inline_state["active"] or window.focus_get() in (step_inline_spin, name_entry, repeat_entry, start_delay_entry, fixed_delay_entry, new_macro_entry):
                 return
             c = keysym_to_keycode(event.keysym, event)
             if c == 0:
-                messagebox.showwarning(
-                    "Razer Ornata V3 X",
-                    f"Unsupported key: {event.keysym}",
-                    parent=dlg,
-                )
+                messagebox.showwarning("Razer Ornata V3 X", f"Unsupported key: {event.keysym}")
                 return "break"
-            step_state["code"] = c
-            key_var.set(keycode_to_name(c))
-            key_label.config(fg="black")
+            step_inline_state["code"] = c
+            step_inline_key_var.set(keycode_to_name(c))
+            step_inline_key_lbl.config(fg="black")
             return "break"
 
-        dlg.bind("<KeyPress>", _on_dlg_key)
+        step_inline_state["bind_id"] = window.bind("<KeyPress>", _on_key, add="+")
+        step_btns_row.pack_forget()
+        step_inline_frame.pack(fill="x", pady=(4, 0), before=save_btn.master)
+        window.focus_force()
 
-        tk.Label(
-            frm,
-            text="Delay (ms):" if existing_step else "Gap / Delay (ms):",
-        ).grid(row=2, column=0, sticky="w", pady=4)
-        del_var = tk.StringVar(
-            value=str(
-                existing_step["delay_ms"] if existing_step else default_gap
-            )
-        )
-        del_spin = tk.Spinbox(
-            frm,
-            from_=0,
-            to=60000,
-            increment=5,
-            textvariable=del_var,
-            width=10,
-            bg="white",
-        )
-        del_spin.grid(
-            row=2, column=1, columnspan=2, sticky="w", padx=(8, 0), pady=4
-        )
-
-        result = {"steps": None}
-
-        def _ok():
-            try:
-                delay_val = max(0, int(del_var.get()))
-            except ValueError:
-                messagebox.showerror(
-                    "Razer Ornata V3 X", "Invalid delay value.", parent=dlg
-                )
-                return
-
-            if step_state["code"] == 0:
-                messagebox.showwarning(
-                    "Razer Ornata V3 X",
-                    "Press a key first before clicking OK.",
-                    parent=dlg,
-                )
-                return
-
-            if existing_step is None:
-                result["steps"] = [
-                    {
-                        "code": step_state["code"],
-                        "pressed": True,
-                        "delay_ms": delay_val,
-                    },
-                    {
-                        "code": step_state["code"],
-                        "pressed": False,
-                        "delay_ms": delay_val,
-                    },
-                ]
-            else:
-                result["steps"] = [
-                     {
-                         "code": step_state["code"],
-                         "pressed": existing_step["pressed"],
-                         "delay_ms": delay_val,
-                     }
-                 ]
-            dlg.destroy()
-
-        btn_row = tk.Frame(frm)
-        btn_row.grid(row=3, column=0, columnspan=3, sticky="e", pady=(10, 0))
-        ok_b = tk.Button(btn_row, text="OK", width=8, command=_ok)
-        style_push_button(ok_b)
-        ok_b.pack(side="left", padx=(0, 6))
-        can_b = tk.Button(btn_row, text="Cancel", width=8, command=dlg.destroy)
-        style_push_button(can_b)
-        can_b.pack(side="left")
-
-        dlg.focus_force()
-        window.wait_window(dlg)
-
-        return result["steps"]
-
-    def _add_step():
-        if not state["draft"]:
+    def _commit_inline_step():
+        if not state["draft"] or not step_inline_state["active"]:
             return
-        new_steps = _open_step_dialog(None)
-        if not new_steps:
+        try:
+            delay_val = max(0, int(step_inline_del_var.get()))
+        except ValueError:
+            messagebox.showerror("Razer Ornata V3 X", "Invalid delay value.")
             return
-        sel = steps_listbox.curselection()
-        insert_at = sel[0] + 1 if sel else len(state["draft"]["steps"])
-        for offset, st in enumerate(new_steps):
-            state["draft"]["steps"].insert(insert_at + offset, st)
-        _refresh_steps_list()
-        steps_listbox.selection_set(insert_at + len(new_steps) - 1)
+        if step_inline_state["code"] == 0:
+            messagebox.showwarning("Razer Ornata V3 X", "Press a key first before clicking OK.")
+            return
+        edit_idx, code_val = step_inline_state["edit_idx"], step_inline_state["code"]
+        if edit_idx is None:
+            new_steps = [{"code": code_val, "pressed": True, "delay_ms": delay_val}, {"code": code_val, "pressed": False, "delay_ms": delay_val}]
+            sel = steps_listbox.curselection()
+            ins = sel[0] + 1 if sel else len(state["draft"]["steps"])
+            for off, st in enumerate(new_steps):
+                state["draft"]["steps"].insert(ins + off, st)
+            _close_inline_step()
+            _refresh_steps_list()
+            steps_listbox.selection_set(ins + 1)
+        else:
+            steps = state["draft"]["steps"]
+            oc, op = step_inline_state["old_code"], step_inline_state["old_pressed"]
+            steps[edit_idx] = {"code": code_val, "pressed": op, "delay_ms": delay_val}
+            if code_val != oc:
+                if op and edit_idx + 1 < len(steps) and steps[edit_idx + 1]["code"] == oc and not steps[edit_idx + 1]["pressed"]:
+                    steps[edit_idx + 1]["code"] = code_val
+                elif not op and edit_idx - 1 >= 0 and steps[edit_idx - 1]["code"] == oc and steps[edit_idx - 1]["pressed"]:
+                    steps[edit_idx - 1]["code"] = code_val
+            _close_inline_step()
+            _refresh_steps_list()
+            steps_listbox.selection_set(edit_idx)
 
+    step_inline_ok_btn.config(command=_commit_inline_step)
+    step_inline_cancel_btn.config(command=_close_inline_step)
+    def _add_step(): _open_inline_step(None)
     def _edit_step():
-        if not state["draft"]:
-            return
         sel = steps_listbox.curselection()
-        if not sel:
-            return
-        idx = sel[0]
-        steps = state["draft"]["steps"]
-        old_code = steps[idx]["code"]
-        old_pressed = steps[idx]["pressed"]
-        updated = _open_step_dialog(steps[idx])
-        if not updated:
-            return
-        new_step = updated[0]
-        steps[idx] = new_step
-        if new_step["code"] != old_code:
-            if old_pressed and idx + 1 < len(steps) and steps[idx + 1]["code"] == old_code and not steps[idx + 1]["pressed"]:
-                steps[idx + 1]["code"] = new_step["code"]
-            elif not old_pressed and idx - 1 >= 0 and steps[idx - 1]["code"] == old_code and steps[idx - 1]["pressed"]:
-                steps[idx - 1]["code"] = new_step["code"]
-        _refresh_steps_list()
-        steps_listbox.selection_set(idx)
+        if state["draft"] and sel:
+            _open_inline_step(sel[0])
 
     def _remove_step():
         if not state["draft"]:
@@ -584,64 +543,31 @@ def open_macros_manager(root, status_callback=None):
     down_step_btn.config(command=lambda: _move_step(1))
     steps_listbox.bind("<Double-Button-1>", lambda _e: _edit_step())
 
-    def _new_macro():
-        dlg = tk.Toplevel(window)
-        dlg.withdraw()
-        dlg.title("New Macro")
-        dlg.resizable(False, False)
-        dlg.transient(window)
-        dlg.grab_set()
-        from ornata_gui_utils import _style_and_scale_popup_editor
-        dlg.after(10, lambda d=dlg: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
+    def _close_inline_new_macro(_event=None):
+        new_macro_inline.pack_forget()
+        saved_row.pack(fill="x")
 
-        frm = tk.Frame(dlg, padx=18, pady=14)
-        frm.pack(fill="both", expand=True)
-
-        tk.Label(frm, text="Enter macro name:").pack(anchor="w", pady=(0, 6))
-        new_name_var = tk.StringVar()
-        entry = tk.Entry(frm, textvariable=new_name_var, width=26, bg="white")
-        entry.pack(fill="x", pady=(0, 12))
-        entry.focus_set()
-
-        result = {"name": None}
-
-        def _ok(_event=None):
-            val = new_name_var.get().strip()
-            if not val:
-                return
-            result["name"] = val
-            dlg.destroy()
-
-        entry.bind("<Return>", _ok)
-        dlg.bind("<Escape>", lambda _e: dlg.destroy())
-
-        btn_row = tk.Frame(frm)
-        btn_row.pack(anchor="e")
-        ok_b = tk.Button(btn_row, text="OK", width=8, command=_ok)
-        style_push_button(ok_b)
-        ok_b.pack(side="left", padx=(0, 6))
-        can_b = tk.Button(btn_row, text="Cancel", width=8, command=dlg.destroy)
-        style_push_button(can_b)
-        can_b.pack(side="left")
-
-        window.wait_window(dlg)
-        if not result["name"]:
+    def _commit_inline_new_macro(_event=None):
+        val = new_macro_name_var.get().strip()
+        if not val:
+            messagebox.showwarning("Razer Ornata V3 X", "Enter a macro name.")
             return
-
-        profile = save_macro(
-            {
-                "name": result["name"],
-                "trigger_code": 0,
-                "repeat": 1,
-                "delay_mode": "recorded",
-                "fixed_delay_ms": 50,
-                "start_delay_ms": 25,
-                "steps": [],
-            }
-        )
+        _close_inline_new_macro()
+        profile = save_macro({"name": val, "trigger_code": 0, "repeat": 1, "delay_mode": "recorded", "fixed_delay_ms": 50, "start_delay_ms": 25, "steps": []})
         _reload_macro_list(profile["name"])
         if callable(status_callback):
             status_callback()
+
+    def _new_macro():
+        new_macro_name_var.set("")
+        saved_row.pack_forget()
+        new_macro_inline.pack(fill="x")
+        new_macro_entry.focus_set()
+
+    new_macro_entry.bind("<Return>", _commit_inline_new_macro)
+    new_macro_entry.bind("<Escape>", _close_inline_new_macro)
+    create_macro_ok_btn.config(command=_commit_inline_new_macro)
+    create_macro_cancel_btn.config(command=_close_inline_new_macro)
 
     def _save_current():
         if not state["draft"]:
