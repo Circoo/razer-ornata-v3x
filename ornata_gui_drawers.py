@@ -25,7 +25,7 @@ def is_drawer_open(root, side):
 def get_open_drawers_width(root, mult=1.0):
     drawers = getattr(root, "_drawers", None) or {}
     from ornata_gui_theme import BASE_HEIGHT, is_compact_mode
-    from ornata_gui_window_manager import get_window_size
+    from ornata_gui_window_manager import _outer_xy, get_window_size
     is_c = is_compact_mode()
     return sum(
         get_window_size(root, drawers[s]["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)[0]
@@ -62,13 +62,13 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
     root.update_idletasks()
     cur_w = root.winfo_width()
     cur_h = root.winfo_height()
-    cur_x = root.winfo_x()
-    cur_y = root.winfo_y()
+    cur_x, cur_y = _outer_xy(root)
     drawer_w = outer.winfo_width()
     target_w = max(1, cur_w - drawer_w)
 
     # Hide content immediately so closing slides a clean blank canvas without squishing buttons
     content.pack_forget()
+    entry["sep"].pack_forget()
     _set_root_resize_lock(root, True)
     root.minsize(1, 1)
     root.maxsize(10000, 10000)
@@ -76,7 +76,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
     def _finish_close():
         if outer.winfo_exists():
             outer.pack_forget()
-        new_x = (cur_x + (cur_w - target_w)) if side == "left" else cur_x
+        new_x = (cur_x + drawer_w) if side == "left" else cur_x
         root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
         root.minsize(target_w, cur_h)
         root.maxsize(target_w, cur_h)
@@ -96,7 +96,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
         ease = 1.0 - ((1.0 - idx[0] / float(steps)) ** 3)
         dw_now = max(2, int(round(drawer_w * (1.0 - ease))))
         w_now = target_w + dw_now
-        x_now = (cur_x + (cur_w - w_now)) if side == "left" else cur_x
+        x_now = (cur_x + (drawer_w - dw_now)) if side == "left" else cur_x
         if outer.winfo_exists():
             outer.configure(width=dw_now)
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
@@ -117,7 +117,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         return None
 
     from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
-    from ornata_gui_window_manager import get_window_size
+    from ornata_gui_window_manager import _outer_xy, get_window_size
     is_c = is_compact_mode()
     mult = 0.72 if is_c else float(getattr(root, "_normal_scale_mult", 1.0))
     drawer_w, _ = get_window_size(root, base_width, BASE_HEIGHT, compact=is_c, normal_mult=mult)
@@ -125,8 +125,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     root.update_idletasks()
     start_w = root.winfo_width()
     cur_h = root.winfo_height()
-    start_x = root.winfo_x()
-    cur_y = root.winfo_y()
+    start_x, cur_y = _outer_xy(root)
 
     _set_root_resize_lock(root, True)
 
@@ -138,12 +137,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         sep.pack_propagate(False)
         content = tk.Frame(outer, bd=0, highlightthickness=0)
 
-        if side == "left":
-            sep.pack(side="right", fill="y", pady=8)
-        else:
-            sep.pack(side="left", fill="y", pady=8)
-
-        entry = {"outer": outer, "content": content, "btn": toggle_btn, "base_width": base_width, "cleanup": None, "shown": False, "animating": True}
+        entry = {"outer": outer, "sep": sep, "content": content, "btn": toggle_btn, "base_width": base_width, "cleanup": None, "shown": False, "animating": True}
         root._drawers[side] = entry
 
         cleanup_fn = build_fn(content, lambda: close_slide_drawer(root, side, animate=True))
@@ -154,6 +148,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         entry["btn"] = toggle_btn
         entry["animating"] = True
         content.pack_forget()
+        entry["sep"].pack_forget()
         outer.configure(width=2, height=cur_h)
 
     tier = load_ui_scale_name()
@@ -200,7 +195,12 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
             final_x = (start_x - drawer_w) if side == "left" else start_x
             root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
             # Snap full drawer content into view instantly once the blank slide finishes
-            content.pack(side=("left" if side == "left" else "right"), fill="both", expand=True)
+            if side == "left":
+                entry["sep"].pack(side="right", fill="y", pady=8)
+                content.pack(side="left", fill="both", expand=True)
+            else:
+                entry["sep"].pack(side="left", fill="y", pady=8)
+                content.pack(side="right", fill="both", expand=True)
             entry["shown"] = True
             entry["animating"] = False
             root.minsize(target_w, cur_h)
@@ -213,7 +213,7 @@ def rescale_open_drawers(root, mult=1.0):
     """Keep open left/right drawers scaled in lockstep with Main when GUI scale changes."""
     drawers = getattr(root, "_drawers", None) or {}
     from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
-    from ornata_gui_window_manager import get_window_size
+    from ornata_gui_window_manager import _outer_xy, get_window_size
     from ornata_gui_footer import apply_footer_layout
     is_c = is_compact_mode()
     tier = load_ui_scale_name()
