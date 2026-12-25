@@ -239,9 +239,9 @@ def open_custom_effects(
             saved_custom_effects["palette_custom_only"] = bool(palette_custom_only_var.get())
             saved_custom_effects["wow_custom_only"] = bool(wow_custom_only_var.get())
             save_custom_effects_state(saved_custom_effects)
-        if getattr(root, "_gui_skin_mode", "No Skin") == "WoW Theme":
+        if getattr(root, "_theme_skin_enabled", False):
             from ornata_gui_skin import apply_gui_skin
-            apply_gui_skin(root, "WoW Theme")
+            apply_gui_skin(root, True)
             update_effect_list()
             effect_changed()
 

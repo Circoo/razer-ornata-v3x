@@ -754,25 +754,26 @@ def build_gui(
         command=_on_gui_size_selected
     )
 
-    from ornata_gui_skin import apply_gui_skin, load_gui_skin_mode, save_gui_skin_mode
+    from ornata_gui_skin import apply_gui_skin, load_theme_skin_enabled, save_theme_skin_enabled
     from ornata_gui_theme import create_right_checkbox
-    wow_skin_var = tk.BooleanVar(master=root, value=(load_gui_skin_mode() == "WoW Theme"))
+    wow_skin_var = tk.BooleanVar(master=root, value=load_theme_skin_enabled())
     root.wow_skin_var = wow_skin_var
 
     def _on_wow_skin_toggled():
         if getattr(root, "_gui_locked", False):
-            wow_skin_var.set(getattr(root, "_gui_skin_mode", "No Skin") == "WoW Theme")
+            wow_skin_var.set(getattr(root, "_theme_skin_enabled", False))
             return
-        mode_lbl = "WoW Theme" if wow_skin_var.get() else "No Skin"
-        save_gui_skin_mode(mode_lbl)
-        apply_gui_skin(root, mode_lbl)
+        en = bool(wow_skin_var.get())
+        save_theme_skin_enabled(en)
+        apply_gui_skin(root, en)
+        mode_lbl = "Theme Skin" if en else "No Skin"
         from ornata_gui_status import set_status
         import time
         set_status(f"GUI Skin: {mode_lbl}", root, force=True)
         root._status_lock_until = time.monotonic() + 0.25
 
-    _skin_secs = [("Use WoW Theme Skin", "- OFF (default): Keeps standard light system colors.\n- ON: Skins Main, Custom Effects, and Macros using the 5 colors of the active WoW Theme (including default grayscale themes).")]
-    _skin_row, _, _ = create_right_checkbox(lock_tip_pair, "Use WoW Theme Skin", wow_skin_var, command=_on_wow_skin_toggled, info_sections=_skin_secs)
+    _skin_secs = [("Use Theme Skin", "- OFF (default): Keeps standard light system colors.\n- ON: Skins Main, Custom Effects, and Macros using the 5 colors of the active WoW Theme (including default grayscale themes).")]
+    _skin_row, _, _ = create_right_checkbox(lock_tip_pair, "Use Theme Skin", wow_skin_var, command=_on_wow_skin_toggled, info_sections=_skin_secs)
     _skin_row.pack(side="top", anchor="e", pady=(4, 0))
 
     from ornata_gui_theme import create_right_checkbox
