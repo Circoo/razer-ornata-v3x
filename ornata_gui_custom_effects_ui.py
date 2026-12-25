@@ -260,7 +260,8 @@ def open_custom_effects(
             ]
 
         elif generator == "Palette":
-            all_pals = get_palette_names()
+            from ornata_gui_presets import sort_custom_first
+            all_pals = sort_custom_first(get_palette_names(), lambda n: n not in BUILTIN_PALETTES)
             if palette_custom_only_var.get():
                 custom_pals = [n for n in all_pals if n not in BUILTIN_PALETTES]
                 values = custom_pals if custom_pals else all_pals
@@ -275,7 +276,8 @@ def open_custom_effects(
             ]
 
         elif generator == "Wow":
-            all_wows = get_wow_theme_names()
+            from ornata_gui_presets import sort_custom_first
+            all_wows = sort_custom_first(get_wow_theme_names(), lambda n: n not in BUILTIN_WOW_THEMES)
             if wow_custom_only_var.get():
                 custom_wows = [n for n in all_wows if n not in BUILTIN_WOW_THEMES]
                 values = custom_wows if custom_wows else all_wows
@@ -1433,6 +1435,14 @@ def open_custom_effects(
         remove_palette_button.pack_forget()
         wow_theme_button_frame.pack_forget()
         palette_button_frame.pack_forget()
+        from ornata_gui_presets import style_preset_widget
+        _cur_eff_name = effect_var.get()
+        if generator_var.get() == "Palette":
+            style_preset_widget(effect_combo, bool(_cur_eff_name and _cur_eff_name not in BUILTIN_PALETTES))
+        elif generator_var.get() == "Wow":
+            style_preset_widget(effect_combo, bool(_cur_eff_name and _cur_eff_name not in BUILTIN_WOW_THEMES))
+        else:
+            style_preset_widget(effect_combo, True)
         if generator_var.get() == "Palette":
             effect_custom_only_lbl.config(text="Show only added palettes")
             effect_custom_only_var.set(bool(palette_custom_only_var.get()))

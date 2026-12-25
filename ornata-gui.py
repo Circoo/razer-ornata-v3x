@@ -878,11 +878,11 @@ def choose_color():
         if only_custom_var.get():
             pool = [n for n in pool if n.casefold() in custom_set]
 
+        from ornata_gui_presets import style_preset_widget
         listbox.delete(0, tk.END)
         for idx, item in enumerate(pool):
             listbox.insert(tk.END, item)
-            if item.casefold() not in custom_set:
-                listbox.itemconfig(idx, fg="#666666")
+            style_preset_widget(listbox, item.casefold() in custom_set, index=idx)
 
         target_key = (select_target or "").strip().casefold()
         if target_key:
