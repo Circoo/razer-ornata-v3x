@@ -25,8 +25,15 @@ def _sync_drawer_buttons(root):
             continue
         b = e.get("btn")
         if b is not None and b.winfo_exists():
+            latched = bool(e.get("shown"))
             try:
-                b.configure(relief=("sunken" if e.get("shown") else "raised"))
+                b.configure(
+                    relief=("sunken" if latched else "raised"),
+                    bg=("#444444" if latched else "#e1e1e1"),
+                    fg=("#ffffff" if latched else "#000000"),
+                    activebackground=("#333333" if latched else "#d5d5d5"),
+                    activeforeground=("#ffffff" if latched else "#000000"),
+                )
             except Exception:
                 pass
 
@@ -57,7 +64,6 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
 
     if not entry.get("shown"):
         _sync_drawer_buttons(root)
-    root.after(15, lambda: _sync_drawer_buttons(root))
         if on_closed:
             on_closed()
         return
