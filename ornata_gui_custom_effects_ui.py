@@ -433,9 +433,12 @@ def open_custom_effects(
     window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, info_frame, wow_theme_button_frame, palette_button_frame]
 
     def palette_saved(name):
-        update_effect_list()
-        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         effect_var.set(name)
+        update_effect_list()
+        effect_var.set(name)
+        remove_palette_button.config(state="normal" if name else "disabled")
+        edit_palette_button.config(state="normal" if name else "disabled")
+        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         build_settings()
         apply_current_effect()
 
@@ -1812,6 +1815,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
         if color[1]:
             colors[index] = color[1].lower()
             rebuild_colors()
+            if _is_inl_pal and getattr(parent, "_ce_auto_apply_var", None) and parent._ce_auto_apply_var.get() and callable(getattr(parent, "_ce_preview_apply", None)):
+                parent._ce_preview_apply()
 
     def remove_editor_color(index):
         if len(colors) <= 1:
@@ -1824,6 +1829,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
         del colors[index]
         rebuild_colors()
+        if _is_inl_pal and getattr(parent, "_ce_auto_apply_var", None) and parent._ce_auto_apply_var.get() and callable(getattr(parent, "_ce_preview_apply", None)):
+            parent._ce_preview_apply()
 
     def add_editor_color():
         if len(colors) >= 10:
@@ -1836,6 +1843,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
         colors.append("#ffffff")
         rebuild_colors()
+        if _is_inl_pal and getattr(parent, "_ce_auto_apply_var", None) and parent._ce_auto_apply_var.get() and callable(getattr(parent, "_ce_preview_apply", None)):
+            parent._ce_preview_apply()
 
     def save_editor():
         palette_name = name_var.get().strip()
