@@ -103,13 +103,27 @@ def _install_messagebox_hooks(root):
         return res
     _mb.askokcancel = _wrapped_okcancel
 
+    def _format_alert(kind, a, kw):
+        title = str(kw.get("title") if "title" in kw else (a[0] if len(a) >= 1 else "")).strip()
+        msg = str(kw.get("message") if "message" in kw else (a[1] if len(a) >= 2 else title)).strip()
+        clean = " ".join(part.strip() for part in msg.splitlines() if part.strip())
+        if not clean:
+            clean = title or "Notice"
+        prefix = "Error" if kind == "showerror" else ("Warning" if kind == "showwarning" else "Info")
+        if title and title not in ("Razer Ornata V3 X", prefix) and not clean.startswith(title):
+            return f"{prefix} ({title}): {clean}"
+        return f"{prefix}: {clean}"
+
     for _fn_name in ("showinfo", "showwarning", "showerror"):
-        _orig_fn = getattr(_mb, _fn_name)
-        def _make_wrap(fn):
+        def _make_inline_alert(kind):
             def _wrapped(*a, **kw):
-                res = fn(*a, **kw)
-                root._status_lock_until = time.monotonic() + 0.5
-                set_status("Clicked: OK", root, force=True)
-                return res
+                target = root if root is not None else _ACTIVE_ROOT
+                text = _format_alert(kind, a, kw)
+                if target is not None:
+                    target._status_lock_until = time.monotonic() + 2.5
+                set_status(text, target, force=True)
+                return "ok"
             return _wrapped
-        setattr(_mb, _fn_name, _make_wrap(_orig_fn))
+        setattr(_mb, _fn_name, _make_inline_alert(_fn_name))
+
+_install_messagebox_hooks(None)
