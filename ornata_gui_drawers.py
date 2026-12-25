@@ -57,6 +57,7 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
 
     if not entry.get("shown"):
         _sync_drawer_buttons(root)
+    root.after(15, lambda: _sync_drawer_buttons(root))
         if on_closed:
             on_closed()
         return
@@ -73,6 +74,7 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
     _set_root_resize_lock(root, True)
     entry["shown"] = False
     _sync_drawer_buttons(root)
+    root.after(15, lambda: _sync_drawer_buttons(root))
     outer.pack_forget()
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
@@ -149,6 +151,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     outer.pack(**pack_kw)
     entry["shown"] = True
     _sync_drawer_buttons(root)
+    root.after(15, lambda: _sync_drawer_buttons(root))
 
     root.after(60, lambda: _set_root_resize_lock(root, False, final_size=(target_w, cur_h)))
     return content
