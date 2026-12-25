@@ -677,8 +677,8 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
-        _reload_macro_list()
-        _poll_status()
-        return _close_window
+    _reload_macro_list()
+    _poll_status()
+    return _close_window
 
     return toggle_slide_drawer(root, "right", _build_mac_drawer, MACROS_BASE_WIDTH, toggle_btn=mac_btn)

@@ -76,7 +76,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
         _finish_close()
         return
 
-    steps = 5
+    steps = 6
     step_idx = [0]
     def _tick():
         step_idx[0] += 1
@@ -89,7 +89,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
             outer.configure(width=dw_now)
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
         if step_idx[0] < steps:
-            root.after(16, _tick)
+            root.after(12, _tick)
         else:
             _finish_close()
     _tick()
@@ -126,10 +126,10 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 
     if side == "left":
         sep.pack(side="right", fill="y", pady=8)
-        content.pack(side="left", fill="both", expand=True)
+        content.place(x=0, y=0, width=max(10, drawer_w - 2), height=cur_h)
     else:
         sep.pack(side="left", fill="y", pady=8)
-        content.pack(side="right", fill="both", expand=True)
+        content.place(x=2, y=0, width=max(10, drawer_w - 2), height=cur_h)
 
     packed_kids = [c for c in root.winfo_children() if c is not outer and c.winfo_manager() == "pack"]
     pack_kw = {"side": side, "fill": "y"}
@@ -159,7 +159,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     apply_footer_layout(content, mult)
 
     target_w = start_w + drawer_w
-    steps = 5
+    steps = 6
     step_idx = [0]
     def _tick():
         if not outer.winfo_exists():
@@ -173,7 +173,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         outer.configure(width=dw_now)
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
         if step_idx[0] < steps:
-            root.after(16, _tick)
+            root.after(12, _tick)
         else:
             outer.configure(width=drawer_w)
             final_x = (start_x - drawer_w) if side == "left" else start_x
@@ -200,6 +200,7 @@ def rescale_open_drawers(root, mult=1.0):
         dw, dh = get_window_size(root, entry["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)
         entry["outer"].configure(width=dw, height=dh)
         content = entry["content"]
+        content.place_configure(width=max(10, dw - 2), height=dh)
         apply_ui_scale_fonts(content, tier)
         apply_dynamic_scale_factor(content, 0.68 if is_c else getattr(root, "_font_scale_mult", 1.0))
         apply_even_padding(content, tier)
