@@ -413,10 +413,64 @@ def open_custom_effects(
         apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
 
     def add_wow_theme():
-        open_add_theme_dialog(
-            window,
-            on_saved=wow_theme_saved
-        )
+        for child in wow_theme_button_frame.winfo_children():
+            child.pack_forget()
+
+        create_wrap = tk.Frame(wow_theme_button_frame)
+        create_wrap.pack(fill="x")
+        tk.Label(create_wrap, text="New theme name:", anchor="w").pack(fill="x", pady=(0, 4))
+        new_wow_var = tk.StringVar()
+        new_wow_entry = tk.Entry(create_wrap, textvariable=new_wow_var, bg="white")
+        new_wow_entry.pack(fill="x", pady=(0, 6))
+
+        btn_row = tk.Frame(create_wrap)
+        btn_row.pack(fill="x")
+
+        def _restore_wow_buttons(_ev=None):
+            try:
+                create_wrap.destroy()
+            except Exception:
+                pass
+            add_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(0, 2))
+            edit_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(2, 2))
+            remove_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(2, 0))
+
+        def _commit_new_wow(_ev=None):
+            val = new_wow_var.get().strip()
+            if not val:
+                from ornata_gui_status import set_status
+                set_status("Enter a WoW theme name.", root, force=True)
+                return
+            from ornata_gui_wow_themes import get_wow_theme_names, save_wow_theme
+            if val in get_wow_theme_names():
+                from ornata_gui_status import set_status
+                set_status(f"WoW theme '{val}' already exists.", root, force=True)
+                return
+            starter_colors = {
+                "primary": "#ffffff",
+                "secondary": "#ffffff",
+                "accent1": "#ffffff",
+                "accent2": "#ffffff",
+                "ambient": "#ffffff",
+            }
+            if not save_wow_theme(val, starter_colors):
+                from ornata_gui_status import set_status
+                set_status(f"Unable to create WoW theme '{val}'.", root, force=True)
+                return
+            _restore_wow_buttons()
+            wow_theme_saved(val)
+            open_edit_theme_dialog(window, val, on_saved=wow_theme_saved)
+
+        ok_b = tk.Button(btn_row, text="Create", command=_commit_new_wow)
+        style_push_button(ok_b)
+        ok_b.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        can_b = tk.Button(btn_row, text="Cancel", command=_restore_wow_buttons)
+        style_push_button(can_b)
+        can_b.pack(side="left", fill="x", expand=True)
+
+        new_wow_entry.bind("<Return>", _commit_new_wow)
+        new_wow_entry.bind("<Escape>", _restore_wow_buttons)
+        new_wow_entry.focus_set()
 
     def edit_wow_theme():
         open_edit_theme_dialog(
