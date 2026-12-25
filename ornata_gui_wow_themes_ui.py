@@ -277,8 +277,11 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         value=theme_name
     )
 
-    _e = tk.Entry(name_box, textvariable=name_var, width=30, state="readonly")
-    pack_section_control(_e)
+    from ornata_gui_custom_effects_ui import BUILTIN_WOW_THEMES
+    is_builtin_wow = bool(theme_name in BUILTIN_WOW_THEMES)
+    name_entry = tk.Entry(name_box, textvariable=name_var, width=30, state=("disabled" if is_builtin_wow else "normal"))
+    name_entry._allow_lowercase = True
+    pack_section_control(name_entry)
 
     theme_colors = theme["colors"]
 
@@ -598,6 +601,16 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             for role in COLOR_ROLES
         }
 
+        from ornata_gui_wow_themes import get_wow_theme_names
+        created_from_builtin = False
+        if is_builtin_wow and edited_name == theme_name:
+            created_from_builtin = True
+            edited_name = f"{theme_name} (Custom)"
+            idx = 2
+            while edited_name in get_wow_theme_names():
+                edited_name = f"{theme_name} (Custom {idx})"
+                idx += 1
+
         if not (__import__('ornata_gui_audio').invalidate_target_cache() or save_wow_theme(
             edited_name,
             colors,
@@ -615,22 +628,17 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             )
             return
 
-        from ornata_gui_custom_effects_ui import BUILTIN_WOW_THEMES
-        from ornata_gui_wow_themes import get_wow_theme_names
-        if theme_name in BUILTIN_WOW_THEMES and edited_name == theme_name:
-            edited_name = f"{theme_name} (Custom)"
-            idx = 2
-            while edited_name in get_wow_theme_names():
-                edited_name = f"{theme_name} (Custom {idx})"
-                idx += 1
-        elif edited_name != theme_name and theme_name not in BUILTIN_WOW_THEMES:
+        if edited_name != theme_name and not is_builtin_wow:
             remove_wow_theme(theme_name)
 
-        if close:
+        if close or created_from_builtin:
             window.destroy()
 
         if on_saved is not None:
             on_saved(edited_name)
+
+        if created_from_builtin:
+            open_edit_theme_dialog(parent, edited_name, on_saved=on_saved)
 
     apply_button = tk.Button(
         button_frame,
@@ -647,9 +655,11 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
 
     style_push_button(apply_button)
 
+    if is_builtin_wow:
+        apply_button.pack_forget()
     save_button = tk.Button(
         button_frame,
-        text="Save",
+        text=("Create Custom" if is_builtin_wow else "Save"),
         command=lambda: save(True)
     )
 
