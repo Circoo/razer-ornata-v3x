@@ -68,6 +68,7 @@ def mount_inline_section(host_frame, replace_widgets, before_widget=None, parent
                 try:
                     if w.winfo_exists():
                         pinfo.pop("in", None)
+                        pinfo.pop("after", None)
                         if before_widget is not None and before_widget.winfo_exists():
                             pinfo["before"] = before_widget
                         w.pack(**pinfo)
