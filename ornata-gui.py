@@ -980,10 +980,10 @@ def choose_color():
     name_var.trace_add("write", _sync_rem_state)
     _sync_rem_state()
 
-    action_row = tk.Frame(outer)
-    action_row.pack(fill="x", pady=(4, 0))
-    action_row.columnconfigure(0, weight=1)
-    action_row.columnconfigure(1, weight=1)
+    action_row = tk.Frame(sec)
+    action_row.pack(fill="x", pady=(2, 2))
+    for _c in (0, 1):
+        action_row.columnconfigure(_c, weight=1, uniform="dlg_mgr")
 
     def _apply_selected(close_after=False):
         chosen_name = name_var.get().strip()
@@ -1009,6 +1009,9 @@ def choose_color():
     style_push_button(close_btn)
     close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
+    sec_div = tk.Frame(outer, height=2, bd=1, relief="sunken", bg="#b8b8b8")
+    sec_div.pack_propagate(False)
+    sec_div.pack(fill="x", pady=(6, 4))
     root.bind("<Escape>", lambda _e: dlg.destroy() if dlg.winfo_exists() else None, add="+")
     _reload_list(select_target=color_entry.get().strip())
     _sync_swatch()
