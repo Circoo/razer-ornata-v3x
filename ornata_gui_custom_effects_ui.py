@@ -1972,10 +1972,10 @@ def open_palette_editor(parent, name=None, on_saved=None):
         if editing and palette_name != name:
             remove_palette_file(name)
 
+        editor.destroy()
+
         if on_saved is not None:
             on_saved(palette_name)
-
-        editor.destroy()
 
     rebuild_colors()
 
