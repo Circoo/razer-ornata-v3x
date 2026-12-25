@@ -19,11 +19,16 @@ def _ensure_drawer_host(root):
         def _sync_attached(_ev=None):
             entry = root._drawers.get("left")
             if entry and entry.get("shown") and entry["outer"].winfo_exists():
+                from ornata_gui_window_manager import _outer_xy
                 cx, cy = root.winfo_rootx(), root.winfo_rooty()
+                _, ry = _outer_xy(root)
+                tb_h = max(0, cy - ry)
                 dw = entry["dw"]
-                dh = root.winfo_height()
+                dh = root.winfo_height() + tb_h
+                if entry.get("tb_bar") is not None and entry["tb_bar"].winfo_exists():
+                    entry["tb_bar"].configure(height=tb_h)
                 if root.state() == "normal":
-                    entry["outer"].geometry(f"{dw}x{dh}+{cx - dw}+{cy}")
+                    entry["outer"].geometry(f"{dw}x{dh}+{cx - dw}+{ry}")
         root.bind("<Configure>", _sync_attached, add="+")
         root.bind("<Unmap>", lambda _e: root._drawers["left"]["outer"].withdraw() if (root._drawers.get("left") and root._drawers["left"]["outer"].winfo_exists()) else None, add="+")
         root.bind("<Map>", lambda _e: (root._drawers["left"]["outer"].deiconify(), _sync_attached()) if (root._drawers.get("left") and root._drawers["left"].get("shown") and root._drawers["left"]["outer"].winfo_exists()) else None, add="+")
@@ -124,11 +129,17 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 
     entry = root._drawers.get(side)
     if entry is None or not entry["outer"].winfo_exists():
+        tb_bar = None
         if side == "left":
             outer = tk.Toplevel(root)
             outer.withdraw()
             outer.overrideredirect(True)
             outer.transient(root)
+            tb_h = max(0, root.winfo_rooty() - start_y)
+            tb_bar = tk.Frame(outer, height=tb_h, bg="#ffffff", bd=0, highlightthickness=0)
+            tb_bar.pack_propagate(False)
+            tb_bar.pack(side="top", fill="x")
+            tk.Frame(tb_bar, height=1, bg="#e5e5e5", bd=0).pack(side="bottom", fill="x")
         else:
             outer = tk.Frame(root, width=drawer_w, height=cur_h, bd=0, highlightthickness=0)
             outer.pack_propagate(False)
@@ -138,13 +149,13 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         content = tk.Frame(outer, bd=0, highlightthickness=0)
 
         if side == "left":
-            sep.pack(side="right", fill="y", pady=8)
+            sep.pack(side="right", fill="y", pady=(0, 8))
             content.pack(side="left", fill="both", expand=True)
         else:
             sep.pack(side="left", fill="y", pady=8)
             content.pack(side="right", fill="both", expand=True)
 
-        entry = {"outer": outer, "sep": sep, "content": content, "btn": toggle_btn, "base_width": base_width, "dw": drawer_w, "dh": cur_h, "cleanup": None, "shown": False}
+        entry = {"outer": outer, "sep": sep, "content": content, "tb_bar": tb_bar, "btn": toggle_btn, "base_width": base_width, "dw": drawer_w, "dh": cur_h, "cleanup": None, "shown": False}
         root._drawers[side] = entry
 
         cleanup_fn = build_fn(content, lambda: close_slide_drawer(root, side, animate=False))
@@ -176,7 +187,11 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     if side == "left":
         outer.update_idletasks()
         cx, cy = root.winfo_rootx(), root.winfo_rooty()
-        outer.geometry(f"{drawer_w}x{cur_h}+{cx - drawer_w}+{cy}")
+        _, ry = _outer_xy(root)
+        tb_h = max(0, cy - ry)
+        if entry.get("tb_bar") is not None and entry["tb_bar"].winfo_exists():
+            entry["tb_bar"].configure(height=tb_h)
+        outer.geometry(f"{drawer_w}x{cur_h + tb_h}+{cx - drawer_w}+{ry}")
         outer.deiconify()
         entry["shown"] = True
         _sync_drawer_buttons(root)
@@ -222,7 +237,12 @@ def rescale_open_drawers(root, mult=1.0):
             apply_footer_layout(ch, mult)
         apply_footer_layout(content, mult)
         if side == "left":
-            entry["outer"].geometry(f"{dw}x{dh}+{root.winfo_rootx() - dw}+{root.winfo_rooty()}")
+            cx, cy = root.winfo_rootx(), root.winfo_rooty()
+            _, ry = _outer_xy(root)
+            tb_h = max(0, cy - ry)
+            if entry.get("tb_bar") is not None and entry["tb_bar"].winfo_exists():
+                entry["tb_bar"].configure(height=tb_h)
+            entry["outer"].geometry(f"{dw}x{dh + tb_h}+{cx - dw}+{ry}")
         else:
             entry["outer"].configure(width=dw, height=dh)
     extra_r = get_open_drawers_width(root, mult)
