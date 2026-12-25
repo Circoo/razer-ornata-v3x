@@ -937,29 +937,14 @@ def build_gui(
     root._sync_size_bar_lock = _sync_size_bar_lock
     _sync_size_bar_lock(bool(_init_locked))
 
-    bottom_frame = tk.Frame(root)
-
-    status_row.pack(
-        side="bottom",
-        fill="x",
-        padx=14,
-        pady=(2, 6 if _tier == "Very Small" else 20)
-    )
-
-    bottom_frame.pack(
-        side="bottom",
-        fill="x",
-        padx=14,
-        pady=(4, 4)
-    )
-
-    main_footer_sep = tk.Frame(root, height=2, bd=1, relief="sunken", bg="#b8b8b8")
-    main_footer_sep.pack_propagate(False)
-    main_footer_sep.pack(
-        side="bottom",
-        fill="x",
-        padx=14,
-        pady=(6, 4)
+    from ornata_gui_ui import create_window_footer
+    _main_specs = [("custom_effects", "Custom Effects..."), ("macros", "Macros...")] + ([] if sys.platform == "win32" else [("minimize", "Minimize")]) + [("exit", "Exit")]
+    main_footer_sep, bottom_frame, _main_btns, status_row = create_window_footer(
+        root,
+        _main_specs,
+        status_row=status_row,
+        padx=(8 if _tier == "Very Small" else 14),
+        tier=_tier,
     )
     root._main_inline_anchor = main_footer_sep
 
@@ -1077,44 +1062,12 @@ def build_gui(
 
 
 
-    bottom_button_frame = tk.Frame(bottom_frame)
-
-    bottom_button_frame.pack(
-        fill="x",
-        pady=(0, 0)
-    )
-    _bot_cols = (0, 1, 2) if sys.platform == "win32" else (0, 1, 2, 3)
-    for _col in _bot_cols:
-        bottom_button_frame.columnconfigure(_col, weight=1)
-
-    custom_effects_button = tk.Button(
-        bottom_button_frame,
-        text="Custom Effects...",
-        padx=(2 if _tier == "Very Small" else 10),
-        pady=(2 if _tier == "Very Small" else 2),
-        command=open_custom_effects
-    )
-
-    style_push_button(custom_effects_button)
-
-    custom_effects_button.grid(row=0, column=0, sticky="ew", padx=(0, 4))
-
-
-    macros_button = tk.Button(
-        bottom_button_frame,
-        text="Macros...",
-        padx=(2 if _tier == "Very Small" else 10),
-        pady=2,
-        command=open_macros
-    )
-
-    style_push_button(macros_button)
-
-    macros_button.grid(row=0, column=1, sticky="ew", padx=4)
-
-
-    minimize_button = None
-    if sys.platform != "win32":
+    custom_effects_button = _main_btns["custom_effects"]
+    custom_effects_button.config(command=open_custom_effects)
+    macros_button = _main_btns["macros"]
+    macros_button.config(command=open_macros)
+    minimize_button = _main_btns.get("minimize")
+    if minimize_button is not None:
         def _minimize_gui_unix():
             for child in list(root.winfo_children()):
                 if isinstance(child, tk.Toplevel) and child.winfo_exists():
@@ -1123,28 +1076,9 @@ def build_gui(
                     except Exception:
                         pass
             root.iconify()
-
-        minimize_button = tk.Button(
-            bottom_button_frame,
-            text="Minimize",
-            padx=(2 if _tier == "Very Small" else 10),
-            pady=4,
-            command=_minimize_gui_unix,
-        )
-        style_push_button(minimize_button)
-        minimize_button.grid(row=0, column=2, sticky="ew", padx=4)
-
-    exit_button = tk.Button(
-        bottom_button_frame,
-        text="Exit",
-        padx=(2 if _tier == "Very Small" else 10),
-        pady=4,
-        command=exit_gui
-    )
-
-    style_push_button(exit_button)
-
-    exit_button.grid(row=0, column=(2 if sys.platform == "win32" else 3), sticky="ew", padx=(4, 0))
+        minimize_button.config(command=_minimize_gui_unix)
+    exit_button = _main_btns["exit"]
+    exit_button.config(command=exit_gui)
     root._layout_refs.update({"custom_effects_button": custom_effects_button, "macros_button": macros_button, "minimize_button": minimize_button, "exit_button": exit_button})
 
 
