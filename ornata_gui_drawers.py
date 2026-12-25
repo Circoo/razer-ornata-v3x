@@ -22,6 +22,17 @@ def is_drawer_open(root, side):
     entry = drawers.get(side)
     return bool(entry and entry["outer"].winfo_exists())
 
+def get_open_drawers_width(root, mult=1.0):
+    drawers = getattr(root, "_drawers", None) or {}
+    from ornata_gui_theme import BASE_HEIGHT, is_compact_mode
+    from ornata_gui_window_manager import get_window_size
+    is_c = is_compact_mode()
+    return sum(
+        get_window_size(root, drawers[s]["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)[0]
+        for s in ("left", "right")
+        if drawers.get(s) and drawers[s]["outer"].winfo_exists()
+    )
+
 def close_slide_drawer(root, side, animate=False, on_closed=None):
     _ensure_drawer_host(root)
     entry = root._drawers.get(side)
@@ -52,23 +63,32 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
     target_w = max(260, cur_w - drawer_w)
 
     _set_root_resize_lock(root, True)
-    try:
-        if callable(entry.get("cleanup")):
-            entry["cleanup"]()
-        if outer.winfo_exists():
-            outer.destroy()
-    except Exception:
-        pass
-    root._drawers[side] = None
-
-    new_x = (cur_x + (cur_w - target_w)) if side == "left" else cur_x
-    root.minsize(target_w, cur_h)
-    root.maxsize(target_w, cur_h)
-    root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
-    root.update_idletasks()
-    _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
-    if on_closed:
-        on_closed()
+    root.minsize(1, 1)
+    root.maxsize(10000, 10000)
+    steps, idx = 12, [0]
+    def _ctick():
+        idx[0] += 1
+        ease = 1.0 - ((1.0 - idx[0] / float(steps)) ** 3)
+        dw_now = max(2, int(round(drawer_w * (1.0 - ease))))
+        w_now = target_w + dw_now
+        x_now = (cur_x + (cur_w - w_now)) if side == "left" else cur_x
+        if outer.winfo_exists(): outer.configure(width=dw_now)
+        root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
+        if idx[0] < steps:
+            root.after(15, _ctick)
+        else:
+            try:
+                if callable(entry.get("cleanup")): entry["cleanup"]()
+                if outer.winfo_exists(): outer.destroy()
+            except Exception: pass
+            root._drawers[side] = None
+            new_x = (cur_x + (cur_w - target_w)) if side == "left" else cur_x
+            root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
+            root.minsize(target_w, cur_h)
+            root.maxsize(target_w, cur_h)
+            _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
+            if on_closed: on_closed()
+    _ctick()
 
 def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     """Build and lay out a left or right attached drawer first, then reveal atomically."""
@@ -100,10 +120,10 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 
     if side == "left":
         sep.pack(side="right", fill="y", pady=8)
-        content.pack(side="left", fill="both", expand=True)
+        content.place(x=0, y=0, width=max(10, drawer_w - 2), height=cur_h)
     else:
         sep.pack(side="left", fill="y", pady=8)
-        content.pack(side="right", fill="both", expand=True)
+        content.place(x=2, y=0, width=max(10, drawer_w - 2), height=cur_h)
 
     entry = {"outer": outer, "content": content, "btn": toggle_btn, "base_width": base_width, "cleanup": None, "closing": False}
     root._drawers[side] = entry
@@ -134,13 +154,30 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         pack_kw["before"] = packed_kids[0]
     outer.pack(**pack_kw)
 
+    outer.configure(width=2)
+    root.minsize(1, 1)
+    root.maxsize(10000, 10000)
     target_w = start_w + drawer_w
-    final_x = (start_x - drawer_w) if side == "left" else start_x
-    root.minsize(target_w, cur_h)
-    root.maxsize(target_w, cur_h)
-    root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
-    root.update_idletasks()
-    _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
+    steps, idx = 12, [0]
+    def _otick():
+        if not outer.winfo_exists(): return
+        idx[0] += 1
+        ease = 1.0 - ((1.0 - idx[0] / float(steps)) ** 3)
+        dw_now = max(2, int(round(drawer_w * ease)))
+        w_now = start_w + dw_now
+        x_now = (start_x - dw_now) if side == "left" else start_x
+        outer.configure(width=dw_now)
+        root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
+        if idx[0] < steps:
+            root.after(15, _otick)
+        else:
+            outer.configure(width=drawer_w)
+            final_x = (start_x - drawer_w) if side == "left" else start_x
+            root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
+            root.minsize(target_w, cur_h)
+            root.maxsize(target_w, cur_h)
+            _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
+    _otick()
     return content
 
 def rescale_open_drawers(root, mult=1.0):
@@ -159,6 +196,7 @@ def rescale_open_drawers(root, mult=1.0):
         dw, dh = get_window_size(root, entry["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)
         entry["outer"].configure(width=dw, height=dh)
         content = entry["content"]
+        content.place_configure(width=max(10, dw - 2), height=dh)
         apply_ui_scale_fonts(content, tier)
         apply_dynamic_scale_factor(content, 0.68 if is_c else getattr(root, "_font_scale_mult", 1.0))
         apply_even_padding(content, tier)
