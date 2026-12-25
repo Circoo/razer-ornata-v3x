@@ -248,437 +248,437 @@ def open_macros_manager(root, status_callback=None):
                     pass
             _macros_window = None
 
-    def _refresh_steps_list():
-        steps_listbox.delete(0, tk.END)
-        draft = state["draft"]
-        if not draft:
-            return
-        for idx, step in enumerate(draft["steps"], start=1):
-            action = "DOWN" if step["pressed"] else "UP  "
-            key_label = keycode_to_name(step["code"])
-            steps_listbox.insert(
-                tk.END,
-                f"{idx:02d}. {key_label:<13} {action}   +{step['delay_ms']} ms",
-            )
-
-    def _load_draft(profile):
-        state["draft"] = copy.deepcopy(profile) if profile else None
-        if not state["draft"]:
-            name_var.set("")
-            trigger_var.set("None")
-            repeat_var.set("1")
-            fixed_delay_var.set("50")
+        def _refresh_steps_list():
             steps_listbox.delete(0, tk.END)
-            return
+            draft = state["draft"]
+            if not draft:
+                return
+            for idx, step in enumerate(draft["steps"], start=1):
+                action = "DOWN" if step["pressed"] else "UP  "
+                key_label = keycode_to_name(step["code"])
+                steps_listbox.insert(
+                    tk.END,
+                    f"{idx:02d}. {key_label:<13} {action}   +{step['delay_ms']} ms",
+                )
 
-        d = state["draft"]
-        name_var.set(d["name"])
-        trigger_var.set(keycode_to_name(d["trigger_code"]))
-        repeat_var.set(str(d["repeat"]))
-        fixed_delay_var.set(str(d["fixed_delay_ms"]))
-        _refresh_steps_list()
+        def _load_draft(profile):
+            state["draft"] = copy.deepcopy(profile) if profile else None
+            if not state["draft"]:
+                name_var.set("")
+                trigger_var.set("None")
+                repeat_var.set("1")
+                fixed_delay_var.set("50")
+                steps_listbox.delete(0, tk.END)
+                return
 
-    def _reload_macro_list(select_name=None):
-        state["macros"] = list_macros()
-        macro_listbox.delete(0, tk.END)
-        for m in state["macros"]:
-            trig = (
-                f" [{keycode_to_name(m['trigger_code'])}]"
-                if m["trigger_code"]
-                else ""
-            )
-            macro_listbox.insert(tk.END, f"{m['name']}{trig}")
+            d = state["draft"]
+            name_var.set(d["name"])
+            trigger_var.set(keycode_to_name(d["trigger_code"]))
+            repeat_var.set(str(d["repeat"]))
+            fixed_delay_var.set(str(d["fixed_delay_ms"]))
+            _refresh_steps_list()
 
-        if not state["macros"]:
-            state["selected_index"] = None
-            _load_draft(None)
-            return
+        def _reload_macro_list(select_name=None):
+            state["macros"] = list_macros()
+            macro_listbox.delete(0, tk.END)
+            for m in state["macros"]:
+                trig = (
+                    f" [{keycode_to_name(m['trigger_code'])}]"
+                    if m["trigger_code"]
+                    else ""
+                )
+                macro_listbox.insert(tk.END, f"{m['name']}{trig}")
 
-        target_idx = 0
-        if select_name:
-            for idx, m in enumerate(state["macros"]):
-                if m["name"] == select_name or m["filename"] == select_name:
-                    target_idx = idx
-                    break
-        elif (
-            state["selected_index"] is not None
-            and state["selected_index"] < len(state["macros"])
-        ):
-            target_idx = state["selected_index"]
+            if not state["macros"]:
+                state["selected_index"] = None
+                _load_draft(None)
+                return
 
-        macro_listbox.selection_clear(0, tk.END)
-        macro_listbox.selection_set(target_idx)
-        macro_listbox.activate(target_idx)
-        state["selected_index"] = target_idx
-        _load_draft(state["macros"][target_idx])
+            target_idx = 0
+            if select_name:
+                for idx, m in enumerate(state["macros"]):
+                    if m["name"] == select_name or m["filename"] == select_name:
+                        target_idx = idx
+                        break
+            elif (
+                state["selected_index"] is not None
+                and state["selected_index"] < len(state["macros"])
+            ):
+                target_idx = state["selected_index"]
 
-    def _on_select_macro(_event=None):
-        sel = macro_listbox.curselection()
-        if not sel:
-            return
-        idx = sel[0]
-        state["selected_index"] = idx
-        _load_draft(state["macros"][idx])
+            macro_listbox.selection_clear(0, tk.END)
+            macro_listbox.selection_set(target_idx)
+            macro_listbox.activate(target_idx)
+            state["selected_index"] = target_idx
+            _load_draft(state["macros"][target_idx])
 
-    macro_listbox.bind("<<ListboxSelect>>", _on_select_macro)
+        def _on_select_macro(_event=None):
+            sel = macro_listbox.curselection()
+            if not sel:
+                return
+            idx = sel[0]
+            state["selected_index"] = idx
+            _load_draft(state["macros"][idx])
 
-    def _finish_trigger_capture(code):
-        if not state["capturing_trigger"] or not state["draft"]:
-            return
-        state["capturing_trigger"] = False
-        state["pending_mod_id"] = None
-        if not state.get("was_disabled_before_capture", False):
-            set_macros_disabled(False)
-        state["draft"]["trigger_code"] = code
-        trigger_var.set(keycode_to_name(code))
+        macro_listbox.bind("<<ListboxSelect>>", _on_select_macro)
 
-    def _start_trigger_capture():
-        if not state["draft"]:
-            return
-        macro_stop_playback()
-        state["capturing_trigger"] = True
-        state["pending_mod_id"] = None
-        state["was_disabled_before_capture"] = load_macros_disabled()
-        if not state["was_disabled_before_capture"]:
-            set_macros_disabled(True)
-        trigger_var.set("Press any key...")
-        window.focus_force()
-
-    def _clear_trigger():
-        if not state["draft"]:
-            return
-        if state.get("pending_mod_id"):
-            try:
-                window.after_cancel(state["pending_mod_id"])
-            except Exception:
-                pass
-            state["pending_mod_id"] = None
-        if state["capturing_trigger"] and not state.get("was_disabled_before_capture", False):
-            set_macros_disabled(False)
-        state["capturing_trigger"] = False
-        state["draft"]["trigger_code"] = 0
-        trigger_var.set("None")
-
-    def _on_window_keypress(event):
-        if not state["capturing_trigger"] or not state["draft"]:
-            return
-        code = keysym_to_keycode(event.keysym, event)
-        if code == 67:
-            messagebox.showwarning(
-                "Razer Ornata V3 X",
-                "F9 is reserved for hardware Macro recording (Fn + F9).",
-                parent=window,
-            )
-            return "break"
-        if code == 0:
-            messagebox.showwarning(
-                "Razer Ornata V3 X",
-                f"Unsupported trigger key: {event.keysym}",
-                parent=window,
-            )
+        def _finish_trigger_capture(code):
+            if not state["capturing_trigger"] or not state["draft"]:
+                return
             state["capturing_trigger"] = False
+            state["pending_mod_id"] = None
             if not state.get("was_disabled_before_capture", False):
                 set_macros_disabled(False)
-            trigger_var.set(keycode_to_name(state["draft"]["trigger_code"]))
-            return "break"
+            state["draft"]["trigger_code"] = code
+            trigger_var.set(keycode_to_name(code))
 
-        # Windows sends a phantom Shift_L (42) / Shift_R (54) before Numpad keys when NumLock is toggled
-        if code in (42, 54, 29, 97, 56, 100):
+        def _start_trigger_capture():
+            if not state["draft"]:
+                return
+            macro_stop_playback()
+            state["capturing_trigger"] = True
+            state["pending_mod_id"] = None
+            state["was_disabled_before_capture"] = load_macros_disabled()
+            if not state["was_disabled_before_capture"]:
+                set_macros_disabled(True)
+            trigger_var.set("Press any key...")
+            window.focus_force()
+
+        def _clear_trigger():
+            if not state["draft"]:
+                return
             if state.get("pending_mod_id"):
                 try:
                     window.after_cancel(state["pending_mod_id"])
                 except Exception:
                     pass
-            state["pending_mod_id"] = window.after(80, lambda c=code: _finish_trigger_capture(c))
-            return "break"
+                state["pending_mod_id"] = None
+            if state["capturing_trigger"] and not state.get("was_disabled_before_capture", False):
+                set_macros_disabled(False)
+            state["capturing_trigger"] = False
+            state["draft"]["trigger_code"] = 0
+            trigger_var.set("None")
 
-        if state.get("pending_mod_id"):
-            try:
-                window.after_cancel(state["pending_mod_id"])
-            except Exception:
-                pass
-            state["pending_mod_id"] = None
-
-        _finish_trigger_capture(code)
-        return "break"
-
-    window.bind("<KeyPress>", _on_window_keypress)
-    capture_trigger_btn.config(command=_start_trigger_capture)
-    clear_trigger_btn.config(command=_clear_trigger)
-
-    step_inline_state = {"active": False, "edit_idx": None, "code": 0, "old_code": 0, "old_pressed": True}
-
-    def _close_inline_step():
-        step_inline_state["active"] = False
-        step_inline_state["edit_idx"] = None
-        try:
-            window.unbind("<KeyPress>", step_inline_state.get("bind_id", ""))
-        except Exception:
-            pass
-        step_inline_frame.pack_forget()
-        step_btns_row.pack(fill="x", pady=(4, 0), before=save_btn.master)
-
-    def _open_inline_step(edit_idx=None):
-        if not state["draft"]:
-            return
-        if step_inline_state["active"]:
-            _close_inline_step()
-        try:
-            default_gap = max(0, int(fixed_delay_var.get()))
-        except ValueError:
-            default_gap = 25
-        existing_step = state["draft"]["steps"][edit_idx] if edit_idx is not None else None
-        step_inline_state.update({"active": True, "edit_idx": edit_idx, "code": existing_step["code"] if existing_step else 0, "old_code": existing_step["code"] if existing_step else 0, "old_pressed": existing_step["pressed"] if existing_step else True})
-        step_inline_title_var.set("Edit Macro Step" if existing_step else "Add Macro Key")
-        if existing_step:
-            step_inline_key_var.set(keycode_to_name(existing_step["code"]))
-            step_inline_key_lbl.config(fg="black")
-            step_inline_del_var.set(str(existing_step["delay_ms"]))
-        else:
-            step_inline_key_var.set("Press any key...")
-            step_inline_key_lbl.config(fg="gray")
-            step_inline_del_var.set(str(default_gap))
-
-        def _on_key(event):
-            if not step_inline_state["active"] or window.focus_get() in (step_inline_spin, name_entry, repeat_entry, start_delay_entry, fixed_delay_entry, new_macro_entry):
+        def _on_window_keypress(event):
+            if not state["capturing_trigger"] or not state["draft"]:
                 return
-            c = keysym_to_keycode(event.keysym, event)
-            if c == 0:
-                messagebox.showwarning("Razer Ornata V3 X", f"Unsupported key: {event.keysym}")
+            code = keysym_to_keycode(event.keysym, event)
+            if code == 67:
+                messagebox.showwarning(
+                    "Razer Ornata V3 X",
+                    "F9 is reserved for hardware Macro recording (Fn + F9).",
+                    parent=window,
+                )
                 return "break"
-            step_inline_state["code"] = c
-            step_inline_key_var.set(keycode_to_name(c))
-            step_inline_key_lbl.config(fg="black")
+            if code == 0:
+                messagebox.showwarning(
+                    "Razer Ornata V3 X",
+                    f"Unsupported trigger key: {event.keysym}",
+                    parent=window,
+                )
+                state["capturing_trigger"] = False
+                if not state.get("was_disabled_before_capture", False):
+                    set_macros_disabled(False)
+                trigger_var.set(keycode_to_name(state["draft"]["trigger_code"]))
+                return "break"
+
+            # Windows sends a phantom Shift_L (42) / Shift_R (54) before Numpad keys when NumLock is toggled
+            if code in (42, 54, 29, 97, 56, 100):
+                if state.get("pending_mod_id"):
+                    try:
+                        window.after_cancel(state["pending_mod_id"])
+                    except Exception:
+                        pass
+                state["pending_mod_id"] = window.after(80, lambda c=code: _finish_trigger_capture(c))
+                return "break"
+
+            if state.get("pending_mod_id"):
+                try:
+                    window.after_cancel(state["pending_mod_id"])
+                except Exception:
+                    pass
+                state["pending_mod_id"] = None
+
+            _finish_trigger_capture(code)
             return "break"
 
-        step_inline_state["bind_id"] = window.bind("<KeyPress>", _on_key, add="+")
-        step_btns_row.pack_forget()
-        step_inline_frame.pack(fill="x", pady=(4, 0), before=save_btn.master)
-        window.focus_force()
+        window.bind("<KeyPress>", _on_window_keypress)
+        capture_trigger_btn.config(command=_start_trigger_capture)
+        clear_trigger_btn.config(command=_clear_trigger)
 
-    def _commit_inline_step():
-        if not state["draft"] or not step_inline_state["active"]:
-            return
-        try:
-            delay_val = max(0, int(step_inline_del_var.get()))
-        except ValueError:
-            messagebox.showerror("Razer Ornata V3 X", "Invalid delay value.")
-            return
-        if step_inline_state["code"] == 0:
-            messagebox.showwarning("Razer Ornata V3 X", "Press a key first before clicking OK.")
-            return
-        edit_idx, code_val = step_inline_state["edit_idx"], step_inline_state["code"]
-        if edit_idx is None:
-            new_steps = [{"code": code_val, "pressed": True, "delay_ms": delay_val}, {"code": code_val, "pressed": False, "delay_ms": delay_val}]
-            sel = steps_listbox.curselection()
-            ins = sel[0] + 1 if sel else len(state["draft"]["steps"])
-            for off, st in enumerate(new_steps):
-                state["draft"]["steps"].insert(ins + off, st)
-            _close_inline_step()
-            _refresh_steps_list()
-            steps_listbox.selection_set(ins + 1)
-        else:
-            steps = state["draft"]["steps"]
-            oc, op = step_inline_state["old_code"], step_inline_state["old_pressed"]
-            steps[edit_idx] = {"code": code_val, "pressed": op, "delay_ms": delay_val}
-            if code_val != oc:
-                if op and edit_idx + 1 < len(steps) and steps[edit_idx + 1]["code"] == oc and not steps[edit_idx + 1]["pressed"]:
-                    steps[edit_idx + 1]["code"] = code_val
-                elif not op and edit_idx - 1 >= 0 and steps[edit_idx - 1]["code"] == oc and steps[edit_idx - 1]["pressed"]:
-                    steps[edit_idx - 1]["code"] = code_val
-            _close_inline_step()
-            _refresh_steps_list()
-            steps_listbox.selection_set(edit_idx)
+        step_inline_state = {"active": False, "edit_idx": None, "code": 0, "old_code": 0, "old_pressed": True}
 
-    step_inline_ok_btn.config(command=_commit_inline_step)
-    step_inline_cancel_btn.config(command=_close_inline_step)
-    def _add_step(): _open_inline_step(None)
-    def _edit_step():
-        sel = steps_listbox.curselection()
-        if state["draft"] and sel:
-            _open_inline_step(sel[0])
-
-    def _remove_step():
-        if not state["draft"]:
-            return
-        sel = steps_listbox.curselection()
-        if not sel:
-            return
-        idx = sel[0]
-        del state["draft"]["steps"][idx]
-        _refresh_steps_list()
-        if state["draft"]["steps"]:
-            steps_listbox.selection_set(
-                min(idx, len(state["draft"]["steps"]) - 1)
-            )
-
-    def _move_step(delta):
-        if not state["draft"]:
-            return
-        sel = steps_listbox.curselection()
-        if not sel:
-            return
-        idx = sel[0]
-        new_idx = idx + delta
-        steps = state["draft"]["steps"]
-        if not (0 <= new_idx < len(steps)):
-            return
-        steps[idx], steps[new_idx] = steps[new_idx], steps[idx]
-        _refresh_steps_list()
-        steps_listbox.selection_set(new_idx)
-
-    add_step_btn.config(command=_add_step)
-    edit_step_btn.config(command=_edit_step)
-    del_step_btn.config(command=_remove_step)
-    up_step_btn.config(command=lambda: _move_step(-1))
-    down_step_btn.config(command=lambda: _move_step(1))
-    steps_listbox.bind("<Double-Button-1>", lambda _e: _edit_step())
-
-    def _close_inline_new_macro(_event=None):
-        new_macro_inline.pack_forget()
-        saved_row.pack(fill="x")
-
-    def _commit_inline_new_macro(_event=None):
-        val = new_macro_name_var.get().strip()
-        if not val:
-            messagebox.showwarning("Razer Ornata V3 X", "Enter a macro name.")
-            return
-        _close_inline_new_macro()
-        profile = save_macro({"name": val, "trigger_code": 0, "repeat": 1, "delay_mode": "recorded", "fixed_delay_ms": 50, "start_delay_ms": 25, "steps": []})
-        _reload_macro_list(profile["name"])
-        if callable(status_callback):
-            status_callback()
-
-    def _new_macro():
-        new_macro_name_var.set("")
-        saved_row.pack_forget()
-        new_macro_inline.pack(fill="x")
-        new_macro_entry.focus_set()
-
-    new_macro_entry.bind("<Return>", _commit_inline_new_macro)
-    new_macro_entry.bind("<Escape>", _close_inline_new_macro)
-    create_macro_ok_btn.config(command=_commit_inline_new_macro)
-    create_macro_cancel_btn.config(command=_close_inline_new_macro)
-
-    def _save_current():
-        if not state["draft"]:
-            return
-        clean_name = name_var.get().strip()
-        if not clean_name:
-            messagebox.showerror(
-                "Razer Ornata V3 X",
-                "Macro name cannot be empty.",
-                parent=window,
-            )
-            return
-        try:
-            rep = max(1, int(repeat_var.get()))
-            fix_ms = max(0, int(fixed_delay_var.get()))
-        except ValueError:
-            messagebox.showerror(
-                "Razer Ornata V3 X",
-                "Repeat count and fixed delay must be integers.",
-                parent=window,
-            )
-            return
-
-        state["draft"]["name"] = clean_name
-        state["draft"]["repeat"] = rep
-        state["draft"]["delay_mode"] = "recorded"
-        state["draft"]["fixed_delay_ms"] = fix_ms
-        saved = save_macro(state["draft"])
-        _reload_macro_list(saved["name"])
-        if callable(status_callback):
-            status_callback()
-
-    def _delete_selected():
-        if not state["draft"]:
-            return
-        if not messagebox.askyesno(
-            "Delete Macro",
-            f"Delete macro '{state['draft']['name']}'?",
-            parent=window,
-        ):
-            return
-        delete_macro(state["draft"])
-        _reload_macro_list()
-        if callable(status_callback):
-            status_callback()
-
-    def _on_recording_finished():
-        # Uniform refresh called by BOTH the Stop button AND hardware Fn + F9
-        before_files = {m["filename"] for m in state["macros"]}
-        _reload_macro_list()
-        added = [m for m in state["macros"] if m["filename"] not in before_files]
-        if added:
-            _reload_macro_list(select_name=added[-1]["filename"])
-        elif state["macros"]:
-            import os
-            newest = max(state["macros"], key=lambda m: os.path.getmtime(m["path"]))
-            _reload_macro_list(select_name=newest["filename"])
-
-    def _start_rec():
-        if not macro_start_recording():
-            messagebox.showerror(
-                "Razer Ornata V3 X",
-                "Could not start macro recording.",
-                parent=window,
-            )
-            return
-        state["last_helper_state"] = "recording"
-        _poll_status()
-
-    def _stop_any():
-        st, _count, _name = read_macro_status()
-        if st == "recording":
-            macro_stop_recording()
-            macro_reload()
-            state["last_helper_state"] = "idle"
-            _on_recording_finished()
-        elif st == "playing":
-            macro_stop_playback()
-        _poll_status()
-
-    new_btn.config(command=_new_macro)
-    save_btn.config(command=_save_current)
-    delete_macro_btn.config(command=_delete_selected)
-    record_btn.config(command=_start_rec)
-    stop_btn.config(command=_stop_any)
-
-    def _poll_status():
-        if not window.winfo_exists():
-            return
-        if state["poll_id"] is not None:
+        def _close_inline_step():
+            step_inline_state["active"] = False
+            step_inline_state["edit_idx"] = None
             try:
-                window.after_cancel(state["poll_id"])
+                window.unbind("<KeyPress>", step_inline_state.get("bind_id", ""))
             except Exception:
                 pass
-            state["poll_id"] = None
+            step_inline_frame.pack_forget()
+            step_btns_row.pack(fill="x", pady=(4, 0), before=save_btn.master)
 
-        st, count, active_name = read_macro_status()
-        if st == "recording":
-            macro_footer_status_var.set(f"Recording ({count} steps)")
-            record_btn.config(state="disabled")
-            stop_btn.config(state="normal")
-        elif st == "playing":
-            macro_footer_status_var.set(f"Playing '{active_name}'")
-            record_btn.config(state="disabled")
-            stop_btn.config(state="normal")
-        else:
-            macro_footer_status_var.set(f"Idle ({count} saved)")
-            record_btn.config(state="normal")
-            stop_btn.config(state="disabled")
+        def _open_inline_step(edit_idx=None):
+            if not state["draft"]:
+                return
+            if step_inline_state["active"]:
+                _close_inline_step()
+            try:
+                default_gap = max(0, int(fixed_delay_var.get()))
+            except ValueError:
+                default_gap = 25
+            existing_step = state["draft"]["steps"][edit_idx] if edit_idx is not None else None
+            step_inline_state.update({"active": True, "edit_idx": edit_idx, "code": existing_step["code"] if existing_step else 0, "old_code": existing_step["code"] if existing_step else 0, "old_pressed": existing_step["pressed"] if existing_step else True})
+            step_inline_title_var.set("Edit Macro Step" if existing_step else "Add Macro Key")
+            if existing_step:
+                step_inline_key_var.set(keycode_to_name(existing_step["code"]))
+                step_inline_key_lbl.config(fg="black")
+                step_inline_del_var.set(str(existing_step["delay_ms"]))
+            else:
+                step_inline_key_var.set("Press any key...")
+                step_inline_key_lbl.config(fg="gray")
+                step_inline_del_var.set(str(default_gap))
 
-        if st == "idle" and (state["last_helper_state"] == "recording" or count != len(state["macros"])):
-            _on_recording_finished()
+            def _on_key(event):
+                if not step_inline_state["active"] or window.focus_get() in (step_inline_spin, name_entry, repeat_entry, start_delay_entry, fixed_delay_entry, new_macro_entry):
+                    return
+                c = keysym_to_keycode(event.keysym, event)
+                if c == 0:
+                    messagebox.showwarning("Razer Ornata V3 X", f"Unsupported key: {event.keysym}")
+                    return "break"
+                step_inline_state["code"] = c
+                step_inline_key_var.set(keycode_to_name(c))
+                step_inline_key_lbl.config(fg="black")
+                return "break"
 
-        state["last_helper_state"] = st
-        if callable(status_callback):
-            status_callback()
-        state["poll_id"] = window.after(300, _poll_status)
+            step_inline_state["bind_id"] = window.bind("<KeyPress>", _on_key, add="+")
+            step_btns_row.pack_forget()
+            step_inline_frame.pack(fill="x", pady=(4, 0), before=save_btn.master)
+            window.focus_force()
 
-    _reload_macro_list()
-    _poll_status()
-    return _close_window
+        def _commit_inline_step():
+            if not state["draft"] or not step_inline_state["active"]:
+                return
+            try:
+                delay_val = max(0, int(step_inline_del_var.get()))
+            except ValueError:
+                messagebox.showerror("Razer Ornata V3 X", "Invalid delay value.")
+                return
+            if step_inline_state["code"] == 0:
+                messagebox.showwarning("Razer Ornata V3 X", "Press a key first before clicking OK.")
+                return
+            edit_idx, code_val = step_inline_state["edit_idx"], step_inline_state["code"]
+            if edit_idx is None:
+                new_steps = [{"code": code_val, "pressed": True, "delay_ms": delay_val}, {"code": code_val, "pressed": False, "delay_ms": delay_val}]
+                sel = steps_listbox.curselection()
+                ins = sel[0] + 1 if sel else len(state["draft"]["steps"])
+                for off, st in enumerate(new_steps):
+                    state["draft"]["steps"].insert(ins + off, st)
+                _close_inline_step()
+                _refresh_steps_list()
+                steps_listbox.selection_set(ins + 1)
+            else:
+                steps = state["draft"]["steps"]
+                oc, op = step_inline_state["old_code"], step_inline_state["old_pressed"]
+                steps[edit_idx] = {"code": code_val, "pressed": op, "delay_ms": delay_val}
+                if code_val != oc:
+                    if op and edit_idx + 1 < len(steps) and steps[edit_idx + 1]["code"] == oc and not steps[edit_idx + 1]["pressed"]:
+                        steps[edit_idx + 1]["code"] = code_val
+                    elif not op and edit_idx - 1 >= 0 and steps[edit_idx - 1]["code"] == oc and steps[edit_idx - 1]["pressed"]:
+                        steps[edit_idx - 1]["code"] = code_val
+                _close_inline_step()
+                _refresh_steps_list()
+                steps_listbox.selection_set(edit_idx)
+
+        step_inline_ok_btn.config(command=_commit_inline_step)
+        step_inline_cancel_btn.config(command=_close_inline_step)
+        def _add_step(): _open_inline_step(None)
+        def _edit_step():
+            sel = steps_listbox.curselection()
+            if state["draft"] and sel:
+                _open_inline_step(sel[0])
+
+        def _remove_step():
+            if not state["draft"]:
+                return
+            sel = steps_listbox.curselection()
+            if not sel:
+                return
+            idx = sel[0]
+            del state["draft"]["steps"][idx]
+            _refresh_steps_list()
+            if state["draft"]["steps"]:
+                steps_listbox.selection_set(
+                    min(idx, len(state["draft"]["steps"]) - 1)
+                )
+
+        def _move_step(delta):
+            if not state["draft"]:
+                return
+            sel = steps_listbox.curselection()
+            if not sel:
+                return
+            idx = sel[0]
+            new_idx = idx + delta
+            steps = state["draft"]["steps"]
+            if not (0 <= new_idx < len(steps)):
+                return
+            steps[idx], steps[new_idx] = steps[new_idx], steps[idx]
+            _refresh_steps_list()
+            steps_listbox.selection_set(new_idx)
+
+        add_step_btn.config(command=_add_step)
+        edit_step_btn.config(command=_edit_step)
+        del_step_btn.config(command=_remove_step)
+        up_step_btn.config(command=lambda: _move_step(-1))
+        down_step_btn.config(command=lambda: _move_step(1))
+        steps_listbox.bind("<Double-Button-1>", lambda _e: _edit_step())
+
+        def _close_inline_new_macro(_event=None):
+            new_macro_inline.pack_forget()
+            saved_row.pack(fill="x")
+
+        def _commit_inline_new_macro(_event=None):
+            val = new_macro_name_var.get().strip()
+            if not val:
+                messagebox.showwarning("Razer Ornata V3 X", "Enter a macro name.")
+                return
+            _close_inline_new_macro()
+            profile = save_macro({"name": val, "trigger_code": 0, "repeat": 1, "delay_mode": "recorded", "fixed_delay_ms": 50, "start_delay_ms": 25, "steps": []})
+            _reload_macro_list(profile["name"])
+            if callable(status_callback):
+                status_callback()
+
+        def _new_macro():
+            new_macro_name_var.set("")
+            saved_row.pack_forget()
+            new_macro_inline.pack(fill="x")
+            new_macro_entry.focus_set()
+
+        new_macro_entry.bind("<Return>", _commit_inline_new_macro)
+        new_macro_entry.bind("<Escape>", _close_inline_new_macro)
+        create_macro_ok_btn.config(command=_commit_inline_new_macro)
+        create_macro_cancel_btn.config(command=_close_inline_new_macro)
+
+        def _save_current():
+            if not state["draft"]:
+                return
+            clean_name = name_var.get().strip()
+            if not clean_name:
+                messagebox.showerror(
+                    "Razer Ornata V3 X",
+                    "Macro name cannot be empty.",
+                    parent=window,
+                )
+                return
+            try:
+                rep = max(1, int(repeat_var.get()))
+                fix_ms = max(0, int(fixed_delay_var.get()))
+            except ValueError:
+                messagebox.showerror(
+                    "Razer Ornata V3 X",
+                    "Repeat count and fixed delay must be integers.",
+                    parent=window,
+                )
+                return
+
+            state["draft"]["name"] = clean_name
+            state["draft"]["repeat"] = rep
+            state["draft"]["delay_mode"] = "recorded"
+            state["draft"]["fixed_delay_ms"] = fix_ms
+            saved = save_macro(state["draft"])
+            _reload_macro_list(saved["name"])
+            if callable(status_callback):
+                status_callback()
+
+        def _delete_selected():
+            if not state["draft"]:
+                return
+            if not messagebox.askyesno(
+                "Delete Macro",
+                f"Delete macro '{state['draft']['name']}'?",
+                parent=window,
+            ):
+                return
+            delete_macro(state["draft"])
+            _reload_macro_list()
+            if callable(status_callback):
+                status_callback()
+
+        def _on_recording_finished():
+            # Uniform refresh called by BOTH the Stop button AND hardware Fn + F9
+            before_files = {m["filename"] for m in state["macros"]}
+            _reload_macro_list()
+            added = [m for m in state["macros"] if m["filename"] not in before_files]
+            if added:
+                _reload_macro_list(select_name=added[-1]["filename"])
+            elif state["macros"]:
+                import os
+                newest = max(state["macros"], key=lambda m: os.path.getmtime(m["path"]))
+                _reload_macro_list(select_name=newest["filename"])
+
+        def _start_rec():
+            if not macro_start_recording():
+                messagebox.showerror(
+                    "Razer Ornata V3 X",
+                    "Could not start macro recording.",
+                    parent=window,
+                )
+                return
+            state["last_helper_state"] = "recording"
+            _poll_status()
+
+        def _stop_any():
+            st, _count, _name = read_macro_status()
+            if st == "recording":
+                macro_stop_recording()
+                macro_reload()
+                state["last_helper_state"] = "idle"
+                _on_recording_finished()
+            elif st == "playing":
+                macro_stop_playback()
+            _poll_status()
+
+        new_btn.config(command=_new_macro)
+        save_btn.config(command=_save_current)
+        delete_macro_btn.config(command=_delete_selected)
+        record_btn.config(command=_start_rec)
+        stop_btn.config(command=_stop_any)
+
+        def _poll_status():
+            if not window.winfo_exists():
+                return
+            if state["poll_id"] is not None:
+                try:
+                    window.after_cancel(state["poll_id"])
+                except Exception:
+                    pass
+                state["poll_id"] = None
+
+            st, count, active_name = read_macro_status()
+            if st == "recording":
+                macro_footer_status_var.set(f"Recording ({count} steps)")
+                record_btn.config(state="disabled")
+                stop_btn.config(state="normal")
+            elif st == "playing":
+                macro_footer_status_var.set(f"Playing '{active_name}'")
+                record_btn.config(state="disabled")
+                stop_btn.config(state="normal")
+            else:
+                macro_footer_status_var.set(f"Idle ({count} saved)")
+                record_btn.config(state="normal")
+                stop_btn.config(state="disabled")
+
+            if st == "idle" and (state["last_helper_state"] == "recording" or count != len(state["macros"])):
+                _on_recording_finished()
+
+            state["last_helper_state"] = st
+            if callable(status_callback):
+                status_callback()
+            state["poll_id"] = window.after(300, _poll_status)
+
+        _reload_macro_list()
+        _poll_status()
+        return _close_window
 
     return toggle_slide_drawer(root, "right", _build_mac_drawer, MACROS_BASE_WIDTH, toggle_btn=mac_btn)
