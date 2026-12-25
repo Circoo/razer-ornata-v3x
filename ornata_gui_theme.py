@@ -566,12 +566,15 @@ def _style_and_scale_popup_editor(editor):
         for ch in w.winfo_children():
             _walk(ch)
 
-    out_p = max(5, int(round((8 if mult < 1.0 else 14) * mult)))
-    gap_p = max(2, int(round((4 if mult < 1.0 else 8) * mult)))
+    _is_inline_frame = (editor.winfo_class() == "Frame")
+    _ulay = get_uniform_layout()
+    out_p = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_padx"] * (1.0 if is_c else mult))))
+    out_py = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_pady"] * (1.0 if is_c else mult))))
+    gap_p = max(2, int(round(_ulay["frame_gap"] * (1.0 if is_c else mult))))
     for ch in editor.winfo_children():
         if ch.winfo_class() == "Frame":
-            ch.configure(padx=out_p, pady=out_p)
-            ch.pack_configure(padx=0, pady=0, fill="both", expand=True)
+            ch.configure(padx=out_p, pady=out_py)
+            ch.pack_configure(padx=0, pady=0, fill="x" if _is_inline_frame else "both", expand=(not _is_inline_frame))
             for sub in ch.winfo_children():
                 if sub.winfo_manager() == "pack" and sub.winfo_class() in ("LabelFrame", "Frame"):
                     try:
@@ -589,24 +592,27 @@ def _style_and_scale_popup_editor(editor):
     _walk(editor)
     editor._fixed_popup_fonts = True
 
+    if _is_inline_frame:
+        return
+
     try:
         editor.update_idletasks()
         root_win = editor.winfo_toplevel()
         while getattr(root_win, "master", None) is not None:
             root_win = root_win.master
         pw = root_win.winfo_width() if root_win is not None else 0
-        w = MAIN_BASE_WIDTH if pw <= 120 else pw
+        w = int(round(MAIN_BASE_WIDTH * (COMPACT_FACTORS["window_w"] if is_c else mult))) if pw <= 120 else pw
         def _fix_wraps(node):
             for ch in node.winfo_children():
                 if ch.winfo_class() == "Label":
                     try:
                         if int(ch.cget("wraplength") or 0) > 0:
-                            ch.configure(wraplength=max(180, w - 44))
+                            ch.configure(wraplength=max(180, w - (out_p * 2 + 16)))
                     except Exception:
                         pass
                 elif ch.winfo_class() == "Scale":
                     try:
-                        ch.configure(length=max(180, w - 76))
+                        ch.configure(length=max(180, w - (out_p * 2 + 48)))
                     except Exception:
                         pass
                 _fix_wraps(ch)
