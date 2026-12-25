@@ -176,6 +176,13 @@ def open_custom_effects(
     )
 
     pack_section_control(effect_combo)
+    effect_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("palette_custom_only", False)))
+    effect_custom_only_chk = tk.Checkbutton(
+        effect_frame,
+        text="Show only added",
+        variable=effect_custom_only_var,
+    )
+    effect_custom_only_chk.pack_forget()
 
 
     _init_effs = saved_custom_effects.get("effects", {})
@@ -223,11 +230,18 @@ def open_custom_effects(
     wow_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("wow_custom_only", False)))
 
     def _on_custom_only_toggled():
+        val = bool(effect_custom_only_var.get())
+        if generator_var.get() == "Palette":
+            palette_custom_only_var.set(val)
+        elif generator_var.get() == "Wow":
+            wow_custom_only_var.set(val)
         saved_custom_effects["palette_custom_only"] = bool(palette_custom_only_var.get())
         saved_custom_effects["wow_custom_only"] = bool(wow_custom_only_var.get())
         save_custom_effects_state(saved_custom_effects)
         update_effect_list()
         effect_changed()
+
+    effect_custom_only_chk.configure(command=_on_custom_only_toggled)
 
     def update_effect_list():
         print(
@@ -1419,6 +1433,14 @@ def open_custom_effects(
         remove_palette_button.pack_forget()
         wow_theme_button_frame.pack_forget()
         palette_button_frame.pack_forget()
+        if generator_var.get() == "Palette":
+            effect_custom_only_var.set(bool(palette_custom_only_var.get()))
+            effect_custom_only_chk.pack(anchor="w", pady=(4, 0))
+        elif generator_var.get() == "Wow":
+            effect_custom_only_var.set(bool(wow_custom_only_var.get()))
+            effect_custom_only_chk.pack(anchor="w", pady=(4, 0))
+        else:
+            effect_custom_only_chk.pack_forget()
 
         if generator_var.get() == "Wow":
             wow_theme_button_frame.pack(
@@ -1462,15 +1484,7 @@ def open_custom_effects(
                 else "disabled"
             )
 
-            if not getattr(wow_theme_button_frame, "_custom_only_chk", None):
-                _w_chk = tk.Checkbutton(
-                    wow_theme_button_frame,
-                    text="Show only added",
-                    variable=wow_custom_only_var,
-                    command=_on_custom_only_toggled,
-                )
-                wow_theme_button_frame._custom_only_chk = _w_chk
-            wow_theme_button_frame._custom_only_chk.pack(side="bottom", anchor="w", pady=(4, 0))
+
 
             _cur_wt = effect_var.get()
             remove_wow_theme_button.config(
@@ -1521,15 +1535,7 @@ def open_custom_effects(
                 else "disabled"
             )
 
-            if not getattr(palette_button_frame, "_custom_only_chk", None):
-                _p_chk = tk.Checkbutton(
-                    palette_button_frame,
-                    text="Show only added",
-                    variable=palette_custom_only_var,
-                    command=_on_custom_only_toggled,
-                )
-                palette_button_frame._custom_only_chk = _p_chk
-            palette_button_frame._custom_only_chk.pack(side="bottom", anchor="w", pady=(4, 0))
+
 
             _cur_pal = effect_var.get()
             remove_palette_button.config(
