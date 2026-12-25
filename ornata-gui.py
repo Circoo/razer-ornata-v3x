@@ -1394,7 +1394,10 @@ def sync_device_status():
 update_lock_states()
 sync_device_status()
 register_status_root(root, status_var)
-update_toggle_status("Ready")
+if _helper_ready:
+    update_toggle_status("Ready")
+else:
+    update_toggle_status("Error: Could not start the Ornata helper. Make sure the Razer Ornata V3 X is connected.")
 root.after(400, sync_game_led)
 
 if sys.platform == "win32":
