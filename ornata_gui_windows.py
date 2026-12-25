@@ -181,9 +181,9 @@ def mount_inline_custom_editor(parent, title=""):
                     if info_w.winfo_exists():
                         pinfo = dict(saved_info)
                         pinfo.pop("in", None)
-                        pinfo.pop("before", None)
+                        pinfo.pop("after", None)
                         if anchor is not None and anchor.winfo_exists():
-                            pinfo["after"] = anchor
+                            pinfo["before"] = anchor
                         info_w.pack(**pinfo)
                 except Exception:
                     pass
