@@ -428,30 +428,21 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         )
 
         scale = tk.Scale(
-            box,
+            header_row,
             from_=50,
             to=300,
             resolution=10,
             orient="horizontal",
             variable=duration_var,
             showvalue=False,
-            length=320
-        )
-
-        scale.pack(
-            fill="x",
-            pady=(2, 0)
+            length=180
         )
 
         value_label = tk.Label(
             header_row,
             textvariable=duration_var,
-            width=5,
+            width=4,
             anchor="e"
-        )
-
-        value_label.pack(
-            side="right"
         )
 
         tk.Checkbutton(
@@ -466,7 +457,19 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
                 )
             )
         ).pack(
-            side="left"
+            side="left",
+            padx=(0, 6)
+        )
+
+        value_label.pack(
+            side="right",
+            padx=(6, 0)
+        )
+
+        scale.pack(
+            side="left",
+            fill="x",
+            expand=True
         )
 
         scale.config(
