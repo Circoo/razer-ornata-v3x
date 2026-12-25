@@ -178,6 +178,8 @@ if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
     def _upper_entry_init(self, master=None, cnf={}, **kw):
         _orig_entry_init(self, master, cnf, **kw)
         def _to_upper(e):
+            if getattr(self, "_allow_lowercase", False):
+                return
             if str(self.winfo_toplevel().title()) != "Razer Ornata V3 X - Custom Effects":
                 return
             v = self.get()

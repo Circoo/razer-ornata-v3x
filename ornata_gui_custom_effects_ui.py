@@ -421,6 +421,7 @@ def open_custom_effects(
         tk.Label(create_wrap, text="New theme name:", anchor="w").pack(fill="x", pady=(0, 4))
         new_wow_var = tk.StringVar()
         new_wow_entry = tk.Entry(create_wrap, textvariable=new_wow_var, bg="white")
+        new_wow_entry._allow_lowercase = True
         new_wow_entry.pack(fill="x", pady=(0, 6))
 
         btn_row = tk.Frame(create_wrap)
@@ -538,6 +539,7 @@ def open_custom_effects(
         tk.Label(create_wrap, text="New palette name:", anchor="w").pack(fill="x", pady=(0, 4))
         new_pal_var = tk.StringVar()
         new_pal_entry = tk.Entry(create_wrap, textvariable=new_pal_var, bg="white")
+        new_pal_entry._allow_lowercase = True
         new_pal_entry.pack(fill="x", pady=(0, 6))
 
         btn_row = tk.Frame(create_wrap)
@@ -1856,6 +1858,7 @@ def open_palette_editor(parent, name=None, on_saved=None):
         pal_name_box,
         textvariable=name_var
     )
+    name_entry._allow_lowercase = True
     pack_section_control(name_entry)
 
     pal_colors_box = create_section_frame(main_frame, "Colors")
