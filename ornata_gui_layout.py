@@ -943,7 +943,7 @@ def build_gui(
         side="bottom",
         fill="x",
         padx=14,
-        pady=(2, 6)
+        pady=(2, 6 if _tier == "Very Small" else 20)
     )
 
     bottom_frame.pack(
@@ -1104,7 +1104,7 @@ def build_gui(
         bottom_button_frame,
         text="Macros...",
         padx=(2 if _tier == "Very Small" else 10),
-        pady=4,
+        pady=2,
         command=open_macros
     )
 
