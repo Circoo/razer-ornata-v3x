@@ -79,6 +79,8 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
 
     _set_root_resize_lock(root, True)
     entry["shown"] = False
+    from ornata_gui_skin import apply_gui_skin
+    apply_gui_skin(root, getattr(root, "_active_gui_skin", None))
     _sync_drawer_buttons(root)
     root.after(15, lambda: _sync_drawer_buttons(root))
     outer.pack_forget()
@@ -156,6 +158,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         pack_kw["before"] = packed_kids[0]
     outer.pack(**pack_kw)
     entry["shown"] = True
+    from ornata_gui_skin import apply_gui_skin
+    apply_gui_skin(root, getattr(root, "_active_gui_skin", None))
     _sync_drawer_buttons(root)
     root.after(20, lambda: _sync_drawer_buttons(root))
     root.after(15, lambda: _sync_drawer_buttons(root))
