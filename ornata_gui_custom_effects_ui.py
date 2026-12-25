@@ -482,10 +482,58 @@ def open_custom_effects(
         apply_current_effect()
 
     def add_palette():
-        open_palette_editor(
-            window,
-            on_saved=palette_saved
-        )
+        for child in palette_button_frame.winfo_children():
+            child.pack_forget()
+
+        create_wrap = tk.Frame(palette_button_frame)
+        create_wrap.pack(fill="x")
+        tk.Label(create_wrap, text="New palette name:", anchor="w").pack(fill="x", pady=(0, 4))
+        new_pal_var = tk.StringVar()
+        new_pal_entry = tk.Entry(create_wrap, textvariable=new_pal_var, bg="white")
+        new_pal_entry.pack(fill="x", pady=(0, 6))
+
+        btn_row = tk.Frame(create_wrap)
+        btn_row.pack(fill="x")
+
+        def _restore_pal_buttons(_ev=None):
+            try:
+                create_wrap.destroy()
+            except Exception:
+                pass
+            add_palette_button.pack(side="left", expand=True, fill="x", padx=(0, 2))
+            edit_palette_button.pack(side="left", expand=True, fill="x", padx=(2, 2))
+            remove_palette_button.pack(side="left", expand=True, fill="x", padx=(2, 0))
+
+        def _commit_new_pal(_ev=None):
+            val = new_pal_var.get().strip()
+            if not val:
+                from ornata_gui_status import set_status
+                set_status("Enter a palette name.", root, force=True)
+                return
+            if val in get_palette_names():
+                from ornata_gui_status import set_status
+                set_status(f"Palette '{val}' already exists.", root, force=True)
+                return
+            try:
+                save_palette(val, ["#ffffff"], "rgb")
+            except ValueError as err:
+                from ornata_gui_status import set_status
+                set_status(str(err), root, force=True)
+                return
+            _restore_pal_buttons()
+            palette_saved(val)
+            open_palette_editor(window, val, on_saved=palette_saved)
+
+        ok_b = tk.Button(btn_row, text="Create", command=_commit_new_pal)
+        style_push_button(ok_b)
+        ok_b.pack(side="left", fill="x", expand=True, padx=(0, 4))
+        can_b = tk.Button(btn_row, text="Cancel", command=_restore_pal_buttons)
+        style_push_button(can_b)
+        can_b.pack(side="left", fill="x", expand=True)
+
+        new_pal_entry.bind("<Return>", _commit_new_pal)
+        new_pal_entry.bind("<Escape>", _restore_pal_buttons)
+        new_pal_entry.focus_set()
 
     def edit_palette():
         open_palette_editor(
