@@ -606,7 +606,7 @@ def choose_color():
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
         ("Search, Filter & Preset List", "- Search filters over 1,150 named colors (built-in presets appear in muted grey and cannot be removed; user-added colors appear in black).\n- Check Show only added colors to list only custom colors you added."),
-        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Cancel to close."),
+        ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Close to return."),
     ])
 
     search_row = tk.Frame(sec)
@@ -997,7 +997,7 @@ def choose_color():
     style_push_button(apply_btn)
     apply_btn.grid(row=0, column=0, sticky="ew", padx=(0, 4))
 
-    close_btn = tk.Button(action_row, text="Cancel", command=dlg.destroy)
+    close_btn = tk.Button(action_row, text="Close", command=dlg.destroy)
     style_push_button(close_btn)
     close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
