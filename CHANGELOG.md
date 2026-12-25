@@ -2,6 +2,13 @@
 
 All notable releases for the Ornata V3 X native control suite.
 
+## Unreleased (Post-v1.3.2 Polish)
+
+- Routed all GUI `showinfo`, `showwarning`, and `showerror` alerts (including initial disconnected-keyboard startup status) inline into **Last Action** (`ornata_gui_status.py`, `ornata-gui.py`) so no blocking modal alert windows pop up.
+- Updated `start-ornata-windows.bat` and `sitecustomize.py` (`CREATE_NO_WINDOW`) to launch `ornata-helper.exe` completely detached with zero visible or flashing console windows when the keyboard is disconnected, and added `--source winget` to `build-windows.bat`.
+- Added GhostBSD / FreeBSD X11 `NumLock` state detection (`helper/macro.cpp`) and automatic `numlockx on` activation when **Macros...** opens with triggers active or when unchecking **Disable Macro Triggers** (`ornata_gui_macros_ui.py`, `docs/MACROS.md`).
+- Wired WoW theme **Accent 1 / Accent 2** durations (`ms`) and **Interpolation Smoothness** into **Audio Reactive -> Effect Pulse** (`ornata_gui_audio.py`, `docs/WOW-THEMES.md`, `docs/SIGNAL.md`).
+
 ## v1.3.2
 - Centralized top-level window lifecycle, atomic WS_EX_LAYERED reveal, and DWM transition suppression (ornata_gui_windows.py) across **Main**, **Custom Effects**, **Macros**, **(?)** tooltips, and all modal/popup editors so every window opens in a single painted frame with zero upper-left blink.
 - Added 3-window group raise (ind_group_raise) so activating or clicking any window in the docked group brings all open windows forward together without topmost flicker.
