@@ -451,11 +451,11 @@ def open_custom_effects(
 
         yes_b = tk.Button(confirm_wrap, text="Yes", width=5, command=_confirm_wow_del)
         style_push_button(yes_b)
-        yes_b.pack(side="left", padx=(0, 4))
+        yes_b.pack(side="left", padx=(0, 8))
         no_b = tk.Button(confirm_wrap, text="No", width=5, command=_restore_wow_btns)
         style_push_button(no_b)
-        no_b.pack(side="left", padx=(0, 8))
-        tk.Label(confirm_wrap, text=f"Delete '{theme_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
+        no_b.pack(side="right", padx=(8, 0))
+        tk.Label(confirm_wrap, text=f"Delete '{theme_name}'?", anchor="center").pack(side="left", fill="x", expand=True)
 
     palette_button_frame = create_section_frame(frame, "Palette Guide")
     palette_button_frame.pack_forget()
@@ -518,11 +518,11 @@ def open_custom_effects(
 
         yes_b = tk.Button(confirm_wrap, text="Yes", width=5, command=_confirm_del)
         style_push_button(yes_b)
-        yes_b.pack(side="left", padx=(0, 4))
+        yes_b.pack(side="left", padx=(0, 8))
         no_b = tk.Button(confirm_wrap, text="No", width=5, command=_restore_pal_btns)
         style_push_button(no_b)
-        no_b.pack(side="left", padx=(0, 8))
-        tk.Label(confirm_wrap, text=f"Delete '{palette_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
+        no_b.pack(side="right", padx=(8, 0))
+        tk.Label(confirm_wrap, text=f"Delete '{palette_name}'?", anchor="center").pack(side="left", fill="x", expand=True)
 
     from ornata_gui_theme import populate_button_row
     _wt_btns = populate_button_row(wow_theme_button_frame, [
