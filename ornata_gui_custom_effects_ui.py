@@ -1292,7 +1292,7 @@ def open_custom_effects(
         if generator_var.get() == "Wow":
             wow_theme_button_frame.pack(
                 fill="x",
-                before=button_frame,
+                before=info_frame,
                 pady=(0, 3 if _is_compact_ce else 8)
             )
             add_wow_theme_button.configure(width=0, padx=2)
@@ -1340,7 +1340,7 @@ def open_custom_effects(
         elif generator_var.get() == "Palette":
             palette_button_frame.pack(
                 fill="x",
-                before=button_frame,
+                before=info_frame,
                 pady=(0, 3 if _is_compact_ce else 8)
             )
             add_palette_button.configure(width=0, padx=2)
@@ -1633,7 +1633,13 @@ def open_custom_effects(
 
     def on_auto_apply_toggled():
         if auto_apply_var.get():
-            apply_selected_effect()
+            _preview_cb = getattr(window, "_ce_preview_apply", None)
+            if callable(_preview_cb):
+                _preview_cb()
+            else:
+                apply_selected_effect()
+        else:
+            stop_selected_effect()
         save_current_settings()
 
     def effect_changed():
@@ -1666,8 +1672,8 @@ def open_custom_effects(
     _aa_sections = [
         (
             "Auto-Apply Custom Effects",
-            "- When checked, selecting an effect, theme, palette, speed, or mode applies it to the keyboard immediately without clicking Start.\n"
-            "- Uncheck to preview or edit settings before starting the effect manually.",
+            "- When checked, starts the active effect immediately and updates live as you change theme, palette, speed, or mode.\n"
+            "- Uncheck to stop the active custom effect while editing settings.",
         ),
     ]
     _aa_row, auto_apply_check, _ = create_right_checkbox(
@@ -1679,21 +1685,12 @@ def open_custom_effects(
     )
     _aa_row.pack(side="right", anchor="s")
 
-    button_frame, _ss_btns = create_button_row(
-        frame,
-        [("start", "Start"), ("stop", "Stop")],
-        pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8),
-    )
-    button_frame.pack_configure(before=info_frame)
-    window._ce_footer_anchor = button_frame
+    window._ce_footer_anchor = status_row
     window._ce_info_frame = info_frame
     window._ce_speed_var = speed_var
     window._ce_get_backlight = get_backlight_state
     window._ce_status_var = status_var
     window._ce_auto_apply_var = auto_apply_var
-    start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
-    start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
-    stop_button.config(command=stop_selected_effect)
     update_effect_list()
 
     def close_window():
