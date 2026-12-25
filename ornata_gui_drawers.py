@@ -135,7 +135,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
             outer.withdraw()
             outer.overrideredirect(True)
             outer.transient(root)
-            tb_h = max(0, root.winfo_rooty() - start_y)
+            tb_h = max(0, root.winfo_rooty() - cur_y)
             tb_bar = tk.Frame(outer, height=tb_h, bg="#ffffff", bd=0, highlightthickness=0)
             tb_bar.pack_propagate(False)
             tb_bar.pack(side="top", fill="x")
