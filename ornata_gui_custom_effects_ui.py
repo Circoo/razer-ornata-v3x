@@ -1683,6 +1683,7 @@ def open_custom_effects(
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
     start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
     stop_button.config(command=stop_selected_effect)
+    update_effect_list()
 
     def close_window():
         global custom_effects_window
