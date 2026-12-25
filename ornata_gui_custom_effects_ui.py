@@ -176,6 +176,15 @@ def open_custom_effects(
     )
 
     pack_section_control(effect_combo)
+    from ornata_gui_presets import bind_preset_combobox
+    def _is_custom_effect_item(item):
+        g = generator_var.get()
+        if g == "Palette":
+            return item not in BUILTIN_PALETTES
+        if g == "Wow":
+            return item not in BUILTIN_WOW_THEMES
+        return True
+    bind_preset_combobox(effect_combo, _is_custom_effect_item)
     effect_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("palette_custom_only", False)))
     effect_custom_only_row, effect_custom_only_chk, effect_custom_only_lbl = create_right_checkbox(
         effect_frame,

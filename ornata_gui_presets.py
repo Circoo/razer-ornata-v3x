@@ -21,3 +21,20 @@ def style_preset_widget(widget, is_custom, index=None):
             widget.configure(foreground=fg)
     except Exception:
         pass
+
+def bind_preset_combobox(combo, is_custom_fn):
+    """Color individual rows inside a ttk.Combobox popdown Listbox (black for custom, #666666 for protected presets)."""
+    def _color_popdown(_ev=None):
+        try:
+            pop = combo.tk.eval(f"ttk::combobox::PopdownWindow {combo}")
+            lb = combo.nametowidget(f"{pop}.f.l")
+            items = combo.cget("values") or ()
+            for idx, item in enumerate(items):
+                style_preset_widget(lb, bool(is_custom_fn(item)), index=idx)
+        except Exception:
+            pass
+    combo.bind("<Button-1>", lambda _e: combo.after(1, _color_popdown), add="+")
+    combo.bind("<Down>", lambda _e: combo.after(1, _color_popdown), add="+")
+    combo.bind("<KeyRelease>", lambda _e: combo.after(1, _color_popdown), add="+")
+    combo.bind("<<ComboboxSelected>>", lambda _e: combo.after(1, _color_popdown), add="+")
+    combo._color_preset_popdown = _color_popdown
