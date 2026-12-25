@@ -430,7 +430,7 @@ def open_custom_effects(
 
     palette_button_frame = create_section_frame(frame, "Palette Guide")
     palette_button_frame.pack_forget()
-    window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, wow_theme_button_frame, palette_button_frame, info_frame]
+    window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, info_frame, wow_theme_button_frame, palette_button_frame]
 
     def palette_saved(name):
         update_effect_list()
@@ -1633,6 +1633,10 @@ def open_custom_effects(
     )
     button_frame.pack_configure(before=info_frame)
     window._ce_footer_anchor = button_frame
+    window._ce_speed_var = speed_var
+    window._ce_get_backlight = get_backlight_state
+    window._ce_status_var = status_var
+    window._ce_auto_apply_var = auto_apply_var
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
     start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
     stop_button.config(command=stop_selected_effect)
@@ -1950,16 +1954,24 @@ def open_palette_editor(parent, name=None, on_saved=None):
         if not valid_cols:
             return
         try:
-            from ornata_gui_custom_effects import apply_palette_preview
-            apply_palette_preview(valid_cols, interpolation_var.get().lower(), "Normal")
-        except Exception:
+            from ornata_gui_custom_effects import PALETTES, apply_effect
+            PALETTES["__preview__"] = {
+                "colors": list(valid_cols),
+                "interpolation": interpolation_var.get().lower(),
+            }
             try:
-                from ornata_gui_custom_effects import start_custom_palette_colors
-                start_custom_palette_colors(valid_cols, interpolation_var.get().lower(), "Normal")
-            except Exception:
-                pass
+                sp = parent._ce_speed_var.get() if hasattr(parent, "_ce_speed_var") else "Normal"
+                bl = parent._ce_get_backlight() if hasattr(parent, "_ce_get_backlight") else True
+                ok, msg = apply_effect("__preview__", "#ffffff", sp, "", bl, "Hue Shift +60?", "Palette")
+                if hasattr(parent, "_ce_status_var"):
+                    parent._ce_status_var.set("Previewing palette" if ok else msg)
+            finally:
+                PALETTES.pop("__preview__", None)
+        except Exception:
+            pass
     if _is_inl_pal:
         parent._ce_preview_apply = _preview_palette_draft
+        interpolation_var.trace_add("write", lambda *_a: _preview_palette_draft() if getattr(parent, "_ce_auto_apply_var", None) and parent._ce_auto_apply_var.get() else None)
         editor.bind("<Destroy>", lambda _e: setattr(parent, "_ce_preview_apply", None) if parent.winfo_exists() else None, add="+")
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
     save_button = _pal_btns["save"]
