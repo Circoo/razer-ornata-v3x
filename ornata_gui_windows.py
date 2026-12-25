@@ -161,77 +161,13 @@ def present_main_window(root, hide_to_tray_fn=None):
     root.focus_force()
 
 def mount_inline_custom_editor(parent, title=""):
-    """Mount Add/Edit Palette or WoW Theme inline inside Custom Effects above Start/Stop, matching section width."""
+    """Mount Add/Edit Palette or WoW Theme inline inside Custom Effects via ornata_gui_inline."""
     ce_host = getattr(parent, "_ce_main_frame", None)
     upper_frames = getattr(parent, "_ce_upper_frames", None)
     anchor = getattr(parent, "_ce_footer_anchor", None)
     if ce_host is not None and upper_frames and parent is not None and parent.winfo_exists() and ce_host.winfo_exists():
-        old_inline = getattr(parent, "_ce_active_inline", None)
-        if old_inline is not None:
-            try:
-                old_inline.destroy()
-            except Exception:
-                pass
-        orig_title = "Razer Ornata V3 X - Custom Effects"
-        try:
-            orig_title = parent.title() or orig_title
-        except Exception:
-            pass
-
-        saved_upper = []
-        for ch in upper_frames:
-            try:
-                if ch.winfo_exists() and ch.winfo_manager() == "pack":
-                    saved_upper.append((ch, dict(ch.pack_info())))
-                    ch.pack_forget()
-            except Exception:
-                pass
-
-        if title:
-            try:
-                parent.title(title)
-            except Exception:
-                pass
-
-        holder = tk.Frame(ce_host)
-        if anchor is not None and anchor.winfo_exists():
-            holder.pack(fill="x", pady=0, before=anchor)
-        else:
-            holder.pack(fill="x", pady=0)
-        parent._ce_active_inline = holder
-        _orig_destroy = holder.destroy
-        _restored = [False]
-
-        def _restore_and_destroy():
-            if not _restored[0]:
-                _restored[0] = True
-                parent._ce_active_inline = None
-                try:
-                    if parent.winfo_exists():
-                        parent.title(orig_title)
-                except Exception:
-                    pass
-                try:
-                    _orig_destroy()
-                except Exception:
-                    pass
-                for w, pinfo in saved_upper:
-                    try:
-                        if w.winfo_exists():
-                            pinfo.pop("in", None)
-                            if anchor is not None and anchor.winfo_exists():
-                                pinfo["before"] = anchor
-                            w.pack(**pinfo)
-                    except Exception:
-                        pass
-            else:
-                try:
-                    _orig_destroy()
-                except Exception:
-                    pass
-
-        holder.destroy = _restore_and_destroy
-        return holder
+        from ornata_gui_inline import mount_inline_section
+        return mount_inline_section(ce_host, upper_frames, before_widget=anchor, parent_window=parent, title=title, pady=0)
 
     dlg = tk.Toplevel(parent)
     dlg.withdraw()

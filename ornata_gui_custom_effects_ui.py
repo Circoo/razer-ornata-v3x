@@ -1706,16 +1706,38 @@ def open_palette_editor(parent, name=None, on_saved=None):
     attach_section_guide(pal_colors_box, editor, "Palette Colors", "Custom Palette Color Stops", [
         ("Gradient Color Stops (1 - 10)", "- Click any color swatch to choose an RGB color.\n- Use Add Color to append stops (up to 10) or Remove to delete a stop.\n- Colors cycle continuously in order from Color 1 through the final stop."),
     ])
-    colors_frame = tk.Frame(pal_colors_box)
-    colors_frame.pack(
-        fill="x"
-    )
+    _pal_scroll_wrap = tk.Frame(pal_colors_box)
+    _pal_scroll_wrap.pack(fill="x")
+    _pal_canvas = tk.Canvas(_pal_scroll_wrap, highlightthickness=0, bd=0, height=118)
+    _pal_sb = tk.Scrollbar(_pal_scroll_wrap, orient="vertical", command=_pal_canvas.yview)
+    _pal_canvas.configure(yscrollcommand=_pal_sb.set)
+    _pal_sb.pack(side="right", fill="y")
+    _pal_canvas.pack(side="left", fill="both", expand=True)
+    colors_frame = tk.Frame(_pal_canvas)
+    _pal_win_id = _pal_canvas.create_window((0, 0), window=colors_frame, anchor="nw")
+    colors_frame.bind("<Configure>", lambda _e: _pal_canvas.configure(scrollregion=_pal_canvas.bbox("all")))
+    _pal_canvas.bind("<Configure>", lambda e: _pal_canvas.itemconfigure(_pal_win_id, width=e.width))
+    def _on_pal_wheel(ev):
+        _pal_canvas.yview_scroll(int(-1 * (ev.delta / 120)), "units")
+    _pal_canvas.bind("<MouseWheel>", _on_pal_wheel)
+    colors_frame.bind("<MouseWheel>", _on_pal_wheel)
 
     def rebuild_colors():
         for child in colors_frame.winfo_children():
             child.destroy()
 
-        editor.after_idle(lambda e=editor: _style_and_scale_popup_editor(e) if e.winfo_exists() else None)
+        def _fit_pal_scroll(e=editor):
+            if not e.winfo_exists():
+                return
+            _style_and_scale_popup_editor(e)
+            colors_frame.update_idletasks()
+            rows = colors_frame.winfo_children()
+            row_h = rows[0].winfo_reqheight() if rows else 28
+            vis = min(4, max(1, len(rows)))
+            _pal_canvas.configure(height=vis * (row_h + 2), scrollregion=_pal_canvas.bbox("all"))
+            if len(rows) > 4:
+                _pal_canvas.yview_moveto(1.0)
+        editor.after_idle(_fit_pal_scroll)
         for index, color in enumerate(colors):
             row = tk.Frame(colors_frame)
             row.pack(
