@@ -3,6 +3,19 @@
 
 import tkinter as tk
 
+def _atomic_move_resize(root, x, y, w, h):
+    import sys
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            u32 = ctypes.windll.user32
+            hwnd = u32.GetParent(root.winfo_id()) or root.winfo_id()
+            # SWP_NOZORDER(0x0004) | SWP_NOACTIVATE(0x0010) | SWP_NOREDRAW(0x0008)
+            u32.SetWindowPos(hwnd, 0, int(x), int(y), int(w), int(h), 0x0004 | 0x0010 | 0x0008)
+        except Exception:
+            pass
+    root.geometry(f"{int(w)}x{int(h)}+{int(x)}+{int(y)}")
+
 def _set_root_resize_lock(root, locked, final_size=None):
     st = getattr(root, "_prop_resize_state", None)
     if isinstance(st, dict):
@@ -68,7 +81,7 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
     outer.pack_forget()
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
-    root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
+    _atomic_move_resize(root, new_x, cur_y, target_w, cur_h)
     root.after(80, lambda: _set_root_resize_lock(root, False, final_size=(target_w, cur_h)))
     if on_closed:
         on_closed()
@@ -139,7 +152,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
     if side == "left":
-        root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
+        _atomic_move_resize(root, final_x, cur_y, target_w, cur_h)
 
     packed_kids = [c for c in root.winfo_children() if c is not outer and c.winfo_manager() == "pack"]
     pack_kw = {"side": side, "fill": "y"}
