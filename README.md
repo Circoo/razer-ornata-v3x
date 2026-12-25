@@ -28,7 +28,7 @@ The project currently has:
 - Hardware Fn + F9 macro recording with blinking M LED (0x07) and GUI Macro Editor
 - Cross-platform macro playback via uinput (GhostBSD/FreeBSD) and SendInput (Windows)
 - Real-time **Audio Reactive** lighting on both GhostBSD/FreeBSD (`parec` + `pactl` monitor capture) and Windows (Core Audio)
-- **Compact** GUI toggle with factor-based dynamic scaling, proportional edge/corner resizing, and gapless 3-window left/right docking, atomic flicker-free window presentation, and group click-to-raise
+- **Compact** GUI toggle with factor-based dynamic scaling, proportional edge/corner resizing, and toggleable left/right attached drawers (`ornata_gui_drawers.py`), inline editors, and unified footers
 
 The procedural themes share the native theme engine and support the common
 animation speed settings. Individual themes should be tested when their
@@ -416,9 +416,3 @@ Current release: **[v1.3.2](https://github.com/Circoo/razer-ornata-v3x/releases/
 ## Trademarks & Disclaimer
 
 Razer and Ornata are trademarks or registered trademarks of Razer Inc. This project is an independent, unofficial open-source tool and is not affiliated with, endorsed, or sponsored by Razer Inc.
-
-### Unified Slide-Out Drawers & Inline Editors (`v1.3.2+`)
-- **Left Slide-Out Drawer (`Custom Effects...`):** Clicking **Custom Effects...** slides the Custom Effects panel smoothly out to the left of the main window; clicking **Custom Effects...** again slides it back in.
-- **Right Slide-Out Drawer (`Macros...`):** Clicking **Macros...** slides the Macro Recorder & Editor smoothly out to the right of the main window; clicking **Macros...** again slides it back in.
-- **Inline Editors & Protected Presets:** **Choose & Manage Colors**, **Add/Edit Palette**, and **Add/Edit WoW Theme** open inline without modal popups. Built-in presets appear in muted grey (`#666666`) and are protected; clicking **Create Custom** clones an unlocked editable copy and opens it immediately.
-- **Modular UI Architecture:** Dedicated modules for drawers (`ornata_gui_drawers.py`), inline sections (`ornata_gui_inline.py`), unified footers (`ornata_gui_footer.py`), checkboxes (`ornata_gui_checkboxes.py`), and preset styling (`ornata_gui_presets.py`).
