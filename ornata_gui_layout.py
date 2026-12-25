@@ -939,20 +939,29 @@ def build_gui(
 
     bottom_frame = tk.Frame(root)
 
-    root._main_inline_anchor = status_row
     status_row.pack(
-        after=status_container,
+        side="bottom",
         fill="x",
         padx=14,
-        pady=(2, 4)
+        pady=(2, 8)
     )
 
     bottom_frame.pack(
-        after=status_row,
+        side="bottom",
         fill="x",
         padx=14,
-        pady=(2, 6)
+        pady=(4, 4)
     )
+
+    main_footer_sep = tk.Frame(root, height=2, bd=1, relief="sunken", bg="#b8b8b8")
+    main_footer_sep.pack_propagate(False)
+    main_footer_sep.pack(
+        side="bottom",
+        fill="x",
+        padx=14,
+        pady=(6, 4)
+    )
+    root._main_inline_anchor = main_footer_sep
 
 
 
