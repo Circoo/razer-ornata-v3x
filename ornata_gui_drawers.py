@@ -19,12 +19,11 @@ def _ensure_drawer_host(root):
         def _sync_attached(_ev=None):
             entry = root._drawers.get("left")
             if entry and entry.get("shown") and entry["outer"].winfo_exists():
-                from ornata_gui_window_manager import _outer_xy
-                rx, ry = _outer_xy(root)
+                cx, cy = root.winfo_rootx(), root.winfo_rooty()
                 dw = entry["dw"]
-                dh = entry["dh"]
+                dh = root.winfo_height()
                 if root.state() == "normal":
-                    entry["outer"].geometry(f"{dw}x{dh}+{rx - dw}+{ry}")
+                    entry["outer"].geometry(f"{dw}x{dh}+{cx - dw}+{cy}")
         root.bind("<Configure>", _sync_attached, add="+")
         root.bind("<Unmap>", lambda _e: root._drawers["left"]["outer"].withdraw() if (root._drawers.get("left") and root._drawers["left"]["outer"].winfo_exists()) else None, add="+")
         root.bind("<Map>", lambda _e: (root._drawers["left"]["outer"].deiconify(), _sync_attached()) if (root._drawers.get("left") and root._drawers["left"].get("shown") and root._drawers["left"]["outer"].winfo_exists()) else None, add="+")
@@ -122,7 +121,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 
         sep = tk.Frame(outer, width=2, bd=1, relief="sunken", bg="#b8b8b8")
         sep.pack_propagate(False)
-        content = tk.Frame(outer, bd=(1 if side == "left" else 0), relief=("raised" if side == "left" else "flat"), highlightthickness=0)
+        content = tk.Frame(outer, bd=0, highlightthickness=0)
 
         if side == "left":
             sep.pack(side="right", fill="y", pady=8)
@@ -162,7 +161,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 
     if side == "left":
         outer.update_idletasks()
-        outer.geometry(f"{drawer_w}x{cur_h}+{start_x - drawer_w}+{cur_y}")
+        cx, cy = root.winfo_rootx(), root.winfo_rooty()
+        outer.geometry(f"{drawer_w}x{cur_h}+{cx - drawer_w}+{cy}")
         outer.deiconify()
         entry["shown"] = True
         return content
@@ -206,7 +206,7 @@ def rescale_open_drawers(root, mult=1.0):
             apply_footer_layout(ch, mult)
         apply_footer_layout(content, mult)
         if side == "left":
-            entry["outer"].geometry(f"{dw}x{dh}+{rx - dw}+{ry}")
+            entry["outer"].geometry(f"{dw}x{dh}+{root.winfo_rootx() - dw}+{root.winfo_rooty()}")
         else:
             entry["outer"].configure(width=dw, height=dh)
     extra_r = get_open_drawers_width(root, mult)
