@@ -1844,12 +1844,12 @@ def open_custom_effects(
     )
     _aa_row.pack(side="right", anchor="s")
 
+    status_row.pack_configure(side="bottom", fill="x", pady=(2, 0))
+    button_frame, _ss_btns = create_button_row(frame, [("start", "Start"), ("stop", "Stop")], pady=(4 if _is_compact_ce else 6, 4 if _is_compact_ce else 6))
+    button_frame.pack_configure(side="bottom", fill="x", pady=(4 if _is_compact_ce else 6, 4 if _is_compact_ce else 6))
     playback_sep = tk.Frame(frame, height=2, bd=1, relief="sunken", bg="#b8b8b8")
     playback_sep.pack_propagate(False)
-    playback_sep.pack(fill="x", before=info_frame, pady=(8 if _is_compact_ce else 12, 4 if _is_compact_ce else 6))
-    button_frame, _ss_btns = create_button_row(frame, [("start", "Start"), ("stop", "Stop")], pady=(2 if _is_compact_ce else 4, 4 if _is_compact_ce else 8))
-    button_frame.pack_configure(before=info_frame)
-    info_frame.pack_configure(before=status_row)
+    playback_sep.pack(side="bottom", fill="x", pady=(6 if _is_compact_ce else 10, 2 if _is_compact_ce else 4))
     window._ce_footer_anchor = playback_sep
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
     window._ce_start_button = start_button
