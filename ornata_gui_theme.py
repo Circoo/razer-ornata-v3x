@@ -568,9 +568,11 @@ def _style_and_scale_popup_editor(editor):
 
     _is_inline_frame = (editor.winfo_class() == "Frame")
     _ulay = get_uniform_layout()
-    out_p = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_padx"] * (1.0 if is_c else mult))))
-    out_py = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_pady"] * (1.0 if is_c else mult))))
-    gap_p = max(2, int(round(_ulay["frame_gap"] * (1.0 if is_c else mult))))
+    _eff_m = 0.72 if is_c else min(1.16, mult)
+    out_p = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_padx"] * _eff_m)))
+    out_py = 0 if _is_inline_frame else max(6, int(round(_ulay["outer_pady"] * _eff_m)))
+    gap_p = max(2, int(round(5 * _eff_m)))
+    btn_py = max(1, int(round(2 * _eff_m)))
     for ch in editor.winfo_children():
         if ch.winfo_class() == "Frame":
             ch.configure(padx=out_p, pady=out_py)
@@ -581,11 +583,26 @@ def _style_and_scale_popup_editor(editor):
                         sub.pack_configure(fill="x", pady=(0, gap_p))
                     except Exception:
                         pass
+                if sub.winfo_class() == "LabelFrame":
+                    for lf_ch in sub.winfo_children():
+                        if lf_ch.winfo_class() == "Frame":
+                            for r_ch in lf_ch.winfo_children():
+                                if r_ch.winfo_class() == "Frame" and r_ch.winfo_manager() == "pack":
+                                    try:
+                                        r_ch.pack_configure(pady=(0, 1 if mult < 1.1 else 2))
+                                    except Exception:
+                                        pass
+                                    for b_ch in r_ch.winfo_children():
+                                        if b_ch.winfo_class() == "Button":
+                                            try:
+                                                b_ch.configure(pady=max(0, btn_py - 1))
+                                            except Exception:
+                                                pass
                 if sub.winfo_class() == "Frame":
                     for btn in sub.winfo_children():
                         if btn.winfo_class() == "Button" and str(btn.cget("text") or "").strip():
                             try:
-                                btn.configure(width=0, font=(fam, body_pt, "normal"), padx=btn_px, pady=btn_py)
+                                btn.configure(width=1, font=(fam, body_pt, "normal"), padx=btn_px, pady=btn_py)
                             except Exception:
                                 pass
 

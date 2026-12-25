@@ -525,6 +525,12 @@ def attach_normal_resize_grip(root):
                         if _inl is not None and _inl.winfo_exists():
                             from ornata_gui_theme import _style_and_scale_popup_editor
                             _style_and_scale_popup_editor(_inl)
+                    try:
+                        _wa = _get_work_area()
+                        if _wa and (_wa[3] - _wa[1]) > 300:
+                            th = min(th, (_wa[3] - _wa[1]) - 8)
+                    except Exception:
+                        pass
                     if target is not root:
                         target.pack_propagate(False)
                     target.minsize(tw, th)
