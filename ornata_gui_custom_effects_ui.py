@@ -457,32 +457,43 @@ def open_custom_effects(
 
     def remove_palette():
         palette_name = effect_var.get()
-
         if not palette_name:
             return
 
-        remove = messagebox.askyesno(
-            "Remove Palette",
-            f"Remove '{palette_name}'?\n\n"
-            "This deletes its JSON file.",
-            parent=window
-        )
+        for child in palette_button_frame.winfo_children():
+            child.pack_forget()
 
-        if not remove:
-            return
+        confirm_wrap = tk.Frame(palette_button_frame)
+        confirm_wrap.pack(fill="x")
+        tk.Label(confirm_wrap, text=f"Delete '{palette_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
 
-        stop_selected_effect()
+        def _restore_pal_btns():
+            try:
+                confirm_wrap.destroy()
+            except Exception:
+                pass
+            add_palette_button.pack(side="left", expand=True, fill="x", padx=(0, 2))
+            edit_palette_button.pack(side="left", expand=True, fill="x", padx=(2, 2))
+            remove_palette_button.pack(side="left", expand=True, fill="x", padx=(2, 0))
 
-        if not remove_palette_file(palette_name):
-            messagebox.showerror(
-                "Palette",
-                "Unable to remove the palette.",
-                parent=window
-            )
-            return
+        def _confirm_del():
+            _restore_pal_btns()
+            stop_selected_effect()
+            if not remove_palette_file(palette_name):
+                from ornata_gui_status import set_status
+                set_status(f"Error: Unable to remove palette '{palette_name}'.", root, force=True)
+                return
+            update_effect_list()
+            apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
+            from ornata_gui_status import set_status
+            set_status(f"Removed palette: {palette_name}", root, force=True)
 
-        update_effect_list()
-        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
+        yes_b = tk.Button(confirm_wrap, text="Yes", width=5, command=_confirm_del)
+        style_push_button(yes_b)
+        yes_b.pack(side="left", padx=(4, 2))
+        no_b = tk.Button(confirm_wrap, text="No", width=5, command=_restore_pal_btns)
+        style_push_button(no_b)
+        no_b.pack(side="left")
 
     from ornata_gui_theme import populate_button_row
     _wt_btns = populate_button_row(wow_theme_button_frame, [

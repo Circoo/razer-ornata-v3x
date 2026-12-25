@@ -111,13 +111,14 @@ def save_palette(name, colors, interpolation="rgb"):
 
 def remove_palette(name):
     palette = PALETTES.get(name)
-
-    if not palette:
-        return False
-
-    path = palette.get("file")
-
-    if not isinstance(path, Path):
+    path = palette.get("file") if isinstance(palette, dict) else None
+    if not isinstance(path, Path) or not path.exists():
+        slug = re.sub(r"[^A-Za-z0-9_-]+", "-", str(name).strip()).strip("-")
+        if slug:
+            cand = PALETTE_DIR / f"{slug}.json"
+            if cand.exists():
+                path = cand
+    if not isinstance(path, Path) or not path.exists():
         return False
 
     try:
