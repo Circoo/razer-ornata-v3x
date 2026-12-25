@@ -60,12 +60,12 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
     cur_x = root.winfo_x()
     cur_y = root.winfo_y()
     drawer_w = outer.winfo_width()
-    target_w = max(260, cur_w - drawer_w)
+    target_w = max(1, cur_w - drawer_w)
 
     _set_root_resize_lock(root, True)
     root.minsize(1, 1)
     root.maxsize(10000, 10000)
-    steps, idx = 12, [0]
+    steps, idx = 18, [0]
     def _ctick():
         idx[0] += 1
         ease = 1.0 - ((1.0 - idx[0] / float(steps)) ** 3)
@@ -75,7 +75,7 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
         if outer.winfo_exists(): outer.configure(width=dw_now)
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
         if idx[0] < steps:
-            root.after(15, _ctick)
+            root.after(16, _ctick)
         else:
             try:
                 if callable(entry.get("cleanup")): entry["cleanup"]()
@@ -158,7 +158,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     root.minsize(1, 1)
     root.maxsize(10000, 10000)
     target_w = start_w + drawer_w
-    steps, idx = 12, [0]
+    steps, idx = 18, [0]
     def _otick():
         if not outer.winfo_exists(): return
         idx[0] += 1
@@ -169,7 +169,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         outer.configure(width=dw_now)
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
         if idx[0] < steps:
-            root.after(15, _otick)
+            root.after(16, _otick)
         else:
             outer.configure(width=drawer_w)
             final_x = (start_x - drawer_w) if side == "left" else start_x

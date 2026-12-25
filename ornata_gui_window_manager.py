@@ -505,6 +505,8 @@ def attach_normal_resize_grip(root):
                 for target in ordered:
                     tw, th = get_window_size(root, get_base_width(target), BASE_HEIGHT, compact=False, normal_mult=mult)
                     if target is root:
+                        from ornata_gui_drawers import get_open_drawers_width
+                        tw += get_open_drawers_width(root, mult)
                         tx = rx
                     else:
                         side = "left" if (getattr(target, "_dock_state", {}).get("side") == "left" or "Custom Effects" in target.title()) else "right"
