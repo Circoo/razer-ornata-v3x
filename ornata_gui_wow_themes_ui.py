@@ -445,21 +445,20 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             anchor="e"
         )
 
-        tk.Checkbutton(
+        from ornata_gui_checkboxes import create_inline_checkbox
+        _on_row, _on_chk, _ = create_inline_checkbox(
             header_row,
-            text="On",
-            variable=enabled_var,
+            "On",
+            enabled_var,
             command=lambda: scale.config(
                 state=(
                     "normal"
                     if enabled_var.get()
                     else "disabled"
                 )
-            )
-        ).pack(
-            side="left",
-            padx=(0, 6)
+            ),
         )
+        _on_row.pack(side="left", padx=(0, 6))
 
         value_label.pack(
             side="right",
@@ -545,20 +544,20 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         side="right"
     )
 
-    tk.Checkbutton(
+    from ornata_gui_checkboxes import create_inline_checkbox
+    _sm_row, _sm_chk, _ = create_inline_checkbox(
         interp_header,
-        text="Smooth",
-        variable=interpolation_enabled_var,
+        "Smooth",
+        interpolation_enabled_var,
         command=lambda: interpolation_scale.config(
             state=(
                 "normal"
                 if interpolation_enabled_var.get()
                 else "disabled"
             )
-        )
-    ).pack(
-        side="left"
+        ),
     )
+    _sm_row.pack(side="left")
 
     interpolation_scale.config(
         state=(

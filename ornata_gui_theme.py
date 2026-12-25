@@ -803,28 +803,7 @@ def create_segmented_section(parent, title, options, variable=None, value=None, 
     bar = SegmentedBar(frame, options, variable=variable, value=value, command=command)
     return frame, bar
 
-CHECKBOX_STYLE = {
-    "label_pad_normal": 6,
-    "label_pad_compact": 4,
-}
-
-def create_right_checkbox(parent, text, variable, command=None, tier=None, info_sections=None, info_title=None):
-    import tkinter as tk
-    is_c = is_compact_mode(tier)
-    pad = CHECKBOX_STYLE["label_pad_compact"] if is_c else CHECKBOX_STYLE["label_pad_normal"]
-    row = tk.Frame(parent)
-    row._is_right_checkbox = True
-    lbl = tk.Label(row, text=text, anchor="e")
-    lbl.pack(side="left", padx=(0, 4 if info_sections else pad))
-    if info_sections:
-        info_lbl = tk.Label(row, text="(?)", fg="#1a66cc", cursor="hand2")
-        info_lbl._status_label = f"Viewed: {text}"
-        info_lbl.pack(side="left", padx=(0, pad))
-        info_lbl.bind("<Button-1>", lambda _e, t=(info_title or text), s=info_sections: show_uniform_info_popup(row, t, s))
-    chk = tk.Checkbutton(row, variable=variable, command=command, bd=0, highlightthickness=0, padx=0, pady=0)
-    chk.pack(side="right")
-    lbl.bind("<Button-1>", lambda _e: chk.invoke())
-    return row, chk, lbl
+from ornata_gui_checkboxes import CHECKBOX_STYLE, create_inline_checkbox, create_right_checkbox
 
 def populate_button_row(row, specs):
     gap = 2 if is_compact_mode() else 4
