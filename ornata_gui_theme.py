@@ -807,7 +807,7 @@ class SegmentedBar:
                 h / 2,
                 text=label,
                 font=(fam, sz),
-                fill=("white" if idx == sel else "black")
+                fill=(TOGGLE_BAR_STYLE.get("active_fg", "white") if idx == sel else TOGGLE_BAR_STYLE.get("fg", "black"))
             )
 
     def _on_click(self, event):

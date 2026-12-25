@@ -71,8 +71,43 @@ def _luminance(hex_color):
     r, g, b = int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
+def _shift_tone(h, d):
+    h = str(h or "#3A3A3A").lstrip("#")
+    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    if d >= 0: r, g, b = r + (255 - r) * d, g + (255 - g) * d, b + (255 - b) * d
+    else: r, g, b = r * (1 + d), g * (1 + d), b * (1 + d)
+    return f"#{max(0,min(255,int(round(r)))):02X}{max(0,min(255,int(round(g)))):02X}{max(0,min(255,int(round(b)))):02X}"
+
+def _clamp_lum(h, lo, hi):
+    for _ in range(12):
+        l = _luminance(h)
+        if l < lo: h = _shift_tone(h, 0.14)
+        elif l > hi: h = _shift_tone(h, -0.14)
+        else: break
+    return h
+
 def _contrast_fg(bg_hex, dark="#111111", light="#FFFFFF"):
     return dark if _luminance(bg_hex) > 0.45 else light
+
+def _tint_titlebar(root, cap_hex, txt_hex, reset=False):
+    import sys
+    if sys.platform != "win32": return
+    try:
+        import ctypes
+        dwm, u32 = ctypes.windll.dwmapi, ctypes.windll.user32
+        hwnd = u32.GetParent(root.winfo_id()) or root.winfo_id()
+        if reset:
+            v = ctypes.c_uint32(0xFFFFFFFF)
+            dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(v), 4)
+            dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(v), 4)
+        else:
+            hc, ht = cap_hex.lstrip("#"), txt_hex.lstrip("#")
+            vc = ctypes.c_uint32((int(hc[4:6],16)<<16)|(int(hc[2:4],16)<<8)|int(hc[0:2],16))
+            vt = ctypes.c_uint32((int(ht[4:6],16)<<16)|(int(ht[2:4],16)<<8)|int(ht[0:2],16))
+            dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(vc), 4)
+            dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(vt), 4)
+    except Exception:
+        pass
 
 def apply_gui_skin(root, mode=None):
     """Apply 'No Skin' (default), 'Grayscale', or 'WoW Theme' across all open panels."""
@@ -92,12 +127,20 @@ def apply_gui_skin(root, mode=None):
         pal = dict(WOW_DEFAULT_GRAYSCALE)
         is_custom = True
 
-    dark = pal["dark"]
-    primary = pal["primary"]
-    secondary = pal["secondary"]
-    accent1 = pal["accent1"]
-    accent2 = pal["accent2"]
+    if not is_custom:
+        dark, primary, secondary, accent1, accent2 = pal["dark"], pal["primary"], pal["secondary"], pal["accent1"], pal["accent2"]
+    else:
+        primary = _clamp_lum(pal["primary"], 0.13, 0.82)
+        dark = _clamp_lum(pal["dark"], 0.05, 0.22) if _luminance(primary) < 0.55 else _clamp_lum(pal["dark"], 0.78, 0.96)
+        secondary = _clamp_lum(pal["secondary"], 0.18, 0.85)
+        if abs(_luminance(secondary) - _luminance(primary)) < 0.09:
+            secondary = _shift_tone(primary, 0.18 if _luminance(primary) < 0.55 else -0.18)
+        accent1 = _clamp_lum(pal["accent1"], 0.22, 0.88)
+        if abs(_luminance(accent1) - _luminance(secondary)) < 0.12:
+            accent1 = _shift_tone(secondary, 0.26 if _luminance(secondary) < 0.55 else -0.26)
+        accent2 = pal["accent2"]
 
+    _tint_titlebar(root, primary, _contrast_fg(primary, '#111111', '#FFFFFF'), reset=(not is_custom))
     fg_primary = _contrast_fg(primary, "#000000", "#FFFFFF")
     fg_secondary = _contrast_fg(secondary, "#000000", "#FFFFFF")
     fg_accent1 = _contrast_fg(accent1, "#000000", "#FFFFFF")
@@ -208,3 +251,6 @@ def apply_gui_skin(root, mode=None):
             _walk(ch)
 
     _walk(root)
+    for e in (getattr(root, "_drawers", None) or {}).values():
+        if e and e.get("outer") is not None:
+            _walk(e["outer"])
