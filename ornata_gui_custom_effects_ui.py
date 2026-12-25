@@ -464,7 +464,7 @@ def open_custom_effects(
 
     palette_button_frame = create_section_frame(frame, "Palette Guide")
     palette_button_frame.pack_forget()
-    window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, info_frame, wow_theme_button_frame, palette_button_frame]
+    window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, wow_theme_button_frame, palette_button_frame]
 
     def palette_saved(name):
         _keep_speed = speed_var.get()
