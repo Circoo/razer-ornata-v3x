@@ -170,6 +170,11 @@ def attach_modal_parent_cover(dialog, parent):
         return
     if top_parent is None or top_parent is dialog:
         return
+    try:
+        if top_parent.title() == "Razer Ornata V3 X - Macros":
+            return
+    except Exception:
+        pass
     if getattr(dialog, "_modal_cover_attached", False):
         return
     dialog._modal_cover_attached = True
