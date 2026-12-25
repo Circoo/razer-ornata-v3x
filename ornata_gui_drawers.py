@@ -3,6 +3,14 @@
 
 import tkinter as tk
 
+def _set_root_resize_lock(root, locked, final_size=None):
+    st = getattr(root, "_prop_resize_state", None)
+    if isinstance(st, dict):
+        st["syncing"] = bool(locked)
+        if final_size is not None:
+            st["last"] = final_size
+    root._reflowing = bool(locked)
+
 def _ensure_drawer_host(root):
     if getattr(root, "_drawer_host_ready", False):
         return root._drawer_center
@@ -66,7 +74,8 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
             on_closed()
         return
 
-    steps = 8
+    _set_root_resize_lock(root, True)
+    steps = 6
     step_idx = [0]
     def _tick():
         step_idx[0] += 1
@@ -88,6 +97,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
             except Exception:
                 pass
             root._drawers[side] = None
+            _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
             if on_closed:
                 on_closed()
     _tick()
@@ -99,7 +109,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         close_slide_drawer(root, side, animate=True)
         return None
 
-    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
+    from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
     from ornata_gui_window_manager import get_window_size
     is_c = is_compact_mode()
     mult = 0.72 if is_c else float(getattr(root, "_normal_scale_mult", 1.0))
@@ -154,7 +164,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     apply_footer_layout(content, mult)
 
     target_w = start_w + drawer_w
-    steps = 8
+    _set_root_resize_lock(root, True)
+    steps = 6
     step_idx = [0]
     def _tick():
         if not outer.winfo_exists():
@@ -169,13 +180,15 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         root.geometry(f"{w_now}x{cur_h}+{x_now}+{cur_y}")
         if step_idx[0] < steps:
             root.after(14, _tick)
+        else:
+            _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
     _tick()
     return content
 
 def rescale_open_drawers(root, mult=1.0):
     """Keep open left/right drawers scaled in lockstep with Main when GUI scale changes."""
     drawers = getattr(root, "_drawers", None) or {}
-    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
+    from ornata_gui_theme import BASE_HEIGHT, MAIN_BASE_WIDTH, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
     from ornata_gui_window_manager import get_window_size
     from ornata_gui_footer import apply_footer_layout
     is_c = is_compact_mode()
@@ -196,7 +209,7 @@ def rescale_open_drawers(root, mult=1.0):
         apply_footer_layout(content, mult)
         total_extra_w += dw
     if total_extra_w > 0:
-        mw, mh = get_window_size(root, 380, BASE_HEIGHT, compact=is_c, normal_mult=mult)
+        mw, mh = get_window_size(root, MAIN_BASE_WIDTH, BASE_HEIGHT, compact=is_c, normal_mult=mult)
         tw = mw + total_extra_w
         root.minsize(tw, mh)
         root.maxsize(tw, mh)
