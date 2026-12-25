@@ -99,7 +99,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         close_slide_drawer(root, side, animate=True)
         return None
 
-    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, get_window_size, is_compact_mode, load_ui_scale_name
+    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
+    from ornata_gui_window_manager import get_window_size
     is_c = is_compact_mode()
     mult = 0.72 if is_c else float(getattr(root, "_normal_scale_mult", 1.0))
     drawer_w, _ = get_window_size(root, base_width, BASE_HEIGHT, compact=is_c, normal_mult=mult)
@@ -174,7 +175,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
 def rescale_open_drawers(root, mult=1.0):
     """Keep open left/right drawers scaled in lockstep with Main when GUI scale changes."""
     drawers = getattr(root, "_drawers", None) or {}
-    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, get_window_size, is_compact_mode, load_ui_scale_name
+    from ornata_gui_theme import BASE_HEIGHT, apply_dynamic_scale_factor, apply_even_padding, apply_ui_scale_fonts, is_compact_mode, load_ui_scale_name
+    from ornata_gui_window_manager import get_window_size
     from ornata_gui_footer import apply_footer_layout
     is_c = is_compact_mode()
     tier = load_ui_scale_name()
