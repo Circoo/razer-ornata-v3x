@@ -812,11 +812,10 @@ def populate_button_row(row, specs):
         key, label = item[0], item[1]
         cmd = item[2] if len(item) > 2 else None
         state = item[3] if len(item) > 3 else "normal"
-        btn = create_action_button(row, label, cmd, state=state)
+        btn = create_action_button(row, label, cmd, width=1, state=state)
         lp = 0 if idx == 0 else gap
         rp = 0 if idx == len(specs) - 1 else gap
-        row.grid_columnconfigure(idx, weight=1, uniform="btn_pair")
-        btn.grid(row=0, column=idx, sticky="ew", padx=(lp, rp))
+        btn.pack(side="left", expand=True, fill="x", padx=(lp, rp))
         btns[key] = btn
     return btns
 
