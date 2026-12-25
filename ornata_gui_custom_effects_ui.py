@@ -86,6 +86,19 @@ def refresh_typing_color():
 from ornata_gui_utils import _is_low_res_display, _style_and_scale_popup_editor, _pick_ui_font_family, apply_dynamic_scale_factor, apply_ui_scale_fonts, attach_dockable_window, bind_proportional_resize, get_scaled_window_size, load_ui_scale_name, style_push_button
 
 
+BUILTIN_PALETTES = {
+    "Chaos", "Crimson Fire", "Cyberpunk", "Cyberpunk Neon", "Cyberpunk Neon Circuit",
+    "Deep Blue Neon", "Electric Purple", "Emerald Pulse", "Golden Pulse",
+    "HSL Spectrum", "HSV Spectrum", "RGB Mixer", "RGB Spectrum",
+    "Razer Blue", "Razer Green", "Razer Red", "Sunrise",
+}
+
+BUILTIN_WOW_THEMES = {
+    "Arcane Mage", "Druid Restoration", "Fire Mage", "Frost Mage",
+    "Glitter Paladin", "Hunter Beast Mastery", "Rogue Classic",
+    "Rogue Modern", "Warrior",
+}
+
 def open_custom_effects(
     root,
     get_main_color,
@@ -206,6 +219,16 @@ def open_custom_effects(
 
     generator_frame = create_section_frame(frame, "Generator")
 
+    palette_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("palette_custom_only", False)))
+    wow_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("wow_custom_only", False)))
+
+    def _on_custom_only_toggled():
+        saved_custom_effects["palette_custom_only"] = bool(palette_custom_only_var.get())
+        saved_custom_effects["wow_custom_only"] = bool(wow_custom_only_var.get())
+        save_custom_effects_state(saved_custom_effects)
+        update_effect_list()
+        effect_changed()
+
     def update_effect_list():
         print(
             "UPDATE EFFECT LIST:",
@@ -223,7 +246,12 @@ def open_custom_effects(
             ]
 
         elif generator == "Palette":
-            values = get_palette_names()
+            all_pals = get_palette_names()
+            if palette_custom_only_var.get():
+                custom_pals = [n for n in all_pals if n not in BUILTIN_PALETTES]
+                values = custom_pals if custom_pals else all_pals
+            else:
+                values = all_pals
 
         elif generator == "Signal":
             values = [
@@ -233,7 +261,12 @@ def open_custom_effects(
             ]
 
         elif generator == "Wow":
-            values = get_wow_theme_names()
+            all_wows = get_wow_theme_names()
+            if wow_custom_only_var.get():
+                custom_wows = [n for n in all_wows if n not in BUILTIN_WOW_THEMES]
+                values = custom_wows if custom_wows else all_wows
+            else:
+                values = all_wows
 
         else:
             values = []
@@ -476,7 +509,7 @@ def open_custom_effects(
 
     def remove_wow_theme():
         theme_name = effect_var.get()
-        if not theme_name:
+        if not theme_name or theme_name in BUILTIN_WOW_THEMES:
             return
         for child in wow_theme_button_frame.winfo_children():
             child.pack_forget()
@@ -520,7 +553,7 @@ def open_custom_effects(
         effect_var.set(name)
         update_effect_list()
         effect_var.set(name)
-        remove_palette_button.config(state="normal" if name else "disabled")
+        remove_palette_button.config(state="normal" if (name and name not in BUILTIN_PALETTES) else "disabled")
         edit_palette_button.config(state="normal" if name else "disabled")
         apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         build_settings()
@@ -594,7 +627,7 @@ def open_custom_effects(
 
     def remove_palette():
         palette_name = effect_var.get()
-        if not palette_name:
+        if not palette_name or palette_name in BUILTIN_PALETTES:
             return
 
         for child in palette_button_frame.winfo_children():
@@ -1429,9 +1462,20 @@ def open_custom_effects(
                 else "disabled"
             )
 
+            if not getattr(wow_theme_button_frame, "_custom_only_chk", None):
+                _w_chk = tk.Checkbutton(
+                    wow_theme_button_frame,
+                    text="Show only added",
+                    variable=wow_custom_only_var,
+                    command=_on_custom_only_toggled,
+                )
+                wow_theme_button_frame._custom_only_chk = _w_chk
+            wow_theme_button_frame._custom_only_chk.pack(side="bottom", anchor="w", pady=(4, 0))
+
+            _cur_wt = effect_var.get()
             remove_wow_theme_button.config(
                 state="normal"
-                if effect_var.get()
+                if (_cur_wt and _cur_wt not in BUILTIN_WOW_THEMES)
                 else "disabled"
             )
 
@@ -1477,9 +1521,20 @@ def open_custom_effects(
                 else "disabled"
             )
 
+            if not getattr(palette_button_frame, "_custom_only_chk", None):
+                _p_chk = tk.Checkbutton(
+                    palette_button_frame,
+                    text="Show only added",
+                    variable=palette_custom_only_var,
+                    command=_on_custom_only_toggled,
+                )
+                palette_button_frame._custom_only_chk = _p_chk
+            palette_button_frame._custom_only_chk.pack(side="bottom", anchor="w", pady=(4, 0))
+
+            _cur_pal = effect_var.get()
             remove_palette_button.config(
                 state="normal"
-                if effect_var.get()
+                if (_cur_pal and _cur_pal not in BUILTIN_PALETTES)
                 else "disabled"
             )
 
@@ -2067,7 +2122,13 @@ def open_palette_editor(parent, name=None, on_saved=None):
             )
             return
 
-        if editing and palette_name != name:
+        if editing and name in BUILTIN_PALETTES and palette_name == name:
+            palette_name = f"{name} (Custom)"
+            idx = 2
+            while palette_name in get_palette_names():
+                palette_name = f"{name} (Custom {idx})"
+                idx += 1
+        elif editing and palette_name != name and name not in BUILTIN_PALETTES:
             remove_palette_file(name)
 
         editor.destroy()

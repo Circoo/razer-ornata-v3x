@@ -616,7 +616,15 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             )
             return
 
-        if edited_name != theme_name:
+        from ornata_gui_custom_effects_ui import BUILTIN_WOW_THEMES
+        from ornata_gui_wow_themes import get_wow_theme_names
+        if theme_name in BUILTIN_WOW_THEMES and edited_name == theme_name:
+            edited_name = f"{theme_name} (Custom)"
+            idx = 2
+            while edited_name in get_wow_theme_names():
+                edited_name = f"{theme_name} (Custom {idx})"
+                idx += 1
+        elif edited_name != theme_name and theme_name not in BUILTIN_WOW_THEMES:
             remove_wow_theme(theme_name)
 
         if close:
