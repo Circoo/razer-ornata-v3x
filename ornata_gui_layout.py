@@ -943,7 +943,7 @@ def build_gui(
         side="bottom",
         fill="x",
         padx=14,
-        pady=(2, 8)
+        pady=(2, 6)
     )
 
     bottom_frame.pack(
@@ -1091,7 +1091,7 @@ def build_gui(
         bottom_button_frame,
         text="Custom Effects...",
         padx=(2 if _tier == "Very Small" else 10),
-        pady=4,
+        pady=(2 if _tier == "Very Small" else 2),
         command=open_custom_effects
     )
 
