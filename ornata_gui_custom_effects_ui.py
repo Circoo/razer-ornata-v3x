@@ -1915,9 +1915,11 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     pal_name_box = create_section_frame(main_frame, "Palette Name")
 
+    is_builtin_pal = bool(editing and name in BUILTIN_PALETTES)
     name_entry = tk.Entry(
         pal_name_box,
-        textvariable=name_var
+        textvariable=name_var,
+        state=("disabled" if is_builtin_pal else "normal")
     )
     name_entry._allow_lowercase = True
     pack_section_control(name_entry)
@@ -2114,6 +2116,15 @@ def open_palette_editor(parent, name=None, on_saved=None):
                 )
                 return
 
+        created_from_builtin = False
+        if is_builtin_pal and palette_name == name:
+            created_from_builtin = True
+            palette_name = f"{name} (Custom)"
+            idx = 2
+            while palette_name in get_palette_names():
+                palette_name = f"{name} (Custom {idx})"
+                idx += 1
+
         try:
             save_palette(
                 palette_name,
@@ -2128,19 +2139,16 @@ def open_palette_editor(parent, name=None, on_saved=None):
             )
             return
 
-        if editing and name in BUILTIN_PALETTES and palette_name == name:
-            palette_name = f"{name} (Custom)"
-            idx = 2
-            while palette_name in get_palette_names():
-                palette_name = f"{name} (Custom {idx})"
-                idx += 1
-        elif editing and palette_name != name and name not in BUILTIN_PALETTES:
+        if editing and palette_name != name and not is_builtin_pal:
             remove_palette_file(name)
 
         editor.destroy()
 
         if on_saved is not None:
             on_saved(palette_name)
+
+        if created_from_builtin:
+            open_palette_editor(parent, palette_name, on_saved=on_saved)
 
     rebuild_colors()
 
@@ -2201,6 +2209,8 @@ def open_palette_editor(parent, name=None, on_saved=None):
     button_frame, _pal_btns = create_dialog_buttons(main_frame, save_editor, editor.destroy)
     save_button = _pal_btns["save"]
     cancel_button = _pal_btns["cancel"]
+    if is_builtin_pal:
+        save_button.config(text="Create Custom")
 
     name_entry.focus_set()
 
