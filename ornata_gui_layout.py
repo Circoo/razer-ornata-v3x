@@ -939,6 +939,7 @@ def build_gui(
 
     bottom_frame = tk.Frame(root)
 
+    root._main_inline_anchor = status_row
     status_row.pack(
         after=status_container,
         fill="x",

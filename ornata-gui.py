@@ -587,13 +587,26 @@ def choose_color():
 
     from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, style_push_button
 
-    dlg = tk.Toplevel(root)
-    dlg.withdraw()
-    dlg.title("Choose & Manage Colors")
-    dlg.transient(root)
-    dlg.grab_set()
-
-    outer = tk.Frame(dlg, padx=14, pady=12)
+    from ornata_gui_inline import mount_inline_section
+    from ornata_gui_theme import get_uniform_layout
+    _anchor = getattr(root, "_main_inline_anchor", None)
+    _mid = [
+        w for w in root.winfo_children()
+        if w.winfo_manager() == "pack"
+        and str(w.pack_info().get("side", "top")) == "top"
+        and w is not _anchor
+        and getattr(w, "_is_main_title", False) is False
+        and str(w) != str(root.winfo_children()[0])
+    ]
+    # Keep title at top, replace middle sections above Last Action (status_row)
+    _keep_names = {str(root.winfo_children()[0]), str(_anchor)}
+    for _ch in root.winfo_children():
+        if _ch.winfo_manager() == "pack" and str(_ch.pack_info().get("side", "top")) == "bottom":
+            _keep_names.add(str(_ch))
+    _mid = [w for w in root.winfo_children() if w.winfo_manager() == "pack" and str(w) not in _keep_names and str(w) != str(root.winfo_children()[-1])]
+    dlg = mount_inline_section(root, _mid, before_widget=_anchor, parent_window=root, title="Razer Ornata V3 X - Choose & Manage Colors", pady=(0, 4))
+    _ulay = get_uniform_layout()
+    outer = tk.Frame(dlg, padx=_ulay["outer_padx"], pady=0)
     outer.pack(fill="both", expand=True)
 
     sec = create_section_frame(outer, "Color Presets & Custom")
@@ -996,7 +1009,7 @@ def choose_color():
     style_push_button(close_btn)
     close_btn.grid(row=0, column=1, sticky="ew", padx=(4, 0))
 
-    dlg.bind("<Escape>", lambda _e: dlg.destroy())
+    root.bind("<Escape>", lambda _e: dlg.destroy() if dlg.winfo_exists() else None, add="+")
     _reload_list(select_target=color_entry.get().strip())
     _sync_swatch()
     _style_and_scale_popup_editor(dlg)
