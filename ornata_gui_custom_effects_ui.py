@@ -1799,8 +1799,6 @@ def open_custom_effects(
                 _preview_cb()
             else:
                 apply_selected_effect()
-        else:
-            stop_selected_effect()
         save_current_settings()
 
     def effect_changed():
@@ -1846,8 +1844,14 @@ def open_custom_effects(
     )
     _aa_row.pack(side="right", anchor="s")
 
+    button_frame, _ss_btns = create_button_row(frame, [("start", "Start"), ("stop", "Stop")], pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8))
+    button_frame.pack_configure(before=info_frame)
     info_frame.pack_configure(before=status_row)
-    window._ce_footer_anchor = status_row
+    window._ce_footer_anchor = button_frame
+    start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
+    window._ce_start_button = start_button
+    start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
+    stop_button.config(command=stop_selected_effect)
     window._ce_info_frame = info_frame
     window._ce_speed_var = speed_var
     window._ce_get_backlight = get_backlight_state

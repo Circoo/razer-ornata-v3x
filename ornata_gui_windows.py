@@ -173,10 +173,14 @@ def mount_inline_custom_editor(parent, title=""):
             saved_info = dict(info_w.pack_info())
             info_w.pack_forget()
         holder = mount_inline_section(ce_host, upper_frames, before_widget=anchor, parent_window=parent, title=title, pady=0)
-        if holder is not None and saved_info is not None:
+        if holder is not None:
+            _sbtn = getattr(parent, '_ce_start_button', None)
+            if _sbtn is not None and _sbtn.winfo_exists(): _sbtn.config(text='Preview')
             _prev_destroy = holder.destroy
             def _destroy_and_restore_info():
                 _prev_destroy()
+                if _sbtn is not None and _sbtn.winfo_exists(): _sbtn.config(text='Start')
+                if saved_info is None: return
                 try:
                     if info_w.winfo_exists():
                         pinfo = dict(saved_info)

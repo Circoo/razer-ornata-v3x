@@ -522,45 +522,12 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         fill="x"
     )
 
-    interpolation_scale = tk.Scale(
-        interp_box,
-        from_=100,
-        to=1000,
-        resolution=50,
-        orient="horizontal",
-        variable=interpolation_duration_var,
-        showvalue=False,
-        length=320
-    )
-
-    interpolation_scale.pack(
-        fill="x",
-        pady=(2, 0)
-    )
-
-    tk.Label(
-        interp_header,
-        textvariable=interpolation_duration_var,
-        width=5,
-        anchor="e"
-    ).pack(
-        side="right"
-    )
-
+    interpolation_scale = tk.Scale(interp_header, from_=100, to=1000, resolution=50, orient="horizontal", variable=interpolation_duration_var, showvalue=False, length=180)
     from ornata_gui_checkboxes import create_inline_checkbox
-    _sm_row, _sm_chk, _ = create_inline_checkbox(
-        interp_header,
-        "Smooth",
-        interpolation_enabled_var,
-        command=lambda: interpolation_scale.config(
-            state=(
-                "normal"
-                if interpolation_enabled_var.get()
-                else "disabled"
-            )
-        ),
-    )
-    _sm_row.pack(side="left")
+    _sm_row, _sm_chk, _ = create_inline_checkbox(interp_header, "Smooth", interpolation_enabled_var, command=lambda: interpolation_scale.config(state=("normal" if interpolation_enabled_var.get() else "disabled")))
+    _sm_row.pack(side="left", padx=(0, 6))
+    tk.Label(interp_header, textvariable=interpolation_duration_var, width=4, anchor="e").pack(side="right", padx=(6, 0))
+    interpolation_scale.pack(side="left", fill="x", expand=True)
 
     interpolation_scale.config(
         state=(
@@ -640,23 +607,26 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         if created_from_builtin:
             open_edit_theme_dialog(parent, edited_name, on_saved=on_saved)
 
-    apply_button = tk.Button(
-        button_frame,
-        text="Apply",
-        command=lambda: save(False)
-    )
-
-    apply_button.pack(
-        side="left",
-        expand=True,
-        fill="x",
-        padx=(0, 5)
-    )
-
-    style_push_button(apply_button)
-
-    if is_builtin_wow:
-        apply_button.pack_forget()
+    def _preview_wow_draft():
+        from ornata_gui_custom_effects import apply_effect
+        from ornata_gui_wow_themes import WOW_THEMES
+        WOW_THEMES["__preview__"] = {
+            "name": "__preview__", "effect": "wow-combat",
+            "colors": {r: color_vars[r].get().strip().upper() for r in COLOR_ROLES},
+            "accent1_enabled": bool(accent1_enabled_var.get()), "accent1_duration": int(accent1_duration_var.get()),
+            "accent2_enabled": bool(accent2_enabled_var.get()), "accent2_duration": int(accent2_duration_var.get()),
+            "interpolation_enabled": bool(interpolation_enabled_var.get()), "interpolation_duration": int(interpolation_duration_var.get()),
+        }
+        try:
+            sp = parent._ce_speed_var.get() if hasattr(parent, "_ce_speed_var") else "Normal"
+            bl = parent._ce_get_backlight() if hasattr(parent, "_ce_get_backlight") else True
+            ok, msg = apply_effect("__preview__", "#ffffff", sp, "", bl, "Hue Shift +60?", "Wow")
+            if hasattr(parent, "_ce_status_var"): parent._ce_status_var.set("Previewing WoW theme" if ok else msg)
+        finally:
+            WOW_THEMES.pop("__preview__", None)
+    if _is_inl_w:
+        parent._ce_preview_apply = _preview_wow_draft
+        window.bind("<Destroy>", lambda _e: setattr(parent, "_ce_preview_apply", None) if parent.winfo_exists() else None, add="+")
     save_button = tk.Button(
         button_frame,
         text=("Create Custom" if is_builtin_wow else "Save"),
