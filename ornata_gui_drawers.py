@@ -33,7 +33,7 @@ def get_open_drawers_width(root, mult=1.0):
         if drawers.get(s) and drawers[s].get("shown") and drawers[s]["outer"].winfo_exists()
     )
 
-def close_slide_drawer(root, side, animate=True, on_closed=None):
+def close_slide_drawer(root, side, animate=False, on_closed=None):
     _ensure_drawer_host(root)
     entry = root._drawers.get(side)
     if not entry or not entry["outer"].winfo_exists():
@@ -85,7 +85,7 @@ def close_slide_drawer(root, side, animate=True, on_closed=None):
         if on_closed:
             on_closed()
 
-    if not animate or drawer_w <= 10:
+    if True:
         _finish_close()
         return
 
@@ -175,7 +175,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     root.minsize(1, 1)
     root.maxsize(10000, 10000)
     target_w = start_w + drawer_w
-    steps = 12
+    steps = 1
     idx = [0]
 
     def _otick():
