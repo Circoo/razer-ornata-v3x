@@ -110,21 +110,13 @@ def open_custom_effects(
     global typing_color_refresh
     global custom_effects_reapply
 
-    if (
-        custom_effects_window is not None
-        and custom_effects_window.winfo_exists()
-    ):
-        custom_effects_window.destroy()
-        custom_effects_window = None
-        return
-
-    window = tk.Toplevel(root)
-    window.withdraw()
-    custom_effects_window = window
-
-    window.title(
-        "Razer Ornata V3 X - Custom Effects"
-    )
+    from ornata_gui_drawers import toggle_slide_drawer
+    ce_btn = getattr(root, "_layout_refs", {}).get("custom_effects_button")
+    def _build_ce_drawer(host_frame, close_cb):
+        global custom_effects_window
+        window = host_frame
+        window.master = root
+        custom_effects_window = window
 
 
     _is_compact_ce = (load_ui_scale_name() == "Very Small")
@@ -1878,34 +1870,16 @@ def open_custom_effects(
     window._ce_auto_apply_var = auto_apply_var
     update_effect_list()
 
-    def close_window():
-        global custom_effects_window
+        def _cleanup_ce():
+            global custom_effects_window
+            custom_effects_window = None
 
-        custom_effects_window = None
-        window.destroy()
+        update_effect_list()
+        build_settings()
+        window.after(120, apply_current_effect)
+        return _cleanup_ce
 
-    window.protocol("WM_DELETE_WINDOW", close_window)
-
-    def _on_window_focus_in(event):
-        if event.widget is window and auto_apply_var.get():
-            apply_current_effect()
-
-    window.bind("<FocusIn>", _on_window_focus_in)
-
-    update_effect_list()
-    _init_ce_m = 0.72 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_normal_scale_mult", 1.0)
-    apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
-    from ornata_gui_footer import apply_footer_layout
-    apply_footer_layout(frame, _init_ce_m)
-    build_settings()
-    from ornata_gui_theme import apply_even_padding
-    apply_ui_scale_fonts(window)
-    apply_even_padding(window)
-    setup_uniform_window(window, MAIN_BASE_WIDTH, BASE_HEIGHT)
-    attach_dockable_window(root, window, match_height=True, slot=0, preferred_side="left")
-    from ornata_gui_windows import reveal_child_window
-    reveal_child_window(window, root)
-    window.after(120, apply_current_effect)
+    return toggle_slide_drawer(root, "left", _build_ce_drawer, MAIN_BASE_WIDTH, toggle_btn=ce_btn)
 
 def open_palette_editor(parent, name=None, on_saved=None):
     editing = name is not None

@@ -892,6 +892,8 @@ def apply_main_window_layout(root, mult):
 
     from ornata_gui_footer import apply_footer_layout
     apply_footer_layout(root, m)
+    from ornata_gui_drawers import rescale_open_drawers
+    rescale_open_drawers(root, m)
 
     out_p = max(6, int(round(UNIFORM_LAYOUT["outer_padx"] * m)))
     gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))

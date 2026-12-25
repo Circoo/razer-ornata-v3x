@@ -416,3 +416,9 @@ Current release: **[v1.3.2](https://github.com/Circoo/razer-ornata-v3x/releases/
 ## Trademarks & Disclaimer
 
 Razer and Ornata are trademarks or registered trademarks of Razer Inc. This project is an independent, unofficial open-source tool and is not affiliated with, endorsed, or sponsored by Razer Inc.
+
+### Unified Slide-Out Drawers & Inline Editors (`v1.3.2+`)
+- **Left Slide-Out Drawer (`Custom Effects...`):** Clicking **Custom Effects...** slides the Custom Effects panel smoothly out to the left of the main window; clicking **Custom Effects...** again slides it back in.
+- **Right Slide-Out Drawer (`Macros...`):** Clicking **Macros...** slides the Macro Recorder & Editor smoothly out to the right of the main window; clicking **Macros...** again slides it back in.
+- **Inline Editors & Protected Presets:** **Choose & Manage Colors**, **Add/Edit Palette**, and **Add/Edit WoW Theme** open inline without modal popups. Built-in presets appear in muted grey (`#666666`) and are protected; clicking **Create Custom** clones an unlocked editable copy and opens it immediately.
+- **Modular UI Architecture:** Dedicated modules for drawers (`ornata_gui_drawers.py`), inline sections (`ornata_gui_inline.py`), unified footers (`ornata_gui_footer.py`), checkboxes (`ornata_gui_checkboxes.py`), and preset styling (`ornata_gui_presets.py`).

@@ -29,18 +29,14 @@ _macros_window = None
 def open_macros_manager(root, status_callback=None):
     global _macros_window
 
-    if _macros_window is not None and _macros_window.winfo_exists():
-        try:
-            _macros_window.destroy()
-        except Exception:
-            pass
-        _macros_window = None
-        return
-
-    window = tk.Toplevel(root)
-    window.withdraw()
-    _macros_window = window
-    window.title("Razer Ornata V3 X - Macros")
+    from ornata_gui_drawers import toggle_slide_drawer
+    from ornata_gui_theme import MACROS_BASE_WIDTH
+    mac_btn = getattr(root, "_layout_refs", {}).get("macros_button")
+    def _build_mac_drawer(host_frame, close_cb):
+        global _macros_window
+        window = host_frame
+        window.master = root
+        _macros_window = window
 
     state = {
         "macros": [],
@@ -243,19 +239,14 @@ def open_macros_manager(root, status_callback=None):
     )
     _dis_row.pack(side="right", anchor="e")
 
-    def _close_window():
-        global _macros_window
-        if state["poll_id"] is not None:
-            try:
-                window.after_cancel(state["poll_id"])
-            except Exception:
-                pass
-        _macros_window = None
-        window.destroy()
-
-
-
-    window.protocol("WM_DELETE_WINDOW", _close_window)
+        def _close_window():
+            global _macros_window
+            if state["poll_id"] is not None:
+                try:
+                    window.after_cancel(state["poll_id"])
+                except Exception:
+                    pass
+            _macros_window = None
 
     def _refresh_steps_list():
         steps_listbox.delete(0, tk.END)
@@ -686,12 +677,8 @@ def open_macros_manager(root, status_callback=None):
             status_callback()
         state["poll_id"] = window.after(300, _poll_status)
 
-    from ornata_gui_theme import BASE_HEIGHT, MACROS_BASE_WIDTH, apply_even_padding, setup_uniform_window
-    apply_ui_scale_fonts(window)
-    apply_even_padding(window)
-    setup_uniform_window(window, MACROS_BASE_WIDTH, BASE_HEIGHT)
-    attach_dockable_window(root, window, match_height=True, slot=1, preferred_side="right")
-    _reload_macro_list()
-    from ornata_gui_windows import reveal_child_window
-    reveal_child_window(window, root)
-    _poll_status()
+        _reload_macro_list()
+        _poll_status()
+        return _close_window
+
+    return toggle_slide_drawer(root, "right", _build_mac_drawer, MACROS_BASE_WIDTH, toggle_btn=mac_btn)

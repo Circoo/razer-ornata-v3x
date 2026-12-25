@@ -103,3 +103,13 @@ def attach_section_guide(section_frame, parent_win, topic_label, popup_title=Non
     section_frame._guide_lbl = info_lbl
     section_frame.configure(text="", labelwidget=hdr)
     return info_lbl
+
+GUIDES.update({
+    "slide_drawers": (
+        "Slide-Out Drawers & Main Controls",
+        [
+            ("Left & Right Slide-Out Drawers", "- Custom Effects...: Toggles the Custom Effects drawer smoothly to the left of the main panel (press again to slide it closed).\n- Macros...: Toggles the Macro Recorder & Editor drawer smoothly to the right of the main panel (press again to slide it closed)."),
+            ("Protected Presets & Inline Editors", "- Built-in color, palette, and WoW theme presets appear in muted grey (#666666) and are protected from accidental deletion or overwrite.\n- Editing a built-in preset displays Create Custom to clone an unlocked copy and open it immediately for editing."),
+        ],
+    ),
+})
