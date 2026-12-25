@@ -29,6 +29,19 @@ def _ensure_drawer_host(root):
         root.bind("<Map>", lambda _e: (root._drawers["left"]["outer"].deiconify(), _sync_attached()) if (root._drawers.get("left") and root._drawers["left"].get("shown") and root._drawers["left"]["outer"].winfo_exists()) else None, add="+")
     return root
 
+def _sync_drawer_buttons(root):
+    drawers = getattr(root, "_drawers", None) or {}
+    for s in ("left", "right"):
+        e = drawers.get(s)
+        if not e:
+            continue
+        b = e.get("btn")
+        if b is not None and b.winfo_exists():
+            try:
+                b.configure(relief=("sunken" if e.get("shown") else "raised"))
+            except Exception:
+                pass
+
 def is_drawer_open(root, side):
     drawers = getattr(root, "_drawers", None) or {}
     entry = drawers.get(side)
@@ -68,6 +81,7 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
 
     outer = entry["outer"]
     entry["shown"] = False
+    _sync_drawer_buttons(root)
 
     if side == "left":
         outer.withdraw()
@@ -165,6 +179,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         outer.geometry(f"{drawer_w}x{cur_h}+{cx - drawer_w}+{cy}")
         outer.deiconify()
         entry["shown"] = True
+    _sync_drawer_buttons(root)
         return content
 
     _set_root_resize_lock(root, True)
@@ -174,6 +189,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         pack_kw["before"] = packed_kids[0]
     outer.pack(**pack_kw)
     entry["shown"] = True
+    _sync_drawer_buttons(root)
 
     target_w = start_w + drawer_w
     root.minsize(target_w, cur_h)
