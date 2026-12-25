@@ -451,7 +451,7 @@ def open_custom_effects(
                 "secondary": "#ffffff",
                 "accent1": "#ffffff",
                 "accent2": "#ffffff",
-                "ambient": "#ffffff",
+                "dark": "#ffffff",
             }
             if not save_wow_theme(val, starter_colors):
                 from ornata_gui_status import set_status
