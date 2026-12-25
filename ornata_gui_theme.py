@@ -815,7 +815,8 @@ def populate_button_row(row, specs):
         btn = create_action_button(row, label, cmd, state=state)
         lp = 0 if idx == 0 else gap
         rp = 0 if idx == len(specs) - 1 else gap
-        btn.pack(side="left", expand=True, fill="x", padx=(lp, rp))
+        row.grid_columnconfigure(idx, weight=1, uniform="btn_pair")
+        btn.grid(row=0, column=idx, sticky="ew", padx=(lp, rp))
         btns[key] = btn
     return btns
 
