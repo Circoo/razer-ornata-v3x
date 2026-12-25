@@ -396,10 +396,15 @@ def open_custom_effects(
     wow_theme_button_frame.pack_forget()
 
     def wow_theme_saved(name):
+        _keep_speed = speed_var.get()
         update_effect_list()
         apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         effect_var.set(name)
         build_settings()
+        if _keep_speed:
+            speed_var.set(_keep_speed)
+            build_settings()
+        save_current_settings()
         apply_current_effect()
 
     def wow_theme_removed():
@@ -462,6 +467,7 @@ def open_custom_effects(
     window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, info_frame, wow_theme_button_frame, palette_button_frame]
 
     def palette_saved(name):
+        _keep_speed = speed_var.get()
         effect_var.set(name)
         update_effect_list()
         effect_var.set(name)
@@ -469,6 +475,10 @@ def open_custom_effects(
         edit_palette_button.config(state="normal" if name else "disabled")
         apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
         build_settings()
+        if _keep_speed:
+            speed_var.set(_keep_speed)
+            build_settings()
+        save_current_settings()
         apply_current_effect()
 
     def add_palette():
