@@ -232,6 +232,8 @@ def setup_uniform_window(win, base_w=MAIN_BASE_WIDTH, base_h=BASE_HEIGHT, tier=N
     mult = 1.0 if compact else getattr(rw, "_normal_scale_mult", 1.0)
     w, h = get_window_size(rw, base_w, base_h, compact=compact, normal_mult=mult)
     if win.master is None:
+        from ornata_gui_drawers import get_open_drawers_width
+        w += get_open_drawers_width(win, 0.72 if compact else mult)
         if not getattr(win, "_startup_centered", False):
             win._startup_centered = True
             x0 = max(0, (win.winfo_screenwidth() - w) // 2)
