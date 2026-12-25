@@ -521,6 +521,10 @@ def attach_normal_resize_grip(root):
                             root._skip_dup_dyn_scale = False
                     elif target is not root:
                         _scale_child_layout(target, mult)
+                        _ce_f = getattr(target, "_ce_main_frame", None)
+                        if _ce_f is not None and _ce_f.winfo_exists():
+                            from ornata_gui_footer import apply_footer_layout
+                            apply_footer_layout(_ce_f, mult)
                         _inl = getattr(target, "_ce_active_inline", None)
                         if _inl is not None and _inl.winfo_exists():
                             from ornata_gui_theme import _style_and_scale_popup_editor

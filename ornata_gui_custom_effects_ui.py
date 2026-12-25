@@ -385,7 +385,10 @@ def open_custom_effects(
 
         draw_generator_toggle()
         update_effect_list()
-        apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
+        _init_ce_m = 0.72 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_normal_scale_mult", 1.0)
+    apply_dynamic_scale_factor(window, 0.68 if load_ui_scale_name() == "Very Small" else getattr(window.master, "_font_scale_mult", 1.0))
+    from ornata_gui_footer import apply_footer_layout
+    apply_footer_layout(frame, _init_ce_m)
         if _chosen_gen in ("Procedural", "Palette", "Wow") and effect_var.get():
             set_target_effect(_chosen_gen, effect_var.get())
         build_settings()

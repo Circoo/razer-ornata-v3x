@@ -882,13 +882,8 @@ def apply_main_window_layout(root, mult):
                 ch.pack_configure(pady=(max(4, int(round(8 * m))) if first_chk else chk_pad, chk_pad))
                 first_chk = False
 
-    btn_font = (fam, max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15)))))), "normal")
-    b_gap = max(2, int(round(4 * m)))
-    for idx, key in enumerate(("custom_effects_button", "macros_button", "minimize_button", "exit_button")):
-        btn = widgets.get(key)
-        if btn is not None:
-            btn.configure(width=0, font=btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))
-            (btn.pack_configure if btn.winfo_manager() == "pack" else btn.grid_configure)(padx=(0, b_gap) if idx == 0 else (b_gap if idx == 1 else (b_gap, 0)))
+    from ornata_gui_footer import apply_footer_layout
+    apply_footer_layout(root, m)
 
     out_p = max(6, int(round(UNIFORM_LAYOUT["outer_padx"] * m)))
     gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))
@@ -897,9 +892,7 @@ def apply_main_window_layout(root, mult):
         if frm is not None:
             frm.pack_configure(padx=out_p, pady=(0, gap_p))
 
-    status_row = widgets.get("status_row")
-    if status_row is not None:
-        status_row.pack_configure(padx=out_p, pady=(0, (1 if m < 1.0 else max(2, int(round(4 * m))))))
+
 
     status_container = widgets.get("status_container")
     if status_container is not None:
@@ -917,8 +910,6 @@ def apply_main_window_layout(root, mult):
                 pass
         status_body.pack_configure(padx=max(4, int(round(8 * m))), pady=(1 if m < 1.0 else max(2, int(round(4 * m)))))
 
-    bottom_frame = widgets.get("bottom_frame")
-    if bottom_frame is not None:
-        bottom_frame.pack_configure(padx=out_p, pady=((1 if m < 1.0 else max(2, int(round(4 * m)))), (4 if m < 1.0 else max(8, int(round(12 * m))))))
+
 
 from ornata_gui_tooltips import GUIDES, attach_info_link, attach_section_guide, get_guide, show_uniform_info_popup
