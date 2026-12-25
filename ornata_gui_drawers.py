@@ -179,7 +179,7 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         outer.geometry(f"{drawer_w}x{cur_h}+{cx - drawer_w}+{cy}")
         outer.deiconify()
         entry["shown"] = True
-    _sync_drawer_buttons(root)
+        _sync_drawer_buttons(root)
         return content
 
     _set_root_resize_lock(root, True)
