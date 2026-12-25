@@ -605,7 +605,9 @@ def choose_color():
         ("Search, Filter & Preset List", "- Search filters over 1,150 named colors (built-in presets appear in muted grey and cannot be removed; user-added colors appear in black).\n- Check Show only added colors to list only custom colors you added."),
         ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Cancel to close."),
     ])
-    pack_section_frame(sec, fill="both", expand=True, pady=(0, 4))
+    from ornata_gui_theme import get_uniform_layout
+    pack_section_frame(sec, outer_padx=get_uniform_layout()["outer_padx"])
+    sec.pack_configure(fill="both", expand=True)
 
     search_row = tk.Frame(sec)
     search_row.pack(fill="x", pady=(2, 4))
