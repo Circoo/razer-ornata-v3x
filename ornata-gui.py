@@ -588,23 +588,17 @@ def choose_color():
     from ornata_gui_theme import _style_and_scale_popup_editor, create_section_frame, pack_section_frame, style_push_button
 
     from ornata_gui_inline import mount_inline_section
-    from ornata_gui_theme import get_uniform_layout
     _anchor = getattr(root, "_main_inline_anchor", None)
-    _mid = [
-        w for w in root.winfo_children()
-        if w.winfo_manager() == "pack"
-        and str(w.pack_info().get("side", "top")) == "top"
-        and w is not _anchor
-        and getattr(w, "_is_main_title", False) is False
-        and str(w) != str(root.winfo_children()[0])
-    ]
-    # Keep title at top, replace middle sections above Last Action (status_row)
-    _keep_names = {str(root.winfo_children()[0]), str(_anchor)}
+    _title_w = getattr(root, "_layout_refs", {}).get("title")
+    _keep_names = {str(_anchor)}
+    if _title_w is not None:
+        _keep_names.add(str(_title_w))
     for _ch in root.winfo_children():
         if _ch.winfo_manager() == "pack" and str(_ch.pack_info().get("side", "top")) == "bottom":
             _keep_names.add(str(_ch))
-    _mid = [w for w in root.winfo_children() if w.winfo_manager() == "pack" and str(w) not in _keep_names and str(w) != str(root.winfo_children()[-1])]
+    _mid = [w for w in root.winfo_children() if w.winfo_manager() == "pack" and str(w) not in _keep_names]
     dlg = mount_inline_section(root, _mid, before_widget=_anchor, parent_window=root, title="Razer Ornata V3 X - Choose & Manage Colors", pady=(0, 4))
+    dlg.pack_configure(fill="both", expand=True, before=_anchor, pady=(0, 4))
     sec = create_section_frame(dlg, "Color Presets & Custom")
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
