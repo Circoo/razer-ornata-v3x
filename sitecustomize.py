@@ -164,7 +164,13 @@ if os.name == "nt" and not getattr(sys, "_ornata_sitecustomize_loaded", False):
     _orig_popen = subprocess.Popen
     class _WinPopen(_orig_popen):
         def __init__(self, args, *a, **kw):
-            super().__init__(_fix_cmd(args), *a, **kw)
+            fixed = _fix_cmd(args)
+            if isinstance(fixed, (list, tuple)) and fixed and str(fixed[0]).lower().endswith("ornata-helper.exe"):
+                kw.setdefault("creationflags", 0x08000000)
+                kw.setdefault("stdin", subprocess.DEVNULL)
+                kw.setdefault("stdout", subprocess.DEVNULL)
+                kw.setdefault("stderr", subprocess.DEVNULL)
+            super().__init__(fixed, *a, **kw)
     subprocess.Popen = _WinPopen
 
     import tkinter as _tk
