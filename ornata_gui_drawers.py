@@ -64,9 +64,8 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
 
     _set_root_resize_lock(root, True)
     entry["shown"] = False
-    outer.pack_forget()
-
     new_x = (cur_x + drawer_w) if side == "left" else cur_x
+    outer.pack_forget()
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
     root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
@@ -135,6 +134,13 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
         except Exception:
             pass
 
+    target_w = start_w + drawer_w
+    final_x = (start_x - drawer_w) if side == "left" else start_x
+    root.minsize(target_w, cur_h)
+    root.maxsize(target_w, cur_h)
+    if side == "left":
+        root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
+
     packed_kids = [c for c in root.winfo_children() if c is not outer and c.winfo_manager() == "pack"]
     pack_kw = {"side": side, "fill": "y"}
     if packed_kids:
@@ -142,11 +148,8 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     outer.pack(**pack_kw)
     entry["shown"] = True
 
-    target_w = start_w + drawer_w
-    final_x = (start_x - drawer_w) if side == "left" else start_x
-    root.minsize(target_w, cur_h)
-    root.maxsize(target_w, cur_h)
-    root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
+    if side != "left":
+        root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
     root.after(80, lambda: _set_root_resize_lock(root, False, final_size=(target_w, cur_h)))
     return content
 
