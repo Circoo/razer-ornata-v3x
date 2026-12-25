@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""Dedicated left/right attached drawer manager for Custom Effects (left) and Macros (right)."""
+"""Dedicated cached left/right attached drawer manager for Custom Effects (left) and Macros (right)."""
 
-import sys
 import tkinter as tk
 
 def _set_root_resize_lock(root, locked, final_size=None):
@@ -12,19 +11,6 @@ def _set_root_resize_lock(root, locked, final_size=None):
             st["last"] = final_size
     root._reflowing = bool(locked)
 
-def _set_redraw(root, enabled):
-    if sys.platform != "win32":
-        return
-    try:
-        import ctypes
-        u32 = ctypes.windll.user32
-        hwnd = u32.GetParent(root.winfo_id()) or root.winfo_id()
-        u32.SendMessageW(hwnd, 0x000B, 1 if enabled else 0, 0)
-        if enabled:
-            u32.RedrawWindow(hwnd, None, None, 0x0085 | 0x0100)
-    except Exception:
-        pass
-
 def _ensure_drawer_host(root):
     if not getattr(root, "_drawer_host_ready", False):
         root._drawer_host_ready = True
@@ -34,7 +20,7 @@ def _ensure_drawer_host(root):
 def is_drawer_open(root, side):
     drawers = getattr(root, "_drawers", None) or {}
     entry = drawers.get(side)
-    return bool(entry and entry["outer"].winfo_exists())
+    return bool(entry and entry.get("shown") and entry["outer"].winfo_exists())
 
 def get_open_drawers_width(root, mult=1.0):
     drawers = getattr(root, "_drawers", None) or {}
@@ -44,7 +30,7 @@ def get_open_drawers_width(root, mult=1.0):
     return sum(
         get_window_size(root, drawers[s]["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)[0]
         for s in ("left", "right")
-        if drawers.get(s) and drawers[s]["outer"].winfo_exists()
+        if drawers.get(s) and drawers[s].get("shown") and drawers[s]["outer"].winfo_exists()
     )
 
 def close_slide_drawer(root, side, animate=False, on_closed=None):
@@ -56,7 +42,6 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
             on_closed()
         return
 
-    outer = entry["outer"]
     btn = entry.get("btn")
     if btn is not None and btn.winfo_exists():
         try:
@@ -64,10 +49,12 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
         except Exception:
             pass
 
-    if entry.get("closing"):
+    if not entry.get("shown"):
+        if on_closed:
+            on_closed()
         return
-    entry["closing"] = True
 
+    outer = entry["outer"]
     root.update_idletasks()
     cur_w = root.winfo_width()
     cur_h = root.winfo_height()
@@ -77,28 +64,19 @@ def close_slide_drawer(root, side, animate=False, on_closed=None):
     target_w = max(1, cur_w - drawer_w)
 
     _set_root_resize_lock(root, True)
-    _set_redraw(root, False)
-    try:
-        if callable(entry.get("cleanup")):
-            entry["cleanup"]()
-        if outer.winfo_exists():
-            outer.destroy()
-    except Exception:
-        pass
-    root._drawers[side] = None
+    entry["shown"] = False
+    outer.pack_forget()
 
     new_x = (cur_x + (cur_w - target_w)) if side == "left" else cur_x
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
     root.geometry(f"{target_w}x{cur_h}+{new_x}+{cur_y}")
-    root.update_idletasks()
-    _set_redraw(root, True)
     _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
     if on_closed:
         on_closed()
 
 def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
-    """Build and lay out a left or right attached drawer off-screen, then reveal atomically."""
+    """Toggle a cached left or right attached drawer with instant zero-flicker pack/pack_forget."""
     _ensure_drawer_host(root)
     if is_drawer_open(root, side):
         close_slide_drawer(root, side, animate=False)
@@ -117,33 +95,33 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     cur_y = root.winfo_y()
 
     _set_root_resize_lock(root, True)
-    _set_redraw(root, False)
 
-    outer = tk.Frame(root, width=drawer_w, height=cur_h, bd=0, highlightthickness=0)
-    outer.pack_propagate(False)
+    entry = root._drawers.get(side)
+    if entry is None or not entry["outer"].winfo_exists():
+        outer = tk.Frame(root, width=drawer_w, height=cur_h, bd=0, highlightthickness=0)
+        outer.pack_propagate(False)
 
-    sep = tk.Frame(outer, width=2, bd=1, relief="sunken", bg="#b8b8b8")
-    sep.pack_propagate(False)
-    content = tk.Frame(outer, bd=0, highlightthickness=0)
+        sep = tk.Frame(outer, width=2, bd=1, relief="sunken", bg="#b8b8b8")
+        sep.pack_propagate(False)
+        content = tk.Frame(outer, bd=0, highlightthickness=0)
 
-    if side == "left":
-        sep.pack(side="right", fill="y", pady=8)
-        content.pack(side="left", fill="both", expand=True)
+        if side == "left":
+            sep.pack(side="right", fill="y", pady=8)
+            content.pack(side="left", fill="both", expand=True)
+        else:
+            sep.pack(side="left", fill="y", pady=8)
+            content.pack(side="right", fill="both", expand=True)
+
+        entry = {"outer": outer, "content": content, "btn": toggle_btn, "base_width": base_width, "cleanup": None, "shown": False}
+        root._drawers[side] = entry
+
+        cleanup_fn = build_fn(content, lambda: close_slide_drawer(root, side, animate=False))
+        entry["cleanup"] = cleanup_fn
     else:
-        sep.pack(side="left", fill="y", pady=8)
-        content.pack(side="right", fill="both", expand=True)
-
-    entry = {"outer": outer, "content": content, "btn": toggle_btn, "base_width": base_width, "cleanup": None, "closing": False}
-    root._drawers[side] = entry
-
-    if toggle_btn is not None and toggle_btn.winfo_exists():
-        try:
-            toggle_btn.configure(relief="sunken")
-        except Exception:
-            pass
-
-    cleanup_fn = build_fn(content, lambda: close_slide_drawer(root, side, animate=False))
-    entry["cleanup"] = cleanup_fn
+        outer = entry["outer"]
+        content = entry["content"]
+        entry["btn"] = toggle_btn
+        outer.configure(width=drawer_w, height=cur_h)
 
     tier = load_ui_scale_name()
     apply_ui_scale_fonts(content, tier)
@@ -153,21 +131,25 @@ def toggle_slide_drawer(root, side, build_fn, base_width, toggle_btn=None):
     for ch in content.winfo_children():
         apply_footer_layout(ch, mult)
     apply_footer_layout(content, mult)
-    content.update_idletasks()
+
+    if toggle_btn is not None and toggle_btn.winfo_exists():
+        try:
+            toggle_btn.configure(relief="sunken")
+        except Exception:
+            pass
 
     packed_kids = [c for c in root.winfo_children() if c is not outer and c.winfo_manager() == "pack"]
     pack_kw = {"side": side, "fill": "y"}
     if packed_kids:
         pack_kw["before"] = packed_kids[0]
     outer.pack(**pack_kw)
+    entry["shown"] = True
 
     target_w = start_w + drawer_w
     final_x = (start_x - drawer_w) if side == "left" else start_x
     root.minsize(target_w, cur_h)
     root.maxsize(target_w, cur_h)
     root.geometry(f"{target_w}x{cur_h}+{final_x}+{cur_y}")
-    root.update_idletasks()
-    _set_redraw(root, True)
     _set_root_resize_lock(root, False, final_size=(target_w, cur_h))
     return content
 
@@ -182,7 +164,7 @@ def rescale_open_drawers(root, mult=1.0):
     total_extra_w = 0
     for side in ("left", "right"):
         entry = drawers.get(side)
-        if not entry or not entry["outer"].winfo_exists():
+        if not entry or not entry.get("shown") or not entry["outer"].winfo_exists():
             continue
         dw, dh = get_window_size(root, entry["base_width"], BASE_HEIGHT, compact=is_c, normal_mult=mult)
         entry["outer"].configure(width=dw, height=dh)
