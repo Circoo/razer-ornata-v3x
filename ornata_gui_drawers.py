@@ -24,7 +24,24 @@ def _set_root_resize_lock(root, locked, final_size=None):
             st["last"] = final_size
     root._reflowing = bool(locked)
 
+def _enable_composited(root):
+    import sys
+    if sys.platform != "win32" or getattr(root, "_ws_ex_composited", False):
+        return
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        hwnd = u32.GetParent(root.winfo_id()) or root.winfo_id()
+        GWL_EXSTYLE = -20
+        WS_EX_COMPOSITED = 0x02000000
+        style = u32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+        u32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_COMPOSITED)
+        root._ws_ex_composited = True
+    except Exception:
+        pass
+
 def _ensure_drawer_host(root):
+    _enable_composited(root)
     if not getattr(root, "_drawer_host_ready", False):
         root._drawer_host_ready = True
         root._drawers = {"left": None, "right": None}
