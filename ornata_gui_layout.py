@@ -1031,6 +1031,8 @@ def build_gui(
                     _style_and_scale_popup_editor(_inl)
         if not is_c and callable(getattr(root, "_apply_continuous_scale", None)):
             root._apply_continuous_scale(getattr(root, "_normal_scale_mult", 1.0))
+        from ornata_gui_drawers import rescale_open_drawers
+        rescale_open_drawers(root, 0.72 if is_c else getattr(root, "_normal_scale_mult", 1.0))
         if root.state() != "withdrawn":
             root.event_generate("<Configure>")
 
