@@ -1,27 +1,11 @@
 #!/usr/bin/env python3
-"""Dedicated 5-slot GUI skinning engine: No Skin (default), Grayscale, or active WoW Theme."""
+"""Smooth tonal-interpolated 5-slot GUI skinning engine driven by WoW themes."""
 
-import json
-import os
+import json, os, sys
 from tkinter import ttk
 
 SKIN_MODES = ("No Skin", "WoW Theme")
-
-WOW_DEFAULT_GRAYSCALE = {
-    "dark": "#181818",
-    "primary": "#383838",
-    "secondary": "#565656",
-    "accent1": "#C0C0C0",
-    "accent2": "#FFFFFF",
-}
-
-NO_SKIN_PALETTE = {
-    "dark": "#FFFFFF",
-    "primary": "#F0F0F0",
-    "secondary": "#E1E1E1",
-    "accent1": "#444444",
-    "accent2": "#FFFFFF",
-}
+WOW_DEFAULT_GRAYSCALE = {"dark": "#1C1C1C", "primary": "#3A3A3A", "secondary": "#5C5C5C", "accent1": "#B8B8B8", "accent2": "#FFFFFF"}
 
 def _skin_file_path():
     from ornata_gui_theme import UI_SCALE_FILE
@@ -30,16 +14,12 @@ def _skin_file_path():
 def load_gui_skin_mode():
     try:
         with open(_skin_file_path(), "r", encoding="utf-8") as f:
-            mode = "WoW Theme" if json.load(f).get("enabled", False) else "No Skin"
-        if mode in SKIN_MODES:
-            return mode
+            d = json.load(f)
+        return "WoW Theme" if d.get("enabled", False) else "No Skin"
     except Exception:
-        pass
-    return "No Skin"
+        return "No Skin"
 
 def save_gui_skin_mode(mode):
-    if mode not in SKIN_MODES:
-        mode = "No Skin"
     try:
         p = _skin_file_path()
         os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -54,43 +34,30 @@ def get_selected_wow_theme_palette():
         from ornata_gui_wow_themes import load_wow_themes
         st = load_custom_effects_state()
         wow_name = (st.get("effects") or {}).get("Wow") or ""
-        themes = load_wow_themes()
-        if wow_name in themes and isinstance(themes[wow_name].get("colors"), dict):
-            return dict(themes[wow_name]["colors"])
-        if themes:
-            first_key = next(iter(themes))
-            return dict(themes[first_key]["colors"])
+        themes = load_wow_themes(include_skin_only=True)
+        if wow_name in themes: return dict(themes[wow_name]["colors"])
+        if themes: return dict(next(iter(themes.values()))["colors"])
     except Exception:
         pass
     return dict(WOW_DEFAULT_GRAYSCALE)
 
-def _luminance(hex_color):
-    h = str(hex_color or "#F0F0F0").lstrip("#")
-    if len(h) != 6:
-        return 0.5
-    r, g, b = int(h[0:2], 16) / 255.0, int(h[2:4], 16) / 255.0, int(h[4:6], 16) / 255.0
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b
-
-def _shift_tone(h, d):
+def _hex_rgb(h):
     h = str(h or "#3A3A3A").lstrip("#")
-    r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-    if d >= 0: r, g, b = r + (255 - r) * d, g + (255 - g) * d, b + (255 - b) * d
-    else: r, g, b = r * (1 + d), g * (1 + d), b * (1 + d)
+    return (int(h[0:2],16), int(h[2:4],16), int(h[4:6],16)) if len(h)==6 else (58,58,58)
+
+def _rgb_hex(r, g, b):
     return f"#{max(0,min(255,int(round(r)))):02X}{max(0,min(255,int(round(g)))):02X}{max(0,min(255,int(round(b)))):02X}"
 
-def _clamp_lum(h, lo, hi):
-    for _ in range(12):
-        l = _luminance(h)
-        if l < lo: h = _shift_tone(h, 0.14)
-        elif l > hi: h = _shift_tone(h, -0.14)
-        else: break
-    return h
+def _lerp_hex(c1, c2, t):
+    r1, g1, b1 = _hex_rgb(c1)
+    r2, g2, b2 = _hex_rgb(c2)
+    return _rgb_hex(r1 + (r2 - r1)*t, g1 + (g2 - g1)*t, b1 + (b2 - b1)*t)
 
-def _contrast_fg(bg_hex, dark="#111111", light="#FFFFFF"):
-    return dark if _luminance(bg_hex) > 0.45 else light
+def _lum(h):
+    r, g, b = [c/255.0 for c in _hex_rgb(h)]
+    return 0.2126*r + 0.7152*g + 0.0722*b
 
 def _tint_titlebar(root, cap_hex, txt_hex, reset=False):
-    import sys
     if sys.platform != "win32": return
     try:
         import ctypes
@@ -101,150 +68,125 @@ def _tint_titlebar(root, cap_hex, txt_hex, reset=False):
             dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(v), 4)
             dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(v), 4)
         else:
-            hc, ht = cap_hex.lstrip("#"), txt_hex.lstrip("#")
-            vc = ctypes.c_uint32((int(hc[4:6],16)<<16)|(int(hc[2:4],16)<<8)|int(hc[0:2],16))
-            vt = ctypes.c_uint32((int(ht[4:6],16)<<16)|(int(ht[2:4],16)<<8)|int(ht[0:2],16))
+            r, g, b = _hex_rgb(cap_hex)
+            tr, tg, tb = _hex_rgb(txt_hex)
+            vc = ctypes.c_uint32((b<<16)|(g<<8)|r)
+            vt = ctypes.c_uint32((tb<<16)|(tg<<8)|tr)
             dwm.DwmSetWindowAttribute(hwnd, 35, ctypes.byref(vc), 4)
             dwm.DwmSetWindowAttribute(hwnd, 36, ctypes.byref(vt), 4)
     except Exception:
         pass
 
 def apply_gui_skin(root, mode=None):
-    """Apply 'No Skin' (default), 'Grayscale', or 'WoW Theme' across all open panels."""
-    if mode is None or isinstance(mode, dict):
-        mode = getattr(root, "_gui_skin_mode", None) or load_gui_skin_mode()
-    if mode not in SKIN_MODES:
-        mode = "No Skin"
-    root._gui_skin_mode = mode
-
-    if mode == "No Skin":
-        pal = dict(NO_SKIN_PALETTE)
-        is_custom = False
-    elif mode == "WoW Theme":
-        pal = get_selected_wow_theme_palette()
-        is_custom = True
+    """Apply No Skin or a pure theme-interpolated 5-color ramp with zero stray default grays."""
+    if mode is None or isinstance(mode, str):
+        if isinstance(mode, str):
+            enabled = (mode == "WoW Theme")
+        else:
+            enabled = getattr(root, "_gui_skin_enabled", None)
+            if enabled is None:
+                enabled = (load_gui_skin_mode() == "WoW Theme")
     else:
-        pal = dict(WOW_DEFAULT_GRAYSCALE)
-        is_custom = True
+        enabled = bool(mode)
+    root._gui_skin_enabled = enabled
+    root._gui_skin_mode = "WoW Theme" if enabled else "No Skin"
 
-    if not is_custom:
-        dark, primary, secondary, accent1, accent2 = pal["dark"], pal["primary"], pal["secondary"], pal["accent1"], pal["accent2"]
+    if not enabled:
+        surface, control, active, well, text, muted_text, border = "#F0F0F0", "#E1E1E1", "#444444", "#FFFFFF", "#000000", "#000000", "#B8B8B8"
+        fg_active, link_fg, warn_fg = "#FFFFFF", "#1A66CC", "#B45309"
+        _tint_titlebar(root, surface, text, reset=True)
     else:
-        primary = _clamp_lum(pal["primary"], 0.13, 0.82)
-        dark = _clamp_lum(pal["dark"], 0.05, 0.22) if _luminance(primary) < 0.55 else _clamp_lum(pal["dark"], 0.78, 0.96)
-        secondary = _clamp_lum(pal["secondary"], 0.18, 0.85)
-        if abs(_luminance(secondary) - _luminance(primary)) < 0.09:
-            secondary = _shift_tone(primary, 0.18 if _luminance(primary) < 0.55 else -0.18)
-        accent1 = _clamp_lum(pal["accent1"], 0.22, 0.88)
-        if abs(_luminance(accent1) - _luminance(secondary)) < 0.12:
-            accent1 = _shift_tone(secondary, 0.26 if _luminance(secondary) < 0.55 else -0.26)
-        accent2 = pal["accent2"]
+        raw = get_selected_wow_theme_palette()
+        r_dark, r_pri, r_sec, r_acc1, r_acc2 = raw["dark"], raw["primary"], raw["secondary"], raw["accent1"], raw["accent2"]
+        # Pure theme-interpolated ramp: every tone is blended from the theme's own 5 colors (zero default gray/white)
+        surface = _lerp_hex(r_dark, r_pri, 0.72)
+        while _lum(surface) < 0.14: surface = _lerp_hex(surface, r_sec, 0.25)
+        while _lum(surface) > 0.78: surface = _lerp_hex(surface, r_dark, 0.25)
 
-    _tint_titlebar(root, primary, _contrast_fg(primary, '#111111', '#FFFFFF'), reset=(not is_custom))
-    fg_primary = _contrast_fg(primary, "#000000", "#FFFFFF")
-    fg_secondary = _contrast_fg(secondary, "#000000", "#FFFFFF")
-    fg_accent1 = _contrast_fg(accent1, "#000000", "#FFFFFF")
-    fg_dark = _contrast_fg(dark, "#000000", "#FFFFFF")
-    link_fg = "#1A66CC" if not is_custom else ("#7CC4FF" if _luminance(primary) < 0.45 else "#1A66CC")
-    warn_fg = "#B45309" if not is_custom else ("#FBBF24" if _luminance(primary) < 0.45 else "#B45309")
+        control = _lerp_hex(surface, r_sec, 0.42)
+        if abs(_lum(control) - _lum(surface)) < 0.06:
+            control = _lerp_hex(surface, r_acc1 if _lum(surface) < 0.5 else r_dark, 0.24)
+
+        active = _lerp_hex(control, r_acc1, 0.62)
+        if abs(_lum(active) - _lum(control)) < 0.12:
+            active = _lerp_hex(control, r_acc2 if _lum(control) < 0.5 else r_dark, 0.38)
+
+        well = _lerp_hex(r_dark, surface, 0.35) if _lum(surface) < 0.5 else _lerp_hex(r_acc2, surface, 0.25)
+        border = _lerp_hex(surface, r_sec, 0.65)
+        text = _lerp_hex(r_acc2, surface, 0.08) if _lum(surface) < 0.46 else _lerp_hex(r_dark, surface, 0.08)
+        muted_text = _lerp_hex(text, control, 0.22)
+        fg_active = _lerp_hex(r_dark, active, 0.08) if _lum(active) > 0.46 else _lerp_hex(r_acc2, active, 0.08)
+        link_fg = _lerp_hex(r_acc1, r_acc2, 0.45) if _lum(surface) < 0.46 else _lerp_hex(r_pri, r_dark, 0.45)
+        warn_fg = _lerp_hex(r_acc1, r_acc2, 0.60) if _lum(surface) < 0.46 else _lerp_hex(r_sec, r_dark, 0.55)
+        _tint_titlebar(root, surface, text, reset=False)
 
     try:
         from ornata_gui_theme import TOGGLE_BAR_STYLE
-        if not is_custom:
-            TOGGLE_BAR_STYLE.update({
-                "bg": "#E1E1E1",
-                "unselected_bg": "#E1E1E1",
-                "active_bg": "#444444",
-                "selected_bg": "#444444",
-                "fg": "#000000",
-                "unselected_fg": "#000000",
-                "active_fg": "#FFFFFF",
-                "selected_fg": "#FFFFFF",
-                "border": "#B8B8B8",
-                "outline": "#B8B8B8",
-            })
-        else:
-            TOGGLE_BAR_STYLE.update({
-                "bg": secondary,
-                "unselected_bg": secondary,
-                "active_bg": accent1,
-                "selected_bg": accent1,
-                "fg": fg_secondary,
-                "unselected_fg": fg_secondary,
-                "active_fg": fg_accent1,
-                "selected_fg": fg_accent1,
-                "border": dark,
-                "outline": dark,
-            })
+        TOGGLE_BAR_STYLE.update({
+            "bg": control, "unselected_bg": control,
+            "active_bg": active, "selected_bg": active,
+            "fg": muted_text, "unselected_fg": muted_text,
+            "active_fg": fg_active, "selected_fg": fg_active,
+            "border": border, "outline": border,
+        })
     except Exception:
         pass
 
     try:
         st = ttk.Style(root)
-        if not is_custom:
-            st.theme_use("vista" if "vista" in st.theme_names() else "clam")
-        else:
-            st.theme_use("clam")
-            st.configure("TCombobox", fieldbackground=dark, background=secondary, foreground=fg_dark, arrowcolor=fg_secondary, bordercolor=secondary)
-            st.map("TCombobox", fieldbackground=[("readonly", dark)], foreground=[("readonly", fg_dark)], selectbackground=[("readonly", dark)], selectforeground=[("readonly", fg_dark)])
-            st.configure("Horizontal.TScale", background=primary, troughcolor=dark, bordercolor=secondary, lightcolor=accent1, darkcolor=secondary)
-            st.configure("Vertical.TScrollbar", background=secondary, troughcolor=dark, arrowcolor=fg_secondary, bordercolor=dark)
+        st.theme_use("vista" if (not enabled and "vista" in st.theme_names()) else "clam")
+        if enabled:
+            st.configure("TCombobox", fieldbackground=well, background=control, foreground=text, arrowcolor=text, bordercolor=border, lightcolor=border, darkcolor=well)
+            st.map("TCombobox", fieldbackground=[("readonly", well)], foreground=[("readonly", text)], selectbackground=[("readonly", well)], selectforeground=[("readonly", text)])
+            st.configure("Horizontal.TScale", background=surface, troughcolor=well, bordercolor=border, lightcolor=active, darkcolor=border)
+            st.configure("Vertical.TScrollbar", background=control, troughcolor=well, arrowcolor=text, bordercolor=border)
     except Exception:
         pass
 
+    seen = set()
     def _walk(w):
+        if w is None or id(w) in seen: return
+        seen.add(id(w))
+        try:
+            if not w.winfo_exists(): return
+        except Exception: return
         cls = w.winfo_class()
         try:
             if cls in ("Tk", "Toplevel", "Frame"):
-                if str(w.cget("height") or "") == "2" or str(w.cget("width") or "") == "2":
-                    w.configure(bg=("#B8B8B8" if not is_custom else secondary))
-                else:
-                    w.configure(bg=primary)
+                is_div = str(w.cget("height") or "") == "2" or str(w.cget("width") or "") == "2"
+                w.configure(bg=(border if is_div else surface))
             elif cls == "LabelFrame":
-                w.configure(bg=primary, fg=fg_primary)
+                w.configure(bg=surface, fg=text, highlightbackground=border, highlightcolor=border)
                 lw = getattr(w, "_guide_hdr", None)
-                if lw is not None and lw.winfo_exists():
-                    _walk(lw)
+                if lw is not None: _walk(lw)
             elif cls == "Label":
-                txt = str(w.cget("text") or "")
-                w.configure(bg=primary)
-                if txt == "(?)":
-                    w.configure(fg=link_fg)
-                elif getattr(w, "_is_warning_label", False):
-                    w.configure(fg=warn_fg)
-                else:
-                    w.configure(fg=fg_primary)
+                t_str = str(w.cget("text") or "")
+                w.configure(bg=surface)
+                if t_str == "(?)": w.configure(fg=link_fg)
+                elif getattr(w, "_is_warning_label", False): w.configure(fg=warn_fg)
+                else: w.configure(fg=text)
             elif cls == "Button":
                 latched = (str(w.cget("relief")) == "sunken")
-                if not is_custom:
-                    w.configure(
-                        bg=("#444444" if latched else "#E1E1E1"),
-                        fg=("#FFFFFF" if latched else "#000000"),
-                        activebackground=("#333333" if latched else "#D5D5D5"),
-                        activeforeground=("#FFFFFF" if latched else "#000000"),
-                    )
-                else:
-                    w.configure(
-                        bg=(accent1 if latched else secondary),
-                        fg=(fg_accent1 if latched else fg_secondary),
-                        activebackground=accent1,
-                        activeforeground=fg_accent1,
-                    )
+                w.configure(
+                    bg=(active if latched else control),
+                    fg=(fg_active if latched else text),
+                    activebackground=active, activeforeground=fg_active,
+                    disabledforeground=_lerp_hex(text, control, 0.45),
+                    highlightbackground=surface,
+                )
             elif cls in ("Entry", "Spinbox"):
-                w.configure(bg=dark, fg=fg_dark, insertbackground=fg_dark, selectbackground=accent1, selectforeground=fg_accent1)
+                w.configure(bg=well, fg=text, insertbackground=text, selectbackground=active, selectforeground=fg_active, buttonbackground=control, highlightbackground=border, highlightcolor=active)
             elif cls == "Listbox":
-                w.configure(bg=dark, fg=fg_dark, selectbackground=accent1, selectforeground=fg_accent1)
-            elif cls == "Canvas":
-                if not getattr(w, "_is_color_swatch", False):
-                    w.configure(bg=primary, highlightbackground=primary)
-                    sb = getattr(w, "_seg_bar", None)
-                    if sb is not None and callable(getattr(sb, "draw", None)):
-                        sb.draw()
-                    for iid in w.find_all():
-                        if w.type(iid) == "rectangle":
-                            w.itemconfigure(iid, fill=("#FFFFFF" if not is_custom else dark), outline=("#888888" if not is_custom else accent1))
-                        elif w.type(iid) == "line":
-                            w.itemconfigure(iid, fill=("#111111" if not is_custom else accent2))
+                w.configure(bg=well, fg=text, selectbackground=active, selectforeground=fg_active, highlightbackground=border)
+            elif cls == "Scrollbar":
+                w.configure(bg=control, troughcolor=well, activebackground=active, highlightbackground=border)
+            elif cls == "Canvas" and not getattr(w, "_is_color_swatch", False):
+                w.configure(bg=surface, highlightbackground=surface)
+                sb = getattr(w, "_seg_bar", None)
+                if sb is not None and callable(getattr(sb, "draw", None)): sb.draw()
+                for iid in w.find_all():
+                    if w.type(iid) == "rectangle": w.itemconfigure(iid, fill=well, outline=border)
+                    elif w.type(iid) == "line": w.itemconfigure(iid, fill=text)
         except Exception:
             pass
         for ch in w.winfo_children():

@@ -1879,6 +1879,8 @@ def open_custom_effects(
 
         update_effect_list()
         build_settings()
+        from ornata_gui_skin import apply_gui_skin
+        apply_gui_skin(root)
         window.after(120, apply_current_effect)
         return _cleanup_ce
 
