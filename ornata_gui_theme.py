@@ -580,6 +580,8 @@ def _style_and_scale_popup_editor(editor):
     gap_p = max(2, int(round(5 * _eff_m)))
     btn_py = max(1, int(round(2 * _eff_m)))
     for ch in editor.winfo_children():
+        if getattr(ch, "_is_labelwidget", False):
+            continue
         if ch.winfo_class() == "Frame":
             ch.configure(padx=out_p, pady=out_py)
             ch.pack_configure(padx=0, pady=0, fill="x" if _is_inline_frame else "both", expand=(not _is_inline_frame))
