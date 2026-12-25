@@ -23,18 +23,24 @@ def style_preset_widget(widget, is_custom, index=None):
         pass
 
 def bind_preset_combobox(combo, is_custom_fn):
-    """Color individual rows inside a ttk.Combobox popdown Listbox (black for custom, #666666 for protected presets)."""
+    """Color individual rows inside a ttk.Combobox popdown Listbox via Tcl itemconfigure."""
     def _color_popdown(_ev=None):
         try:
             pop = combo.tk.eval(f"ttk::combobox::PopdownWindow {combo}")
-            lb = combo.nametowidget(f"{pop}.f.l")
+            lb_path = f"{pop}.f.l"
             items = combo.cget("values") or ()
             for idx, item in enumerate(items):
-                style_preset_widget(lb, bool(is_custom_fn(item)), index=idx)
+                fg = preset_foreground(bool(is_custom_fn(item)))
+                combo.tk.call(lb_path, "itemconfigure", idx, "-foreground", fg)
         except Exception:
             pass
-    combo.bind("<Button-1>", lambda _e: combo.after(1, _color_popdown), add="+")
-    combo.bind("<Down>", lambda _e: combo.after(1, _color_popdown), add="+")
-    combo.bind("<KeyRelease>", lambda _e: combo.after(1, _color_popdown), add="+")
-    combo.bind("<<ComboboxSelected>>", lambda _e: combo.after(1, _color_popdown), add="+")
+    def _schedule(_ev=None):
+        _color_popdown()
+        combo.after(10, _color_popdown)
+        combo.after(50, _color_popdown)
+    combo.bind("<Button-1>", _schedule, add="+")
+    combo.bind("<ButtonRelease-1>", _schedule, add="+")
+    combo.bind("<Down>", _schedule, add="+")
+    combo.bind("<KeyRelease>", _schedule, add="+")
+    combo.bind("<<ComboboxSelected>>", _schedule, add="+")
     combo._color_preset_popdown = _color_popdown
