@@ -1685,6 +1685,7 @@ def open_custom_effects(
     )
     _aa_row.pack(side="right", anchor="s")
 
+    status_row.pack_configure(after=info_frame)
     window._ce_footer_anchor = status_row
     window._ce_info_frame = info_frame
     window._ce_speed_var = speed_var
