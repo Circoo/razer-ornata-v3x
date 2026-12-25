@@ -600,14 +600,14 @@ def choose_color():
     dlg = mount_inline_section(root, _mid, before_widget=_anchor, parent_window=root, title="Razer Ornata V3 X - Choose & Manage Colors", pady=(0, 4))
     dlg.pack_configure(fill="both", expand=True, before=_anchor, pady=(0, 4))
     sec = create_section_frame(dlg, "Color Presets & Custom")
+    from ornata_gui_theme import get_uniform_layout
+    pack_section_frame(sec, outer_padx=get_uniform_layout()["outer_padx"])
+    sec.pack_configure(fill="both", expand=True)
     from ornata_gui_ui import attach_section_guide
     attach_section_guide(sec, dlg, "Color Presets & Custom", "Choose & Manage Colors", [
         ("Search, Filter & Preset List", "- Search filters over 1,150 named colors (built-in presets appear in muted grey and cannot be removed; user-added colors appear in black).\n- Check Show only added colors to list only custom colors you added."),
         ("Custom Hex, Palette & Buttons", "- Type any #RRGGBB hex code or click Palette... to pick a color visually.\n- Enter a new Name and click Add to save it, Remove to delete a selected custom color, Set Color to apply, or Cancel to close."),
     ])
-    from ornata_gui_theme import get_uniform_layout
-    pack_section_frame(sec, outer_padx=get_uniform_layout()["outer_padx"])
-    sec.pack_configure(fill="both", expand=True)
 
     search_row = tk.Frame(sec)
     search_row.pack(fill="x", pady=(2, 4))
