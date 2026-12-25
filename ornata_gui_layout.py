@@ -1030,6 +1030,10 @@ def build_gui(
                 apply_dynamic_scale_factor(w, 0.68 if tier == "Very Small" else 1.00)
                 apply_even_padding(w, tier)
                 setup_uniform_window(w, (MACROS_BASE_WIDTH if "Macros" in w.title() else MAIN_BASE_WIDTH), BASE_HEIGHT, tier)
+                _inl = getattr(w, "_ce_active_inline", None)
+                if _inl is not None and _inl.winfo_exists():
+                    from ornata_gui_theme import _style_and_scale_popup_editor
+                    _style_and_scale_popup_editor(_inl)
         if not is_c and callable(getattr(root, "_apply_continuous_scale", None)):
             root._apply_continuous_scale(getattr(root, "_normal_scale_mult", 1.0))
         if root.state() != "withdrawn":
