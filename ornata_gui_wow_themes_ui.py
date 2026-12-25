@@ -585,13 +585,22 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
     )
 
     def save(close=False):
+        edited_name = name_var.get().strip()
+        if not edited_name:
+            messagebox.showerror(
+                "WoW Theme",
+                "Please enter a theme name.",
+                parent=window
+            )
+            return
+
         colors = {
             role: color_vars[role].get().strip()
             for role in COLOR_ROLES
         }
 
         if not (__import__('ornata_gui_audio').invalidate_target_cache() or save_wow_theme(
-            theme_name,
+            edited_name,
             colors,
             accent1_enabled_var.get(),
             accent1_duration_var.get(),
@@ -607,11 +616,14 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
             )
             return
 
-        if on_saved is not None:
-            on_saved(theme_name)
+        if edited_name != theme_name:
+            remove_wow_theme(theme_name)
 
         if close:
             window.destroy()
+
+        if on_saved is not None:
+            on_saved(edited_name)
 
     apply_button = tk.Button(
         button_frame,

@@ -446,14 +446,8 @@ def open_custom_effects(
                 from ornata_gui_status import set_status
                 set_status(f"WoW theme '{val}' already exists.", root, force=True)
                 return
-            starter_colors = {
-                "primary": "#ffffff",
-                "secondary": "#ffffff",
-                "accent1": "#ffffff",
-                "accent2": "#ffffff",
-                "dark": "#ffffff",
-            }
-            if not save_wow_theme(val, starter_colors):
+            from ornata_gui_wow_themes_ui import DEFAULT_COLORS
+            if not save_wow_theme(val, dict(DEFAULT_COLORS)):
                 from ornata_gui_status import set_status
                 set_status(f"Unable to create WoW theme '{val}'.", root, force=True)
                 return
