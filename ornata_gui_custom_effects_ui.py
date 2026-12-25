@@ -421,12 +421,41 @@ def open_custom_effects(
         )
 
     def remove_wow_theme():
-        _rem_name = effect_var.get()
-        confirm_remove_theme(
-            window,
-            effect_var.get(),
-            on_removed=wow_theme_removed
-        )
+        theme_name = effect_var.get()
+        if not theme_name:
+            return
+        for child in wow_theme_button_frame.winfo_children():
+            child.pack_forget()
+        confirm_wrap = tk.Frame(wow_theme_button_frame)
+        confirm_wrap.pack(fill="x")
+
+        def _restore_wow_btns():
+            try:
+                confirm_wrap.destroy()
+            except Exception:
+                pass
+            add_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(0, 2))
+            edit_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(2, 2))
+            remove_wow_theme_button.pack(side="left", expand=True, fill="x", padx=(2, 0))
+
+        def _confirm_wow_del():
+            _restore_wow_btns()
+            from ornata_gui_wow_themes import remove_wow_theme as _rem_wow_file
+            if not _rem_wow_file(theme_name):
+                from ornata_gui_status import set_status
+                set_status(f"Error: Unable to remove WoW theme '{theme_name}'.", root, force=True)
+                return
+            wow_theme_removed()
+            from ornata_gui_status import set_status
+            set_status(f"Removed WoW theme: {theme_name}", root, force=True)
+
+        yes_b = tk.Button(confirm_wrap, text="Yes", width=5, command=_confirm_wow_del)
+        style_push_button(yes_b)
+        yes_b.pack(side="left", padx=(0, 4))
+        no_b = tk.Button(confirm_wrap, text="No", width=5, command=_restore_wow_btns)
+        style_push_button(no_b)
+        no_b.pack(side="left", padx=(0, 8))
+        tk.Label(confirm_wrap, text=f"Delete '{theme_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
 
     palette_button_frame = create_section_frame(frame, "Palette Guide")
     palette_button_frame.pack_forget()
@@ -465,7 +494,6 @@ def open_custom_effects(
 
         confirm_wrap = tk.Frame(palette_button_frame)
         confirm_wrap.pack(fill="x")
-        tk.Label(confirm_wrap, text=f"Delete '{palette_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
 
         def _restore_pal_btns():
             try:
@@ -490,10 +518,11 @@ def open_custom_effects(
 
         yes_b = tk.Button(confirm_wrap, text="Yes", width=5, command=_confirm_del)
         style_push_button(yes_b)
-        yes_b.pack(side="left", padx=(4, 2))
+        yes_b.pack(side="left", padx=(0, 4))
         no_b = tk.Button(confirm_wrap, text="No", width=5, command=_restore_pal_btns)
         style_push_button(no_b)
-        no_b.pack(side="left")
+        no_b.pack(side="left", padx=(0, 8))
+        tk.Label(confirm_wrap, text=f"Delete '{palette_name}'?", anchor="w").pack(side="left", fill="x", expand=True)
 
     from ornata_gui_theme import populate_button_row
     _wt_btns = populate_button_row(wow_theme_button_frame, [
