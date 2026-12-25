@@ -170,8 +170,6 @@ def attach_modal_parent_cover(dialog, parent):
         return
     if top_parent is None or top_parent is dialog:
         return
-    if getattr(top_parent, "master", None) is None:
-        return
     if getattr(dialog, "_modal_cover_attached", False):
         return
     dialog._modal_cover_attached = True
