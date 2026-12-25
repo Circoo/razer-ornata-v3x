@@ -1686,6 +1686,7 @@ def open_custom_effects(
     )
     button_frame.pack_configure(before=info_frame)
     window._ce_footer_anchor = button_frame
+    window._ce_info_frame = info_frame
     window._ce_speed_var = speed_var
     window._ce_get_backlight = get_backlight_state
     window._ce_status_var = status_var

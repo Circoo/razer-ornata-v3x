@@ -167,7 +167,28 @@ def mount_inline_custom_editor(parent, title=""):
     anchor = getattr(parent, "_ce_footer_anchor", None)
     if ce_host is not None and upper_frames and parent is not None and parent.winfo_exists() and ce_host.winfo_exists():
         from ornata_gui_inline import mount_inline_section
-        return mount_inline_section(ce_host, upper_frames, before_widget=anchor, parent_window=parent, title=title, pady=0)
+        info_w = getattr(parent, "_ce_info_frame", None)
+        saved_info = None
+        if info_w is not None and info_w.winfo_exists() and info_w.winfo_manager() == "pack":
+            saved_info = dict(info_w.pack_info())
+            info_w.pack_forget()
+        holder = mount_inline_section(ce_host, upper_frames, before_widget=anchor, parent_window=parent, title=title, pady=0)
+        if holder is not None and saved_info is not None:
+            _prev_destroy = holder.destroy
+            def _destroy_and_restore_info():
+                _prev_destroy()
+                try:
+                    if info_w.winfo_exists():
+                        pinfo = dict(saved_info)
+                        pinfo.pop("in", None)
+                        pinfo.pop("before", None)
+                        if anchor is not None and anchor.winfo_exists():
+                            pinfo["after"] = anchor
+                        info_w.pack(**pinfo)
+                except Exception:
+                    pass
+            holder.destroy = _destroy_and_restore_info
+        return holder
 
     dlg = tk.Toplevel(parent)
     dlg.withdraw()
