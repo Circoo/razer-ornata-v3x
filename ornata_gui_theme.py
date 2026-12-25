@@ -107,8 +107,14 @@ def apply_window_layout(win, tier=None):
     sizes = get_ui_font_sizes(win, tier)
     for ch in win.winfo_children():
         if ch.winfo_class() == "Frame" and ch.winfo_manager() == "pack":
+            if getattr(win, "_unified_footer", None) is not None and ch in (
+                win._unified_footer.get("sep"),
+                win._unified_footer.get("btn_row"),
+                win._unified_footer.get("status_row"),
+            ):
+                continue
             try:
-                ch.configure(padx=lay["outer_padx"], pady=lay["outer_pady"])
+                ch.configure(padx=lay["outer_padx"], pady=(0 if getattr(ch, "_unified_footer", None) else lay["outer_pady"]))
             except Exception:
                 pass
     def _walk(w):

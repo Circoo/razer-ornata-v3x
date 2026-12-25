@@ -38,7 +38,10 @@ def apply_footer_layout(parent, mult=1.0):
         return
     from ornata_gui_theme import UNIFORM_LAYOUT, get_ui_font_sizes, is_compact_mode
     is_c = is_compact_mode()
-    m = 0.72 if is_c else float(mult)
+    rw = parent.winfo_toplevel()
+    while getattr(rw, "master", None) is not None:
+        rw = rw.master
+    m = 0.72 if is_c else float(getattr(rw, "_normal_scale_mult", mult))
     sizes = get_ui_font_sizes(parent)
     fam = sizes["family"]
     btn_pt = max(8, int(round(10 * (m if m >= 1.0 else (0.85 + 0.15 * ((m - 0.85) / 0.15))))))
