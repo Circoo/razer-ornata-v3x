@@ -177,12 +177,12 @@ def open_custom_effects(
 
     pack_section_control(effect_combo)
     effect_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("palette_custom_only", False)))
-    effect_custom_only_chk = tk.Checkbutton(
+    effect_custom_only_row, effect_custom_only_chk, _ = create_right_checkbox(
         effect_frame,
-        text="Show only added",
-        variable=effect_custom_only_var,
+        "Show only added",
+        effect_custom_only_var,
     )
-    effect_custom_only_chk.pack_forget()
+    effect_custom_only_row.pack_forget()
 
 
     _init_effs = saved_custom_effects.get("effects", {})
@@ -1435,12 +1435,12 @@ def open_custom_effects(
         palette_button_frame.pack_forget()
         if generator_var.get() == "Palette":
             effect_custom_only_var.set(bool(palette_custom_only_var.get()))
-            effect_custom_only_chk.pack(anchor="w", pady=(4, 0))
+            effect_custom_only_row.pack(anchor="e", pady=(4, 0))
         elif generator_var.get() == "Wow":
             effect_custom_only_var.set(bool(wow_custom_only_var.get()))
-            effect_custom_only_chk.pack(anchor="w", pady=(4, 0))
+            effect_custom_only_row.pack(anchor="e", pady=(4, 0))
         else:
-            effect_custom_only_chk.pack_forget()
+            effect_custom_only_row.pack_forget()
 
         if generator_var.get() == "Wow":
             wow_theme_button_frame.pack(
