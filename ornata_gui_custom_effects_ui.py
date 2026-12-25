@@ -121,6 +121,7 @@ def open_custom_effects(
         pady=(6 if _is_compact_ce else 20)
     )
 
+    window._ce_main_frame = frame
     frame.pack(
         fill="both",
         expand=True
@@ -429,6 +430,7 @@ def open_custom_effects(
 
     palette_button_frame = create_section_frame(frame, "Palette Guide")
     palette_button_frame.pack_forget()
+    window._ce_upper_frames = [effect_frame, generator_frame, settings_frame, wow_theme_button_frame, palette_button_frame]
 
     def palette_saved(name):
         update_effect_list()
@@ -1626,6 +1628,7 @@ def open_custom_effects(
         pady=(4 if _is_compact_ce else 8, 4 if _is_compact_ce else 8),
     )
     button_frame.pack_configure(before=info_frame)
+    window._ce_footer_anchor = button_frame
     start_button, stop_button = _ss_btns["start"], _ss_btns["stop"]
     start_button.config(command=lambda: apply_selected_effect(explicit_start=True))
     stop_button.config(command=stop_selected_effect)
@@ -1670,14 +1673,9 @@ def open_palette_editor(parent, name=None, on_saved=None):
         colors = ["#ffffff"]
         interpolation = "rgb"
 
-    editor = tk.Toplevel(parent)
-    editor.withdraw()
-    editor.title(
-        "Edit Palette" if editing else "Add Palette"
-    )
-    editor.transient(parent)
-    editor.grab_set()
-    editor.after(10, lambda e=editor: _style_and_scale_popup_editor(e) if e.winfo_exists() else None)
+    from ornata_gui_windows import mount_inline_custom_editor
+    editor = mount_inline_custom_editor(parent, "Edit Palette" if editing else "Add Palette")
+    _is_inl_pal = (getattr(parent, "_ce_active_inline", None) is editor)
 
     name_var = tk.StringVar(
         value=name or ""
@@ -1689,10 +1687,10 @@ def open_palette_editor(parent, name=None, on_saved=None):
 
     main_frame = tk.Frame(editor)
     main_frame.pack(
-        fill="both",
-        expand=True,
-        padx=12,
-        pady=12
+        fill="x" if _is_inl_pal else "both",
+        expand=(not _is_inl_pal),
+        padx=(0 if _is_inl_pal else 12),
+        pady=(0 if _is_inl_pal else 12)
     )
 
     pal_name_box = create_section_frame(main_frame, "Palette Name")

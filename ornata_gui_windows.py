@@ -160,43 +160,88 @@ def present_main_window(root, hide_to_tray_fn=None):
         root.lift()
     root.focus_force()
 
-def attach_modal_parent_cover(dialog, parent):
-    """Cover the parent child-window with a solid opaque frame while a modal sub-dialog is open."""
-    if dialog is None or parent is None:
-        return
-    try:
-        top_parent = parent.winfo_toplevel()
-    except Exception:
-        return
-    if top_parent is None or top_parent is dialog:
-        return
-    try:
-        if top_parent.title() == "Razer Ornata V3 X - Macros":
-            return
-    except Exception:
-        pass
-    if getattr(dialog, "_modal_cover_attached", False):
-        return
-    dialog._modal_cover_attached = True
-
-    cover = tk.Frame(top_parent, bg=top_parent.cget("bg"))
-    cover.place(x=0, y=0, relwidth=1.0, relheight=1.0)
-    cover.lift()
-
-    cleaned = [False]
-    def _remove_cover(event=None):
-        if event is not None and event.widget is not dialog:
-            return
-        if cleaned[0]:
-            return
-        cleaned[0] = True
+def mount_inline_custom_editor(parent, title=""):
+    """Mount Add/Edit Palette or WoW Theme inline inside Custom Effects above Start/Stop, matching section width."""
+    ce_host = getattr(parent, "_ce_main_frame", None)
+    upper_frames = getattr(parent, "_ce_upper_frames", None)
+    anchor = getattr(parent, "_ce_footer_anchor", None)
+    if ce_host is not None and upper_frames and parent is not None and parent.winfo_exists() and ce_host.winfo_exists():
+        old_inline = getattr(parent, "_ce_active_inline", None)
+        if old_inline is not None:
+            try:
+                old_inline.destroy()
+            except Exception:
+                pass
+        orig_title = "Razer Ornata V3 X - Custom Effects"
         try:
-            if cover.winfo_exists():
-                cover.destroy()
+            orig_title = parent.title() or orig_title
         except Exception:
             pass
 
-    dialog.bind("<Destroy>", _remove_cover, add="+")
+        saved_upper = []
+        for ch in upper_frames:
+            try:
+                if ch.winfo_exists() and ch.winfo_manager() == "pack":
+                    saved_upper.append((ch, dict(ch.pack_info())))
+                    ch.pack_forget()
+            except Exception:
+                pass
+
+        if title:
+            try:
+                parent.title(title)
+            except Exception:
+                pass
+
+        holder = tk.Frame(ce_host)
+        if anchor is not None and anchor.winfo_exists():
+            holder.pack(fill="x", pady=0, before=anchor)
+        else:
+            holder.pack(fill="x", pady=0)
+        parent._ce_active_inline = holder
+        _orig_destroy = holder.destroy
+        _restored = [False]
+
+        def _restore_and_destroy():
+            if not _restored[0]:
+                _restored[0] = True
+                parent._ce_active_inline = None
+                try:
+                    if parent.winfo_exists():
+                        parent.title(orig_title)
+                except Exception:
+                    pass
+                try:
+                    _orig_destroy()
+                except Exception:
+                    pass
+                for w, pinfo in saved_upper:
+                    try:
+                        if w.winfo_exists():
+                            pinfo.pop("in", None)
+                            if anchor is not None and anchor.winfo_exists():
+                                pinfo["before"] = anchor
+                            w.pack(**pinfo)
+                    except Exception:
+                        pass
+            else:
+                try:
+                    _orig_destroy()
+                except Exception:
+                    pass
+
+        holder.destroy = _restore_and_destroy
+        return holder
+
+    dlg = tk.Toplevel(parent)
+    dlg.withdraw()
+    if title:
+        dlg.title(title)
+    dlg.transient(parent)
+    dlg.grab_set()
+    from ornata_gui_utils import _style_and_scale_popup_editor
+    dlg.after(10, lambda d=dlg: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
+    return dlg
 
 def reveal_child_window(win, root=None):
     """Ensure a docked child window is visible without extra topmost toggles."""
@@ -225,11 +270,3 @@ def open_macros_window(root, refresh_status_callback=None):
     return open_macros_manager(root, refresh_status_callback)
 
 
-_orig_toplevel_grab_set = tk.Toplevel.grab_set
-def _covering_grab_set(self):
-    try:
-        attach_modal_parent_cover(self, getattr(self, "master", None))
-    except Exception:
-        pass
-    return _orig_toplevel_grab_set(self)
-tk.Toplevel.grab_set = _covering_grab_set

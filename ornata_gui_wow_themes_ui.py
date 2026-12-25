@@ -40,25 +40,20 @@ ROLE_LABELS = {
 
 
 def open_add_theme_dialog(parent, on_saved=None):
-    window = tk.Toplevel(parent)
-    window.withdraw()
-
-    window.title("Add WoW Theme")
-    window.resizable(False, False)
-    window.transient(parent)
-    window.grab_set()
-    window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
+    from ornata_gui_windows import mount_inline_custom_editor
+    window = mount_inline_custom_editor(parent, "Add WoW Theme")
+    _is_inl_w = (getattr(parent, "_ce_active_inline", None) is window)
 
     _lay = get_uniform_layout()
     frame = tk.Frame(
         window,
-        padx=_lay["outer_padx"],
-        pady=_lay["outer_pady"]
+        padx=(0 if _is_inl_w else _lay["outer_padx"]),
+        pady=(0 if _is_inl_w else _lay["outer_pady"])
     )
 
     frame.pack(
-        fill="both",
-        expand=True
+        fill="x" if _is_inl_w else "both",
+        expand=(not _is_inl_w)
     )
 
     name_box = tk.LabelFrame(
@@ -252,25 +247,20 @@ def open_edit_theme_dialog(parent, theme_name, on_saved=None):
         )
         return
 
-    window = tk.Toplevel(parent)
-    window.withdraw()
-
-    window.title("Edit WoW Theme")
-    window.resizable(False, False)
-    window.transient(parent)
-    window.grab_set()
-    window.after(10, lambda d=window: _style_and_scale_popup_editor(d) if d.winfo_exists() else None)
+    from ornata_gui_windows import mount_inline_custom_editor
+    window = mount_inline_custom_editor(parent, "Edit WoW Theme")
+    _is_inl_w = (getattr(parent, "_ce_active_inline", None) is window)
 
     _lay = get_uniform_layout()
     frame = tk.Frame(
         window,
-        padx=_lay["outer_padx"],
-        pady=_lay["outer_pady"]
+        padx=(0 if _is_inl_w else _lay["outer_padx"]),
+        pady=(0 if _is_inl_w else _lay["outer_pady"])
     )
 
     frame.pack(
-        fill="both",
-        expand=True
+        fill="x" if _is_inl_w else "both",
+        expand=(not _is_inl_w)
     )
 
     name_box = tk.LabelFrame(
