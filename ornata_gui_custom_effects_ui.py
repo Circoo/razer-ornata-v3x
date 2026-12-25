@@ -131,7 +131,7 @@ def open_custom_effects(
     frame = tk.Frame(
         window,
         padx=(8 if _is_compact_ce else 14),
-        pady=(6 if _is_compact_ce else 14, 0)
+        pady=0
     )
 
     window._ce_main_frame = frame
