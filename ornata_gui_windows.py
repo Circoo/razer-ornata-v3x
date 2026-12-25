@@ -159,6 +159,42 @@ def present_main_window(root, hide_to_tray_fn=None):
     else:
         root.lift()
     root.focus_force()
+
+def attach_modal_parent_cover(dialog, parent):
+    """Cover the parent child-window with a solid opaque frame while a modal sub-dialog is open."""
+    if dialog is None or parent is None:
+        return
+    try:
+        top_parent = parent.winfo_toplevel()
+    except Exception:
+        return
+    if top_parent is None or top_parent is dialog:
+        return
+    if getattr(top_parent, "master", None) is None:
+        return
+    if getattr(dialog, "_modal_cover_attached", False):
+        return
+    dialog._modal_cover_attached = True
+
+    cover = tk.Frame(top_parent, bg=top_parent.cget("bg"))
+    cover.place(x=0, y=0, relwidth=1.0, relheight=1.0)
+    cover.lift()
+
+    cleaned = [False]
+    def _remove_cover(event=None):
+        if event is not None and event.widget is not dialog:
+            return
+        if cleaned[0]:
+            return
+        cleaned[0] = True
+        try:
+            if cover.winfo_exists():
+                cover.destroy()
+        except Exception:
+            pass
+
+    dialog.bind("<Destroy>", _remove_cover, add="+")
+
 def reveal_child_window(win, root=None):
     """Ensure a docked child window is visible without extra topmost toggles."""
     atomic_reveal_window(win)
@@ -184,3 +220,13 @@ def open_macros_window(root, refresh_status_callback=None):
     """Launch or focus the Macros window via the unified UI path."""
     from ornata_gui_macros_ui import open_macros_manager
     return open_macros_manager(root, refresh_status_callback)
+
+
+_orig_toplevel_grab_set = tk.Toplevel.grab_set
+def _covering_grab_set(self):
+    try:
+        attach_modal_parent_cover(self, getattr(self, "master", None))
+    except Exception:
+        pass
+    return _orig_toplevel_grab_set(self)
+tk.Toplevel.grab_set = _covering_grab_set
