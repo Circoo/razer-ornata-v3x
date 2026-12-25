@@ -5,7 +5,7 @@ import json
 import os
 from tkinter import ttk
 
-SKIN_MODES = ("No Skin", "Grayscale", "WoW Theme")
+SKIN_MODES = ("No Skin", "WoW Theme")
 
 WOW_DEFAULT_GRAYSCALE = {
     "dark": "#181818",
@@ -30,7 +30,7 @@ def _skin_file_path():
 def load_gui_skin_mode():
     try:
         with open(_skin_file_path(), "r", encoding="utf-8") as f:
-            mode = str(json.load(f).get("mode", "No Skin"))
+            mode = "WoW Theme" if json.load(f).get("enabled", False) else "No Skin"
         if mode in SKIN_MODES:
             return mode
     except Exception:
@@ -44,7 +44,7 @@ def save_gui_skin_mode(mode):
         p = _skin_file_path()
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
-            json.dump({"mode": mode}, f)
+            json.dump({"enabled": bool(mode == "WoW Theme")}, f)
     except Exception:
         pass
 

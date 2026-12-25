@@ -754,13 +754,16 @@ def build_gui(
         command=_on_gui_size_selected
     )
 
-    from ornata_gui_skin import SKIN_MODES, apply_gui_skin, load_gui_skin_mode, save_gui_skin_mode
-    gui_skin_var = tk.StringVar(master=root, value=load_gui_skin_mode())
-    root.gui_skin_var = gui_skin_var
+    from ornata_gui_skin import apply_gui_skin, load_gui_skin_mode, save_gui_skin_mode
+    from ornata_gui_theme import create_right_checkbox
+    wow_skin_var = tk.BooleanVar(master=root, value=(load_gui_skin_mode() == "WoW Theme"))
+    root.wow_skin_var = wow_skin_var
 
-    def _on_gui_skin_selected(mode_lbl):
+    def _on_wow_skin_toggled():
         if getattr(root, "_gui_locked", False):
+            wow_skin_var.set(getattr(root, "_gui_skin_mode", "No Skin") == "WoW Theme")
             return
+        mode_lbl = "WoW Theme" if wow_skin_var.get() else "No Skin"
         save_gui_skin_mode(mode_lbl)
         apply_gui_skin(root, mode_lbl)
         from ornata_gui_status import set_status
@@ -768,14 +771,9 @@ def build_gui(
         set_status(f"GUI Skin: {mode_lbl}", root, force=True)
         root._status_lock_until = time.monotonic() + 0.25
 
-    skin_box = tk.Frame(lock_tip_pair)
-    skin_box.pack(side="top", fill="x", pady=(4, 0))
-    skin_bar = SegmentedBar(
-        skin_box,
-        SKIN_MODES,
-        variable=gui_skin_var,
-        command=_on_gui_skin_selected,
-    )
+    _skin_secs = [("Use WoW Theme Skin", "- OFF (default): Keeps standard light system colors.\n- ON: Skins Main, Custom Effects, and Macros using the 5 colors of the active WoW Theme (including default grayscale themes).")]
+    _skin_row, _, _ = create_right_checkbox(lock_tip_pair, "Use WoW Theme Skin", wow_skin_var, command=_on_wow_skin_toggled, info_sections=_skin_secs)
+    _skin_row.pack(side="top", anchor="e", pady=(4, 0))
 
     from ornata_gui_theme import create_right_checkbox
     fn_hotkeys_var = tk.BooleanVar(master=root, value=False)
