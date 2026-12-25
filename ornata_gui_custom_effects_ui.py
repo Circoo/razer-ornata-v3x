@@ -177,7 +177,7 @@ def open_custom_effects(
 
     pack_section_control(effect_combo)
     effect_custom_only_var = tk.BooleanVar(value=bool(saved_custom_effects.get("palette_custom_only", False)))
-    effect_custom_only_row, effect_custom_only_chk, _ = create_right_checkbox(
+    effect_custom_only_row, effect_custom_only_chk, effect_custom_only_lbl = create_right_checkbox(
         effect_frame,
         "Show only added",
         effect_custom_only_var,
@@ -1434,9 +1434,11 @@ def open_custom_effects(
         wow_theme_button_frame.pack_forget()
         palette_button_frame.pack_forget()
         if generator_var.get() == "Palette":
+            effect_custom_only_lbl.config(text="Show only added palettes")
             effect_custom_only_var.set(bool(palette_custom_only_var.get()))
             effect_custom_only_row.pack(anchor="e", pady=(4, 0))
         elif generator_var.get() == "Wow":
+            effect_custom_only_lbl.config(text="Show only added themes")
             effect_custom_only_var.set(bool(wow_custom_only_var.get()))
             effect_custom_only_row.pack(anchor="e", pady=(4, 0))
         else:
