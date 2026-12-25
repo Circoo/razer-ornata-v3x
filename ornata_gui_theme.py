@@ -888,7 +888,7 @@ def apply_main_window_layout(root, mult):
         btn = widgets.get(key)
         if btn is not None:
             btn.configure(width=0, font=btn_font, padx=max(4, int(round(10 * m))), pady=(2 if m < 1.0 else max(2, int(round(4 * m)))))
-            btn.grid_configure(padx=(0, b_gap) if idx == 0 else (b_gap if idx == 1 else (b_gap, 0)))
+            (btn.pack_configure if btn.winfo_manager() == "pack" else btn.grid_configure)(padx=(0, b_gap) if idx == 0 else (b_gap if idx == 1 else (b_gap, 0)))
 
     out_p = max(6, int(round(UNIFORM_LAYOUT["outer_padx"] * m)))
     gap_p = max(2, int(round((3 if m < 1.0 else 6) * m)))
